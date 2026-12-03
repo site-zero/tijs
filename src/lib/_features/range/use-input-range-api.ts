@@ -7,13 +7,15 @@ import {
   isRangeObj,
   MatchValueType,
   RangeApiProps,
+  RangeEditMode,
   RangeInfo,
   RangeValue,
   RangeValueType,
+  usePlaceholder,
   Vars,
 } from "@site0/tijs";
 import _ from "lodash";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { open_range_editor } from "./open-range-editor";
 import { get_range_info_msg_key } from "./range-msg-key";
 
@@ -31,6 +33,7 @@ export type InputRangeApiSetup<T> = {
   valueToRange: (value: RangeValue<T>) => AnyRange<T>;
   emit: InputRangeEmitter<T>;
   isMatchType: MatchValueType<T>;
+  getRangeEditMode: () => RangeEditMode;
   /**
    * 譬如 `ti-input-num`
    */
@@ -45,9 +48,10 @@ export type InputRangeApiSetup<T> = {
 
 export function useInputRangeApi<T, C extends Vars, V extends Vars>(
   props: RangeApiProps<T, C, V>,
-  setup: InputRangeApiSetup<T>
+  setup: Omit<InputRangeApiSetup<T>, "getRangeEditMode">
 ) {
   const { valueToRange, emit, isMatchType, msgPrefix, defaultValue } = setup;
+  const _edit_mode = ref<RangeEditMode>(props.defaultEditMode || "range");
   //-----------------------------------------------------
   // 计算属性
   //-----------------------------------------------------
@@ -59,11 +63,16 @@ export function useInputRangeApi<T, C extends Vars, V extends Vars>(
     return _range.value.toRangeInfo();
   });
   //-----------------------------------------------------
+  const Placeholder = computed(() => usePlaceholder(props));
+  //-----------------------------------------------------
   const isEmpty = computed(() => {
     return !Info.value.hasMinValue && !Info.value.hasMinValue;
   });
   //-----------------------------------------------------
   const InfoText = computed(() => {
+    if (isEmpty.value) {
+      return Placeholder.value;
+    }
     const msg = get_range_info_msg_key(Info.value);
     const { maxValue, minValue } = Info.value;
     const msgKey = `i18n:${_.kebabCase(msgPrefix)}-info-${msg}`;
@@ -105,11 +114,45 @@ export function useInputRangeApi<T, C extends Vars, V extends Vars>(
     )[vt]();
   }
   //-----------------------------------------------------
+  // 设置状态
+  //-----------------------------------------------------
+  function setEditMode(mode: RangeEditMode) {
+    _edit_mode.value = mode;
+    if (mode == "value") {
+      let info = Info.value;
+      // 默认跟随最小值
+      if (info.hasMinValue) {
+        if (info.minValue != info.maxValue) {
+          let info2 = _.cloneDeep(info);
+          info2.maxValue = info.minValue;
+          info2.maxValueIncluded = info.minValueIncluded;
+          // 通知改动
+          tryNotifyChange(info2);
+        }
+      }
+      // 默认跟随最大值
+      if (info.hasMaxValue) {
+        if (info.minValue != info.maxValue) {
+          let info2 = _.cloneDeep(info);
+          info2.minValue = info.maxValue;
+          info2.minValueIncluded = info.maxValueIncluded;
+          // 通知改动
+          tryNotifyChange(info2);
+        }
+      }
+    }
+  }
+  //-----------------------------------------------------
+  // 操作函数
+  //-----------------------------------------------------
   async function editRange() {
     if (props.readonly) {
       return;
     }
-    let re = await open_range_editor(props, Info.value, setup);
+    let re = await open_range_editor(props, Info.value, {
+      ...setup,
+      getRangeEditMode: () => _edit_mode.value,
+    });
     // 用户取消
     if (!re) {
       return;
@@ -137,12 +180,19 @@ export function useInputRangeApi<T, C extends Vars, V extends Vars>(
       return;
     }
 
+    // 通知改动
+    tryNotifyChange(info);
+  }
+  //-----------------------------------------------------
+  function tryNotifyChange(info: RangeInfo<T>) {
     // 转换
     let rv = valueToRange(info);
     let val = to_output_value(rv);
 
     // 通知改动
-    emit("change", val);
+    if (!_.isEqual(props.value, val)) {
+      emit("change", val);
+    }
   }
   //-----------------------------------------------------
   function clearRange() {
@@ -159,7 +209,8 @@ export function useInputRangeApi<T, C extends Vars, V extends Vars>(
     Info,
     InfoText,
     isEmpty,
-    // 数据处理
+    // 设置状态
+    setEditMode,
     // 操作函数
     editRange,
     clearRange,

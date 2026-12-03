@@ -10,6 +10,7 @@ const en_us = {
   "example-as-array": "Array Value",
   "example-as-info": "Form Info",
   "example-as-obj": "Comparison Object",
+  "example-mode-value": "Exact Date",
   "edit-title": "Edit Date Range",
   "scope": "Date Range",
   "info-NA": "No Date Range",
@@ -42,12 +43,15 @@ const en_us = {
   "min-included": "Include Start Date",
   "included": "Included",
   "excluded": "Excluded",
+  "mode-as-range": "Date Range",
+  "mode-as-value": "Exact Date",
 };
 const zh_cn = {
   "com-name": "日期范围",
   "example-as-array": "数组值",
   "example-as-info": "表单信息",
   "example-as-obj": "比较对象",
+  "example-mode-value": "精确日期",
   "edit-title": "编辑日期范围",
   "scope": "日期区间",
   "info-NA": "未指定日期范围",
@@ -80,6 +84,8 @@ const zh_cn = {
   "min-included": "包含开始日期",
   "included": "包含",
   "excluded": "不包含",
+  "mode-as-range": "日期区间",
+  "mode-as-value": "精确日期",
 };
 
 const TiInputDateRangeInfo: TiComInfo = {
@@ -139,6 +145,15 @@ const TiInputDateRangeInfo: TiComInfo = {
       comConf: {
         value: ["2026-06-01", "2026-06-30"],
         valueType: "array",
+      } as InputDateRangeProps,
+    },
+    {
+      name: "mode-value",
+      text: "i18n:ti-input-date-range-example-mode-value",
+      comConf: {
+        value: "[2026-03-01,2026-03-31]",
+        valueType: "str",
+        defaultEditMode: "value",
       } as InputDateRangeProps,
     },
   ],

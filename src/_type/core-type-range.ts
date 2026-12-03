@@ -1,4 +1,5 @@
 import _ from "lodash";
+import { PlaceholderProps } from "../lib/";
 import { AppModalProps, MatchValueType, Vars } from "./core-types";
 
 //-----------------------------------------------
@@ -136,12 +137,21 @@ export function toRangeInfo<T>(
   input: any,
   isMatchType: (v: any) => v is T
 ): RangeInfo<T> {
-  if (!isRangeInfo(input, isMatchType)) {
+  let info = _.pick(
+    input,
+    "hasMinValue",
+    "minValue",
+    "minValueIncluded",
+    "hasMaxValue",
+    "maxValue",
+    "maxValueIncluded"
+  );
+  if (!isRangeInfo(info, isMatchType)) {
     throw new Error(
       "input is not a range info object: " + JSON.stringify(input)
     );
   }
-  return input as RangeInfo<T>;
+  return info as RangeInfo<T>;
 }
 //-----------------------------------------------
 // 实例化 RangeInfo 类型的工具函数
@@ -181,9 +191,16 @@ export type RangeValue<T> = string | T[] | RangeInfo<T> | RangeObj<T>;
 
 export type RangeValueType = "str" | "array" | "info" | "obj";
 
-export type RangeApiProps<T, C extends Vars, V extends Vars> = {
+export type RangeEditMode = "range" | "value";
+
+export type RangeApiProps<
+  T,
+  C extends Vars,
+  V extends Vars,
+> = PlaceholderProps & {
   value?: RangeValue<T> | null;
   valueType?: RangeValueType | "auto";
+  defaultEditMode?: RangeEditMode;
   readonly?: boolean;
   valueComType?: V;
   valueComConf?: V;

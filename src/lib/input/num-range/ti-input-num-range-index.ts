@@ -19,6 +19,7 @@ const en_us = {
   "example-as-array": "As Array",
   "example-as-info": "As Info",
   "example-as-obj": "As Object",
+  "example-mode-value": "Exact Number",
   "edit-title": "Edit Range",
   "scope": "Range",
   "info-NA": "No range",
@@ -51,12 +52,15 @@ const en_us = {
   "min-included": "Include min",
   "included": "Include",
   "excluded": "Exclude",
+  "mode-as-range": "Number Range",
+  "mode-as-value": "Exact Number",
 };
 const zh_cn = {
   "com-name": "数字范围",
   "example-as-array": "数组值",
   "example-as-info": "表单信息",
   "example-as-obj": "比较对象",
+  "example-mode-value": "精确数值",
   "edit-title": "编辑数值范围",
   "scope": "数值区间",
   "info-NA": "未指定数值范围",
@@ -89,6 +93,8 @@ const zh_cn = {
   "min-included": "包含最小数值",
   "included": "包含",
   "excluded": "不包含",
+  "mode-as-range": "数值区间",
+  "mode-as-value": "精确数值",
 };
 
 const TiInputNumRangeInfo: TiComInfo = {
@@ -147,6 +153,15 @@ const TiInputNumRangeInfo: TiComInfo = {
       comConf: {
         value: [1, 99],
         valueType: "array",
+      } as InputNumRangeProps,
+    },
+    {
+      name: "mode-value",
+      text: "i18n:ti-input-num-range-example-mode-value",
+      comConf: {
+        value: "[1,50]",
+        valueType: "str",
+        defaultEditMode: "value",
       } as InputNumRangeProps,
     },
   ],
