@@ -94,6 +94,7 @@
       text-align: var(--box-align);
       &[readonly] {
         cursor: default;
+        caret-color: transparent;
       }
     }
     //---------------------------------------------------

@@ -210,7 +210,7 @@ export function useTiInputBox3Api(props: InputBoxProps, setup: InputBoxSetup) {
       return;
     }
     $input.focus();
-    if (props.autoSelect && props.canInput) {
+    if (props.autoSelect && props.canInput && !isReadonly.value) {
       $input.select();
     }
   }
