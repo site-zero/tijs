@@ -1,4 +1,4 @@
-import { useBoxComposition } from "@site0/tijs";
+import { useBoxComposition } from "../../box3/_fea";
 import { InputComboApi } from "../use-input-combo-api";
 import { do_submit_change, try_show_options, try_update_by_input } from "./";
 
@@ -9,6 +9,9 @@ export function create_combo_composition(api: InputComboApi) {
       isReadonly: () => api.isReadonly.value,
       onChange: (val: string) => {
         try_update_by_input(api, val);
+      },
+      onInputText: (val: string) => {
+        api.setLastHint(val);
       },
       funcKeys: {
         ArrowLeft: async () => {},
