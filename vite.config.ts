@@ -24,6 +24,12 @@ export default defineConfig({
   },
   test: {
     setupFiles: ["./src/test/setup.ts"],
+    // 源码里的 `@site0/tijs` 是自引用；Vitest 的 SSR 解析会命中
+    // package.json 的 `import: ./index.d.ts`，运行时拿不到实现。
+    // 单测里显式指向已构建的 ESM 包，和浏览器构建的行为一致。
+    alias: {
+      "@site0/tijs": path.resolve(__dirname, "dist/tijs.es.js"),
+    },
   },
   build: {
     // 单位是 KB
