@@ -209,6 +209,7 @@
           :readonly="api.isInputReadonly.value"
           spellcheck="false"
           @change="on_input_change(api, Compose)"
+          @input="Compose.onInput"
           @keyup="Compose.onKeyUp"
           @keydown="Compose.onKeyDown"
           @beforeinput="Compose.onBeforeInput"

@@ -22,5 +22,10 @@ export type BoxCompositionProps = {
 export type BoxCompositionSetup = {
   isReadonly: () => boolean;
   onChange: (value: string) => void;
+  /**
+   * 输入框内容已经变化（input 事件），但没有提交 change。
+   * 用于同步“显示用的 hint”，避免异步 re-render 把新字符写回旧值。
+   */
+  onInputText?: (value: string) => void;
   funcKeys?: Record<string, () => Promise<void>>;
 };

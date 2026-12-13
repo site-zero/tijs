@@ -12,7 +12,7 @@ export function useBoxComposition(
   props: BoxCompositionProps,
   options: BoxCompositionSetup
 ) {
-  let { isReadonly, onChange, funcKeys } = options;
+  let { isReadonly, onChange, onInputText, funcKeys } = options;
   const _compositing = ref(false);
   /**
    * 标记了有功能按键被按下，这样在 onKeyUp 的时候就不要触发 onChange 了
@@ -46,6 +46,25 @@ export function useBoxComposition(
     }
     if (debug) console.log("onKeyUp", event.key);
     __update_value(event.target as HTMLInputElement);
+  }
+
+  /**
+   * 字符在 input 事件就已经进入 DOM，而 onChange/lastHint 要等 keyup。
+   * 如果这段时间里有异步 re-render，受控的 :value 会拿旧 hint 把
+   * 新字符覆盖掉。所以这里先同步一次“当前文本”，只影响显示，
+   * 不触发查询/change。
+   */
+  function onInput(event: Event) {
+    if (_compositing.value) {
+      return;
+    }
+    if (!props.canInput) {
+      return;
+    }
+    if (isReadonly()) {
+      return;
+    }
+    onInputText?.((event.target as HTMLInputElement).value);
   }
 
   function onBeforeInput(event: InputEvent) {
@@ -127,6 +146,7 @@ export function useBoxComposition(
     onStart,
     onEnd,
     onBeforeInput,
+    onInput,
     onKeyUp,
     onKeyDown,
   };

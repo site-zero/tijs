@@ -11,6 +11,9 @@ export function create_box_composition(
     onChange: (val: string) => {
       try_update_by_input(api, val);
     },
+    onInputText: (val: string) => {
+      api.setLastHint(val);
+    },
     funcKeys: {
       ArrowLeft: async () => {},
       ArrowRight: async () => {},
