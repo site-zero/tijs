@@ -2,6 +2,7 @@
 
 > 任务：在 `doc/reference/` 下新增或修订 TiJS 文档；以及判断一篇内容该写到哪里。
 > 先按「第 0 步」判断类型与归属，再选对应模板写作；写完按第 8 节做同步检查。
+> 可发现性也是文档质量的一部分：篇目存在之外，还要让读者能在 INDEX、任务索引与组件篇里找到它。
 > 本规范只约束 `doc/` 体系；组件源码旁的 `types/api/example` 不在此列。
 
 ---
@@ -41,6 +42,20 @@ hook 篇以机制和用法为主。技能文档面向 Agent 记录执行套路�
 
 新增主题时优先挂进已有分区；确需新分区，先在 `doc/reference/README.md` 讨论确认，不要私自新建顶层目录。
 
+### 三份导航的分工
+
+`doc/reference/` 根目录有三份手工维护的导航，分工固定，不要互相替代：
+
+- **`INDEX.md`** —— 全量篇目清单：知道组件 / API 名时直达篇目；逐篇登记，
+  `keywords` 照抄 front-matter。
+- **`TASK-INDEX.md`** —— 人工策划的任务导航：不知道关键词、只知道「想做什么」时先看；
+  按「场景域 → 任务（带同义词）→ 首选入口 / 备选 / 误区」组织。
+- **`SOURCEMAP.md`** —— 源码反查：改了某个源码文件，反查该看 / 该改哪篇文档。
+
+**任务索引不是把 INDEX 改名**：它不追求覆盖全部篇目，每一层都要有「想做什么 → 去哪里」的
+表达；条目链接的文档必须真实存在。新增或修改组件、hook、能力型 Props 时，按第 8 节检查
+`TASK-INDEX.md` 是否有合理入口，没有合理入口要写明理由。
+
 ---
 
 ## 2. 通用前置规则
@@ -50,8 +65,10 @@ hook 篇以机制和用法为主。技能文档面向 Agent 记录执行套路�
 2. **清单唯一。** 72 个可用组件与 3 个弃用组件的全量清单只维护在
    `30.components/README.md`；组件篇不重复罗列其他组件；数字（组件数、导出函数数）
    必须现扫源码得出，不手抄旧文档。
-3. **共享内容只写一次。** `CommonProps`、i18n 规则、样式变量体系在 `10.concepts/` 讲透；
-   组件篇、工具篇只写一句「详见 `xx-xx.md`」并链接，不复制粘贴。
+3. **共享内容只写一次，但能力要能被找到。** `CommonProps` 等机械共享 Props、i18n 规则、
+   样式变量体系在 `10.concepts/` 讲透，组件篇、工具篇只写一句「详见 `xx-xx.md`」并链接，
+   不复制粘贴；来自 feature hook、会改变使用场景的能力型 Props 不在此列，必须在组件篇
+   留下可发现入口（见 4.3）。
 4. **读者先于实现。** 文档面向使用 TiJS 的二次开发者与 AI Agent：先回答「是什么、怎么用、
    有什么坑」，内部实现细节只在需要解释行为时点到为止。
 5. **语言口径。** 叙述用中文；类型名、Props 名、事件名、文件路径、代码块保持英文原样；
@@ -69,14 +86,19 @@ hook 篇以机制和用法为主。技能文档面向 Agent 记录执行套路�
 ```yaml
 ---
 title: TiButton 按钮                          # 文档标题，与正文 H1 呼应
-keywords: [按钮, button, TiButton, action]    # 5~8 个检索词，中英都放
+keywords: [按钮, button, TiButton, click, action, 命令按钮, 动作控件]  # 5~12 个，API 名 + 任务同义词
 status: draft                                  # draft | done | deprecated（默认 draft）
 ---
 ```
 
 字段说明：
 
-- `keywords`：AI 检索的唯一抓手，组件名、中文俗称、英文俗名、近义词都放进去。
+- `keywords`：AI 检索与任务索引入口的唯一抓手，允许 5~12 个。必须同时覆盖：
+  - **API / 组件名**：组件名、hook 名、Prop 名、工具函数名，方便知道名字的人直达；
+  - **用户任务同义词**：用户会怎么描述「想做什么」，如级联、联动、动态选项、依赖选项、
+    二级下拉、条件选项、清空子字段等，按本篇主题选择，不必堆砌无关词；
+  - **中文俗称与英文俗名**：中英都放，近义词一起放。
+  `INDEX.md` 逐行照抄 `keywords`（规则保持不变），任务同义词随 keywords 一并进入总索引。
 - `status`：`draft` 草稿、`done` 完成、`deprecated` 已弃用；弃用组件标 `deprecated`。
 
 **正文末尾固定设置「## 延伸阅读」小节**，承载两类链接：
@@ -207,8 +229,13 @@ status: draft
 组件对外声明的标准 Vue `emit` 事件，无序列表，不另列事件表。
 - **`event-name`**：载荷形态 + 触发时机。
 
-> 继承的共享 Props（`CommonProps`、`ReadonlyProps`、`PlaceholderProps` 等）不在本篇
-> 罗列，只用一句话指向 [共享 Props](../reference/10.concepts/02-common-props.md)。
+> 机械共享 Props（`CommonProps`、`ReadonlyProps`、`PlaceholderProps` 等横切外观 / 状态字段）
+> 不在本篇罗列，只用一句话指向 [共享 Props](../../10.concepts/02-common-props.md)。
+> **能力型 Props（能力型继承 Props）不适用这条**：来自 feature hook、会改变使用场景的 Prop（如选项过滤
+> `optionFilter` / `optionFilterVars` / `fixedOptions` / `showCleanOption` / `optionKeepRaw`、
+> 字典 `options` / `dictVars`、值管道 `valuePiping` 等）必须在本篇有可发现入口——写进
+> 相关参数分组（通常是「数据」），或单列一个「继承能力」小节；写清实际 prop 名并链接对应
+> feature 页。不能因为共享 Props 只在概念篇写一次，就让这些能力从组件页消失。
 
 ## 更多例子
 逐个对应 `ti-xxx-index.ts` 中的 `exampleProps`（`example/ex-*.ts`），示例名与注册表
@@ -235,6 +262,11 @@ status: draft
   不允许写跑不通的伪配置。
 - 一个组件一篇；同目录多个变体（如 `TiForm` 与 `TiTabsForm`）各占一篇，互相链接。
 - 分类理由与组件索引见 `30.components/README.md`。
+- **能力型 Props 必须在组件篇留入口**：按 `XxxProps` 的交叉类型追到实际声明，凡属「能力型
+  Props」的，写明实际 prop 名、类型 / 默认值（源码可查时）与用途，并链接对应 feature 页；
+  不要用「其余共享 Props 见概念篇」一句带过。
+- **组件页与 feature 页双向可达**：组件篇「延伸阅读 · 相关文档」列出用到的 feature 页；
+  feature 篇「适用组件」回链本篇。
 
 ### 4.4 Feature hook 篇（`40.features/`）
 
@@ -246,6 +278,11 @@ status: draft
 ## 解决什么问题
 哪个/哪些组件在用它，没有它时组件各自要重复实现什么。
 
+## 适用组件
+按组件逐个列出，并注明以谁的 Props 声明为准：
+- **`TiXxx`** —— `XxxProps` 声明 / 继承了哪些本 hook 的 Props（如 `optionFilter`、`fixedOptions`）。
+- 仅内部调用但 `XxxProps` 未声明的组件单列「配置里写这些 prop 不生效」，不要写成支持。
+
 ## 输入 Props
 列出该 hook 读取的 Props 字段及类型。
 
@@ -254,11 +291,25 @@ status: draft
 
 ## 配合使用
 与哪些共享 Props、相邻 hook 组合；典型调用片段。
+存在组件级或字段级配置用法时，给出字段级 / 完整配置示例（写清 `dynamic: true`、`=field` 等必要前置）。
 
 ## 延伸阅读
 - **源码入口**：hook 实现文件相对路径。
-- **相关文档**：共享 Props 说明、相邻 hook、消费该 hook 的组件文档链接。
+- **相关文档**：共享 Props 说明、相邻 hook、消费该 hook 的组件文档链接，以及对应的任务索引入口。
 ```
+
+写作要求：
+
+- **适用组件以实际 Props 声明为准**：判断「谁支持」不能只看哪个组件 import 了 hook，必须核对
+  组件 `XxxProps` 是否真的声明或继承了这些 Props；内部调用但未声明的，要明确写「配置里写
+  这些 prop 不生效」，不要列成支持。
+- **字段级 / 完整用法示例**：只要 hook 存在组件级或字段级配置用法，必须给出可对照源码的
+  示例（字段配置场景写清 `dynamic: true`、`explainOptions`、`=field` 等必要前置），
+  不能只列类型与返回值。
+- **任务同义词**：front-matter `keywords` 收录用户的任务说法（如级联、联动、动态选项、依赖选项、
+  二级下拉、条件选项等，按主题选，不堆砌），并检查 `TASK-INDEX.md` 有没有对应任务入口。
+- **页面互相链接**：hook 页链到消费它的组件页与相邻 hook；组件页在能力型 Props 处链回本页；
+  `TASK-INDEX.md` 相关任务的首选入口应能直达本页。
 
 ### 4.5 开发规范篇（`101.dev/`）
 
@@ -343,7 +394,7 @@ status: draft
 
 ## 8. 写完必做的同步清单
 
-新增、删除篇目，或修订导致标题、归属、源码入口变化时，按需处理第 1～3 项；
+新增、删除篇目，或修订导致标题、归属、源码入口、任务入口变化时，按需处理第 1～4 项；
 只修改正文措辞或示例且索引信息不变时，不必机械修改索引：
 
 1. `doc/reference/INDEX.md`：在对应分区增删或更新一行（wn-doc 口径，供 Agent 检索）
@@ -354,10 +405,21 @@ status: draft
    「源码路径 ↔ 文档」。
 3. 所属分区的 `README.md` 索引：新增、删除或改名时同步计数、列表与相对链接；
    `README.md` 里的篇目行保留「标题链接 + 一句话说明」格式，供人类阅读。
-4. 自检死链：本篇链接到的文档存在，正文中没有残留旧文档链接。
-5. 若改动了已有文档记录的源码行为，回到本篇校对 Props、Events、示例是否仍然成立。
+4. `doc/reference/TASK-INDEX.md`：人工策划的任务导航（不是 `INDEX.md` 的改名，也不是第二份
+   全量清单）。**新增或修改组件、hook、能力型 Props 时，必须检查任务索引里有没有让读者
+   找到它的入口**：
+   - 有对应场景域：补 / 改 L2 任务条目，把「想做什么」用读者的话写清并带同义词，首选入口
+     写到组件 / Prop / hook 并链接本篇；
+   - 确实不属于任何读者任务（纯内部实现细节、仅维护者使用的工程步骤）：在提交说明或任务
+     回报里写明「不进 TASK-INDEX 的理由」，不要默认略过。
+   每一层都要有「想做什么 → 去哪里」的表达；条目链接的文档必须真实存在。
+5. 自检死链：本篇链接到的文档存在，正文中没有残留旧文档链接；`TASK-INDEX.md` 中指向本篇
+   的链接也要能打开。
+6. 行为回归核对：若改动了已有文档记录的源码行为，回到本篇校对 Props、Events、示例是否
+   仍然成立；改了组件 / hook 的对外能力时，一并核对 `TASK-INDEX.md` 描述的首选方案是否仍成立。
 
-当前阶段 `INDEX.md`、`SOURCEMAP.md` 先手工维护；篇目稳定后再考虑写脚本从 front-matter 生成。
+当前阶段 `INDEX.md`、`SOURCEMAP.md` 与 `TASK-INDEX.md` 都先手工维护；篇目稳定后再考虑写
+脚本从 front-matter 生成 `INDEX.md`，任务索引始终人工策划，不自动生成。
 
 ---
 
@@ -365,7 +427,9 @@ status: draft
 
 - 不臆造 Props、事件、默认值与示例；源码里读不到的，标「待补充」而不是编造。
 - 不照搬 `doc/_old/`、历史草稿或网络旧文档（本仓库目前没有旧草稿，未来归档后同样禁止照抄）。
-- 不在概念篇罗列 API 清单；不在组件篇复制共享 Props 清单；不在工具篇讲组件用法。
+- 不在概念篇罗列 API 清单；不在组件篇复制机械共享 Props 清单；不在工具篇讲组件用法。
+  能力型 Props 不受「共享内容只写一次」豁免，必须在组件篇留入口（见 4.3）。
+- 不把 `TASK-INDEX.md` 写成 `INDEX.md` 的改名或第二份全量清单，不往任务索引入口放打不开的链接。
 - 不为 `deprecated` 组件写新增使用教程，只标注状态与替代项。
 - 清单数字不手抄；组件数、hook 数、导出函数数都以当前源码扫描结果为准。
 
@@ -377,3 +441,5 @@ status: draft
 - 工具篇范本：`doc/reference/20.core-utils/10-str.md`
 - 组件篇范本：`doc/reference/30.components/action/ti-button.md`
 - Hook 篇范本：`doc/reference/40.features/value/use-value-input.md`
+- 任务导航范本：`doc/reference/TASK-INDEX.md`（L1 场景域 → L2 任务 → 首选入口 / 备选 / 误区；
+  每一层都能回答「想做什么 → 去哪里」，链接必须真实存在，不是把 INDEX 改名）

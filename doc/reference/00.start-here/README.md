@@ -22,10 +22,14 @@ TiJS（`@site0/tijs`）是 site-zero 体系下的一套 Vue 3 前端基础库，
 2. 读完后直接进入 [核心概念机制](../10.concepts/README.md) —— 注册表、共享 Props、
    i18n 分层、字典、样式变量体系都在那里一次讲清；本分区只点到为止。
 
+如果已经带着具体任务来（比如「下拉选项随父字段联动」「改了父字段清空子字段」），不必按顺序读，
+直接查 [按任务找入口（TASK-INDEX）](../TASK-INDEX.md)。
+
 ## 之后去哪里
 
 | 你想做的事 | 去哪里 |
 | --- | --- |
+| 不知道 Prop 名，只知道想做什么（级联、联动、校验…） | [按任务找入口（TASK-INDEX）](../TASK-INDEX.md) |
 | 理解组件如何被描述、注册、按类型名动态渲染 | [概念篇 · 组件模型](../10.concepts/01-component-model.md) |
 | 查某个工具命名空间的 API（`Str`、`I18n`、`DateTime`、`Dicts`…） | [`20.core-utils/`](../20.core-utils/) |
 | 查某个组件的 Props、事件与示例 | [`30.components/`](../30.components/)，清单见该目录 README |

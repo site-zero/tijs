@@ -9,6 +9,12 @@ status: done
 > 按分区汇总全部已建成篇目；新增篇目时在对应分组追加一行。
 > 格式：`- \`路径\` — 标题 — 模块：源码模块 — 关键词：关键词`（与 wn-doc 索引口径一致，供 Agent 检索）；
 > 一句话说明保留在各分区 `README.md` 的篇目列表里，本索引不重复。
+> 不知道 Prop 名、只知道自己想做什么时，先看 [`TASK-INDEX.md`](TASK-INDEX.md)（按任务导航）；
+> 本索引负责用已知的组件 / API 名称直达篇目。
+
+## TASK-INDEX 任务导航
+
+- `TASK-INDEX.md` — 按任务找入口 — 模块：doc/reference — 关键词：任务索引, 想做什么, 级联, 联动, 动态选项, 动态字典, optionFilter, 依赖选项, 二级下拉, 条件选项, linkFields, 清空子字段
 
 ## 00.start-here 入门
 
@@ -23,7 +29,7 @@ status: done
 - `10.concepts/03-event-binding.md` — 事件绑定 — 模块：src/lib/_features/use-emit-adaptor.ts — 关键词：事件, emit, emits, EmitAdaptor, exampleModel, 事件适配, change, value
 - `10.concepts/04-i18n.md` — 国际化 i18n — 模块：src/i18n/zh-cn.ts — 关键词：国际化, i18n, 语言包, lang, toLangKey, i18n前缀, updateInstalledComponentsLangs, installTiCoreI18n
 - `10.concepts/05-style-system.md` — 样式体系 — 模块：src/assets/style/app.scss — 关键词：样式, SCSS, CSS变量, 主题, light, dark, comfy, tight
-- `10.concepts/06-dict-model.md` — 字典模型 — 模块：src/core/dict/ti-dict.ts — 关键词：字典, Dict, Dicts, 选项, options, 静态字典, 动态字典, DictItem
+- `10.concepts/06-dict-model.md` — 字典模型 — 模块：src/core/dict/ti-dict.ts — 关键词：字典, Dicts, 选项, options, 静态字典, 动态字典, 动态选项, 依赖选项, 级联, 联动, optionFilter, linkFields
 
 ## 20.core-utils 工具
 
@@ -50,7 +56,7 @@ status: done
 
 - `30.components/action/ti-action-bar.md` — TiActionBar 动作条 — 模块：src/lib/action/actionbar — 关键词：动作条, 工具栏, 菜单, action bar, toolbar, TiActionBar, 命令组, 下拉菜单
 - `30.components/action/ti-button.md` — TiButton 按钮 — 模块：src/lib/action/button — 关键词：按钮, button, TiButton, click, action, 命令按钮, 动作控件
-- `30.components/action/ti-drop-tag.md` — TiDropTag 下拉标签 — 模块：src/lib/action/drop-tag — 关键词：下拉标签, 标签, drop tag, dropdown, TiDropTag, 选择器, 芯片, chip
+- `30.components/action/ti-drop-tag.md` — TiDropTag 下拉标签 — 模块：src/lib/action/drop-tag — 关键词：下拉标签, 标签, drop tag, dropdown, TiDropTag, 选择器, 芯片, 选项过滤, optionFilter, optionKeepRaw, 级联, 联动
 - `30.components/action/ti-pager.md` — TiPager 翻页器 — 模块：src/lib/action/pager — 关键词：翻页, 分页, pager, pagination, TiPager, 页码, 跳转, 指示器
 - `30.components/action/ti-sidebar.md` — TiSidebar 侧边导航 — 模块：src/lib/action/sidebar — 关键词：侧边栏, 导航, 菜单, sidebar, nav, menu, TiSidebar, 树形菜单
 - `30.components/action/ti-tabs.md` — TiTabs 标签组 — 模块：src/lib/action/tabs — 关键词：标签页, 页签, tabs, tab, TiTabs, 切换, 选项卡, tab bar
@@ -66,23 +72,23 @@ status: done
 
 ### input · 输入类
 
-- `30.components/input/ti-input.md` — TiInput 输入框 — 模块：src/lib/input/box3 — 关键词：输入框, input, TiInput, box3, 文本输入, 自动补全, 提示列表, 字典
+- `30.components/input/ti-input.md` — TiInput 输入框 — 模块：src/lib/input/box3 — 关键词：输入框, input, TiInput, box3, 字典, 可输入下拉, 选项过滤, optionFilter, optionKeepRaw, 级联, 联动, 动态选项
 - `30.components/input/ti-input-text.md` — TiInputText 文本框 — 模块：src/lib/input/text — 关键词：文本框, textarea, TiInputText, 多行文本, 列表值, 文本输入
-- `30.components/input/ti-input-multi-lines.md` — TiInputMultiLines 多行标签输入 — 模块：src/lib/input/multi-lines — 关键词：多行输入, 标签输入, 多选标签, multi-lines, TiInputMultiLines, 数组录入, chips
+- `30.components/input/ti-input-multi-lines.md` — TiInputMultiLines 多行标签输入 — 模块：src/lib/input/multi-lines — 关键词：多行输入, 标签输入, 多选标签, multi-lines, TiInputMultiLines, 数组录入, chips, 选项过滤, optionFilter, inputConfig
 - `30.components/input/ti-input-password.md` — TiInputPassword 密码输入框 — 模块：src/lib/input/passwd — 关键词：密码, password, TiInputPassword, 密码强度, 遮蔽输入, 显示隐藏密码
 - `30.components/input/ti-input-num.md` — TiInputNum 数字输入框 — 模块：src/lib/input/num — 关键词：数字输入, number, TiInputNum, 金额格式化, 千分位, 数字分段, 精度
 - `30.components/input/ti-input-num-range.md` — TiInputNumRange 数字区间 — 模块：src/lib/input/num-range — 关键词：数字区间, 范围, range, TiInputNumRange, 大小区间, 比较对象, 区间选择
-- `30.components/input/ti-input-num-unit.md` — TiInputNumUnit 带单位数字 — 模块：src/lib/input/num-unit — 关键词：数字单位, 金额, 重量, 体积, TiInputNumUnit, 单位选择, 货币单位
-- `30.components/input/ti-input-code.md` — TiInputCode 编号输入 — 模块：src/lib/input/code — 关键词：编号, code, TiInputCode, 记录主键, 编码输入, 描述区, 字典编号
+- `30.components/input/ti-input-num-unit.md` — TiInputNumUnit 带单位数字 — 模块：src/lib/input/num-unit — 关键词：数字单位, 金额, 重量, 体积, TiInputNumUnit, 单位选择, 货币单位, 选项过滤, optionFilter, optionKeepRaw, 级联, 联动
+- `30.components/input/ti-input-code.md` — TiInputCode 编号输入 — 模块：src/lib/input/code — 关键词：编号, code, TiInputCode, 记录主键, 编码输入, 描述区, 字典编号, 选项过滤, optionFilter, optionKeepRaw, 级联, 联动
 - `30.components/input/ti-check.md` — TiCheck 勾选框 — 模块：src/lib/input/check — 关键词：勾选框, 复选框, checkbox, TiCheck, 布尔开关, 勾选, 自定义真假值
 - `30.components/input/ti-check-list.md` — TiCheckList 多选列表 — 模块：src/lib/input/checklist — 关键词：多选列表, 勾选列表, check list, TiCheckList, 多选, 选项组, 复选列表
 - `30.components/input/ti-radio-list.md` — TiRadioList 单选列表 — 模块：src/lib/input/radiolist — 关键词：单选列表, 单选框, radio, TiRadioList, 单选, 选项组, 纵向单选
 - `30.components/input/ti-switcher.md` — TiSwitcher 开关组 — 模块：src/lib/input/switcher — 关键词：开关组, 分段选择, switcher, TiSwitcher, 按钮组, 标签组, 单选多选按钮
 - `30.components/input/ti-toggle.md` — TiToggle 拨动开关 — 模块：src/lib/input/toggle — 关键词：拨动开关, 开关, toggle, TiToggle, switch, 滑动开关, 布尔开关
-- `30.components/input/ti-droplist.md` — TiDroplist 下拉列表 — 模块：src/lib/input/droplist — 关键词：下拉列表, 下拉选择, dropdown, droplist, TiDroplist, 单选下拉, 候选取值
-- `30.components/input/ti-multi-droplist.md` — TiMultiDroplist 多选下拉框 — 模块：src/lib/input/multi-droplist — 关键词：多选, 下拉框, multi-droplist, TiMultiDroplist, 标签多选, 选项过滤, INPUT
-- `30.components/input/ti-input-combo.md` — TiInputCombo 复合输入框 — 模块：src/lib/input/combo — 关键词：复合输入, 自动补全, combo, TiInputCombo, 下拉建议, 模糊匹配, INPUT
-- `30.components/input/ti-input-picker.md` — TiInputPicker 挑选输入框 — 模块：src/lib/input/picker — 关键词：挑选, 弹窗选择, picker, TiInputPicker, 模态选择, scaffold, INPUT
+- `30.components/input/ti-droplist.md` — TiDroplist 下拉列表 — 模块：src/lib/input/droplist — 关键词：下拉列表, 下拉选择, dropdown, droplist, TiDroplist, 单选下拉, 选项过滤, optionFilter, optionKeepRaw, 级联, 联动, 二级下拉
+- `30.components/input/ti-multi-droplist.md` — TiMultiDroplist 多选下拉框 — 模块：src/lib/input/multi-droplist — 关键词：多选, 下拉框, multi-droplist, TiMultiDroplist, 标签多选, 选项过滤, INPUT, optionFilter, optionKeepRaw, 级联, 联动, 二级下拉
+- `30.components/input/ti-input-combo.md` — TiInputCombo 复合输入框 — 模块：src/lib/input/combo — 关键词：复合输入, 自动补全, combo, TiInputCombo, 下拉建议, 模糊匹配, INPUT, optionFilter, 选项过滤, 动态选项, 级联, 联动
+- `30.components/input/ti-input-picker.md` — TiInputPicker 挑选输入框 — 模块：src/lib/input/picker — 关键词：挑选, 弹窗选择, picker, TiInputPicker, 模态选择, scaffold, INPUT, 选项过滤, optionFilter, optionKeepRaw, 级联, 联动
 - `30.components/input/ti-transfer.md` — TiTransfer 穿梭框 — 模块：src/lib/input/transfer — 关键词：穿梭框, transfer, TiTransfer, 双栏选择, 候选列表, 已选列表, INPUT
 - `30.components/input/ti-input-date.md` — TiInputDate 日期选择 — 模块：src/lib/input/date — 关键词：日期, 日历, date, TiInputDate, 日期选择, 日历浮层, INPUT
 - `30.components/input/ti-input-date-range.md` — TiInputDateRange 日期范围 — 模块：src/lib/input/date-range — 关键词：日期范围, 区间, date-range, TiInputDateRange, 起止日期, 比较条件, INPUT
@@ -96,9 +102,9 @@ status: done
 
 ### shelf · 搁架类
 
-- `30.components/shelf/ti-form.md` — TiForm 表单 — 模块：src/lib/shelf/form — 关键词：表单, form, TiForm, 字段录入, 记录编辑, SHELF
+- `30.components/shelf/ti-form.md` — TiForm 表单 — 模块：src/lib/shelf/form — 关键词：表单, form, TiForm, 字段录入, 记录编辑, SHELF, 级联, 联动, 动态选项, 选项过滤, optionFilter, optionKeepRaw
 - `30.components/shelf/ti-tabs-form.md` — TiTabsForm 标签表单 — 模块：src/lib/shelf/form — 关键词：标签表单, tabs form, TiTabsForm, 分页签表单, 多页录入, SHELF
-- `30.components/shelf/ti-grid-fields.md` — TiGridFields 栅格字段组 — 模块：src/lib/shelf/grid-fields — 关键词：栅格字段组, grid fields, TiGridFields, 表单, 字段布局, 嵌套字段, SHELF
+- `30.components/shelf/ti-grid-fields.md` — TiGridFields 栅格字段组 — 模块：src/lib/shelf/grid-fields — 关键词：栅格字段组, grid fields, TiGridFields, 表单, 字段布局, 嵌套字段, SHELF, 级联, 联动, 动态选项, 选项过滤, optionFilter
 - `30.components/shelf/ti-block.md` — TiBlock 布局块 — 模块：src/lib/shelf/block — 关键词：布局块, block, TiBlock, 面板容器, 标题栏, 动作栏, SHELF
 - `30.components/shelf/ti-layout-grid.md` — TiLayoutGrid 栅格布局 — 模块：src/lib/shelf/layout — 关键词：栅格布局, layout grid, TiLayoutGrid, 区块布局, 可拖拽, schema, SHELF
 - `30.components/shelf/ti-layout-tabs.md` — TiLayoutTabs 标签布局 — 模块：src/lib/shelf/layout — 关键词：标签布局, layout tabs, TiLayoutTabs, 页签容器, 多视图切换, SHELF
@@ -152,9 +158,10 @@ status: done
 
 ### options · 选项与字典
 
-- `40.features/options/use-options.md` — use-options 选项字典构建 — 模块：src/lib/_features/use-options.ts — 关键词：hook, useOptions, use-options, OptionsProps, options, dict, 静态字典, 动态字典
+- `40.features/options/use-options.md` — use-options 选项字典构建 — 模块：src/lib/_features/use-options.ts — 关键词：hook, useOptions, use-options, OptionsProps, options, dict, 静态字典, 动态字典, DictSetup, dictVars, mustInOptions, 级联
 - `40.features/options/use-option-item.md` — use-option-item 选项项抽取与查找 — 模块：src/lib/_features/use-option-item.ts — 关键词：hook, useOptionItem, use-option-item, OptionItem, toOptionItem, getText, getValue, lookupItem
-- `40.features/options/use-options-filter.md` — use-options-filter 选项列表过滤拼装 — 模块：src/lib/_features/use-options-filter.ts — 关键词：hook, useOptionsFilter, use-options-filter, optionFilter, fixedOptions, showCleanOption, 清除选项, lookup
+- `40.features/options/use-options-filter.md` — use-options-filter 选项列表过滤拼装 — 模块：src/lib/_features/use-options-filter.ts — 关键词：useOptionsFilter, optionFilter, optionFilterVars, optionKeepRaw, 选项过滤, 级联, 联动, 依赖选项, 二级下拉, 条件选项, 动态选项, linkFields
+- `40.features/options/options-cascade.md` — 动态选项与级联过滤 — 模块：src/lib/_features/use-options-filter.ts — 关键词：级联, 联动, 动态选项, 依赖选项, 二级下拉, 条件选项, 选项过滤, optionFilter, optionFilterVars, optionKeepRaw, linkFields, 动态字典
 - `40.features/options/use-options-reloading.md` — use-options-reloading 选项异步重载 — 模块：src/lib/_features/use-options-reloading.ts — 关键词：hook, useOptionsReloading, use-options-reloading, reload, 异步加载, hint, pending, 竞态
 - `40.features/options/use-dict.md` — use-dict 字典实例构建器 — 模块：src/lib/_features/use-dict.ts — 关键词：hook, useDict, use-dict, DictProps, dict, 字典, getText, getIcon
 
@@ -189,8 +196,8 @@ status: done
 ### field · 字段模型
 
 - `40.features/field/field-overview.md` — field 字段集与标准字段 — 模块：src/lib/_features/field/use-obj-fields.ts — 关键词：field, useObjFields, useObjColumns, init_ti_std_fields, init_ti_std_columns, 标准字段, 标准列, FormField
-- `40.features/field/use-field-change.md` — use-field-change 字段值变更处理 — 模块：src/lib/_features/field/use-field-change.ts — 关键词：hook, useFieldChange, use-field-change, 字段变更, changeMode, 字段联动, linkFields, 必选校验
-- `40.features/field/use-field-com.md` — use-field-com 字段控件选择 — 模块：src/lib/_features/field/use-field-com.ts — 关键词：hook, useFieldCom, use-field-com, 字段控件, comType, comConf, readonlyComType, activatedComType
+- `40.features/field/use-field-change.md` — use-field-change 字段值变更处理 — 模块：src/lib/_features/field/use-field-change.ts — 关键词：hook, useFieldChange, use-field-change, linkFields, 字段变更, 字段联动, 级联, 联动, 清空子字段, 选项联动, changeMode, 必选校验
+- `40.features/field/use-field-com.md` — use-field-com 字段控件选择 — 模块：src/lib/_features/field/use-field-com.ts — 关键词：hook, useFieldCom, use-field-com, comType, comConf, autoGetCom, dynamic, explainOptions, 字段控件, 级联, 动态选项, 选项联动
 - `40.features/field/use-field-serializer.md` — use-field-serializer 字段值序列化 — 模块：src/lib/_features/field/use-field-serializer.ts — 关键词：hook, useFieldSerializer, use-field-serializer, prepareFieldValue, serializer, defaultAs, emptyAs, getFieldConvertor
 - `40.features/field/use-field-tranformer.md` — use-field-tranformer 字段值反序列化 — 模块：src/lib/_features/field/use-field-tranformer.ts — 关键词：hook, useFieldTransformer, use-field-tranformer, getFieldValue, transformer, 字段读取, getFieldConvertor
 - `40.features/field/use-form-field-change.md` — use-form-field-change 表单字段变更处理 — 模块：src/lib/_features/field/use-form-field-change.ts — 关键词：hook, useFormFieldChange, use-form-field-change, buildGridFields, FieldRefer, buildErrorMessageAsHtml, getWatchedFields, 表单校验
@@ -214,4 +221,4 @@ status: done
 - `101.dev/02-add-component.md` — 新增一个组件 — 模块：src/lib/lib-com-types.ts — 关键词：新增组件, 开发流程, TiComInfo, Props, Emitter, 注册表, exampleProps
 - `101.dev/03-testing.md` — Vitest 测试约定 — 模块：src/test/setup.ts — 关键词：测试, vitest, test, core, setup.ts, 断言, yarn test
 - `101.dev/04-build-and-release.md` — 构建与发布 — 模块：101.dev — 关键词：构建, build, vite, vue-tsc, tsc, dist, 产物, external
-- `101.dev/05-doc-and-deprecation.md` — 文档与弃用规则 — 模块：src/lib/lib-com-types.ts — 关键词：文档同步, SOURCEMAP, INDEX, 弃用, deprecated, TiFilter, 文档规范
+- `101.dev/05-doc-and-deprecation.md` — 文档与弃用规则 — 模块：src/lib/lib-com-types.ts — 关键词：文档同步, SOURCEMAP, INDEX, TASK-INDEX, 任务索引, 弃用, deprecated, TiFilter, 文档规范

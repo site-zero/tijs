@@ -71,6 +71,8 @@ app.mount("#app");
 
 组件在模板中的直接用法、各组件 Props/事件说明，见
 [参考手册 · 组件篇](./doc/reference/30.components/README.md)；
+不知道从哪个控件 / Prop 下手时，先按任务查
+[任务索引](./doc/reference/TASK-INDEX.md)；
 可交互演示：本地运行 [ti-demo](https://github.com/site-zero/ti-demo) 工程，按路由
 `/:comType?/:example?` 浏览每个组件的内置示例。
 
@@ -137,7 +139,7 @@ tijs/
 ## 文档与 AI 协作
 
 - **文档入口**：[`doc/README.md`](./doc/README.md)，说明内容分区与文档站导航；站点生成配置见 [`doc/www-gen-site.json5`](./doc/www-gen-site.json5)。
-- **参考手册**：[`doc/reference/`](./doc/reference/README.md)，按入门、概念、core 工具、组件、特性钩子、开发规范分模块组织，附全量索引 [`INDEX.md`](./doc/reference/INDEX.md) 与源码映射 [`SOURCEMAP.md`](./doc/reference/SOURCEMAP.md)。篇目已建齐，front-matter 中的 `status` 表示逐篇核对状态。
+- **参考手册**：[`doc/reference/`](./doc/reference/README.md)，按入门、概念、core 工具、组件、特性钩子、开发规范分模块组织，附按任务找入口的 [`TASK-INDEX.md`](./doc/reference/TASK-INDEX.md)、全量索引 [`INDEX.md`](./doc/reference/INDEX.md) 与源码映射 [`SOURCEMAP.md`](./doc/reference/SOURCEMAP.md)。篇目已建齐，front-matter 中的 `status` 表示逐篇核对状态。
 - **写作规范**：[`doc/skill/write-tijs-doc.skill.md`](./doc/skill/write-tijs-doc.skill.md)，约束参考手册的结构、参数分组与索引格式。
 - **AI 入口**：[`AGENTS.md`](./AGENTS.md)，给 Agent 的最少 token 阅读路线、源码地图与契约速览。
 - **技能文档**：`doc/skill/`，后续沉淀“如何新增组件 / 写测试 / 排错”等可复用套路，不发布到文档站。

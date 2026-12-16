@@ -62,6 +62,10 @@ export type XxxProps = CommonProps &
 有内部计算就导出 `export type XxxApi = ReturnType<typeof useXxxApi>`
 （参照 text 的 `useInputTextApi`），没有就不写。
 
+如果组件还要接入选项过滤、字典、值管道等能力，在 `XxxProps` 里交叉引入对应的 feature 类型
+（如 `OptionsFilterProps`、`OptionsProps`、`ValuePipeProps`），不要自己重写字段。这些
+**能力型 Props** 在后续组件篇里必须写清实际 prop 名并链接 feature 页（见第 7 步）。
+
 ## 第 4 步：写 TiComInfo（ti-xxx-index.ts）
 
 参照 `src/lib/input/text/ti-input-text-index.ts` 与 `src/lib/action/button/ti-button-index.ts`：
@@ -133,10 +137,18 @@ export * from "./xxx/ti-xxx-index";   // 命名导出整组件
 
 1. `yarn build` 跑过 `vue-tsc` 类型检查（见 [构建与发布](04-build-and-release.md)）。
 2. 若组件参与演示注册表，确认 `exampleProps` 里的 `comConf` 真能渲染，不要写跑不通的伪配置。
-3. 按 [文档与弃用规则](05-doc-and-deprecation.md) 同步文档三处；新组件属于正常收录，
-   在 `30/components/` 对应类下补组件篇。
+3. 按 [文档与弃用规则](05-doc-and-deprecation.md) 同步文档索引：`INDEX.md`、`SOURCEMAP.md`、
+   分区 `README.md` 与 `TASK-INDEX.md`；新组件属于正常收录，在 `30.components/` 对应类下
+   补组件篇。
+4. 补组件篇时检查「继承能力」入口：`XxxProps` 里交叉引入的 feature hook Props（如选项过滤
+   `optionFilter` / `optionKeepRaw`、字典 `options` / `dictVars`、值管道 `valuePiping` 等）
+   属于能力型 Props，要在组件篇的相关参数分组写清实际 prop 名、用途并链接 feature 页；
+   只有 `CommonProps` 这类机械共享 Props 可以只指向概念篇。
+5. 回看 [`TASK-INDEX.md`](../TASK-INDEX.md)：这个新组件（或它带来的能力）是否让某类读者任务
+   多了一条更直接的入口？有就补任务条目与链接；确实没有合理入口时，在提交说明或任务回报里
+   写明理由。
 
 ## 延伸阅读
 
 - **源码入口**：`src/lib/lib-com-types.ts`、`src/lib/input/text/ti-input-text-index.ts`、`src/lib/input/text/ti-input-text-types.ts`、`src/lib/input/all-input.ts`、`src/lib/action/button/ti-button-index.ts`
-- **相关文档**：[仓库源码布局](01-source-layout.md)（固定组成详解）、[组件手册](../30.components/README.md)（六类划分依据）、[核心概念 · 共享 Props](../10.concepts/02-common-props.md)
+- **相关文档**：[仓库源码布局](01-source-layout.md)（固定组成详解）、[组件手册](../30.components/README.md)（六类划分依据）、[任务导航](../TASK-INDEX.md)（新组件与能力该进哪些任务入口）、[核心概念 · 共享 Props](../10.concepts/02-common-props.md)

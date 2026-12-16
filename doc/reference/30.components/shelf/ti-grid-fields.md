@@ -1,6 +1,6 @@
 ---
 title: TiGridFields 栅格字段组
-keywords: [栅格字段组, grid fields, TiGridFields, 表单, 字段布局, 嵌套字段, SHELF]
+keywords: [栅格字段组, grid fields, TiGridFields, 表单, 字段布局, 嵌套字段, SHELF, 级联, 联动, 动态选项, 选项过滤, optionFilter]
 status: done
 ---
 
@@ -87,7 +87,10 @@ status: done
 - **`blockInvalid`（`boolean`，无默认值）**：校验失败时是否不发 `change`（仍会发
   `change-validate`）。
 - **`linkFields`（`Record<uniqKey, loader>`，无默认值）**：字段联动；指定字段改动后异步
-  回调，返回的字段改动会一并合并进本次 `change-fields`。
+  回调，返回的字段改动会一并合并进本次 `change-fields`。它只改字段值（如清空子字段），
+  不负责过滤候选；候选过滤由字段控件的 `optionFilter` 负责，两者可组合使用，选型示例见
+  [options-cascade](../../40.features/options/options-cascade.md)，联动规则见
+  [use-field-change](../../40.features/field/use-field-change.md)。
 - **`ignoreActivedField`（`boolean`，无默认值）**：是否忽略字段激活态；表单里不关心
   「当前聚焦哪个字段」时开启，避免 radio 等控件因重渲染丢掉点击事件。
 - **`fieldSetName` / 动态标题** 等见「数据」。
@@ -126,6 +129,13 @@ status: done
   - 普通字段给 `name`、`title`、`comType`、`comConf`、`required`、`type`、`tip` 等；
   - 字段组给 `fields`（子数组）+ `title`，可无限嵌套；
   - 文本标签只给 `title` 即可。
+- **字段项动态配置（`dynamic: true`）**：field 项开启 `dynamic: true` 后，`comConf` 会按当前
+  表单数据用 `Util.explainObj` 解释（上下文为 `{...data, $vars, $field}`，字符串 `=字段` 取
+  `data` 的值），例如 `comConf: { optionFilter: { type: "=cate0" }, optionKeepRaw: true }`
+  会按 `data.cate0` 过滤候选；过滤自定义字段别忘 `optionKeepRaw: true`。`comConf` 也可以直接
+  写成 `(context) => Vars` 函数。字段级级联的完整做法见
+  [options-cascade](../../40.features/options/options-cascade.md)，过滤流水线见
+  [use-options-filter](../../40.features/options/use-options-filter.md)。
 - **`defaultComType` / `defaultComConf`**：未在 field 项里写 `comType` 时的默认控件与默认
   配置，对整组生效。
 - **`defaultFieldTitleBy` / `defaultFieldTipBy`**：默认的字段标题 / 提示自定义渲染控件
@@ -482,3 +492,6 @@ status: done
   - 分页签收纳字段：[ti-tabs-form](ti-tabs-form.md)。
   - 子控件引用与只读 / 激活态约定：[组件模型](../../10.concepts/01-component-model.md)。
   - 字段改动事件回写：[事件绑定](../../10.concepts/03-event-binding.md)。
+  - 字段级级联与动态选项：[options-cascade](../../40.features/options/options-cascade.md)。
+  - 选项过滤流水线：[use-options-filter](../../40.features/options/use-options-filter.md)。
+  - 联动清空子字段：[use-field-change](../../40.features/field/use-field-change.md)。

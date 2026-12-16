@@ -1,6 +1,6 @@
 ---
 title: TiMultiDroplist 多选下拉框
-keywords: [多选, 下拉框, multi-droplist, TiMultiDroplist, 标签多选, 选项过滤, INPUT]
+keywords: [多选, 下拉框, multi-droplist, TiMultiDroplist, 标签多选, 选项过滤, INPUT, optionFilter, optionKeepRaw, 级联, 联动, 二级下拉]
 status: done
 ---
 
@@ -67,6 +67,28 @@ status: done
 - **选项来源**：`options`、字典相关字段（`dictVars`、`getIcon`、`getText`、`getTip`、
   `getValue`）来自字典配置，选项数据的加载与翻译规则见
   [字典模型](../../10.concepts/06-dict-model.md)。
+- **选项过滤与固定项（继承 `BoxOptionsDataProps` / `OptionsFilterProps`）**：候选列表按
+  「清除项 → 固定项 → 过滤后的字典项」拼装；流水线规则见
+  [use-options-filter](../../40.features/options/use-options-filter.md)，字段级级联的完整示例见
+  [options-cascade](../../40.features/options/options-cascade.md)。
+  - **`optionFilter`（`Record<string, any> | Record<string, any>[] | BoxOptionFilterMaker | "lookup"`，无默认值）**：
+    候选过滤器。对象 / 数组按 `Match` 匹配描述过滤（如 `{ type: "VOLUME" }`）；函数接收
+    `optionFilterVars` 返回 `(item) => boolean`；`"lookup"` 走 `lookup` 规则（本组件默认
+    `lookup: ["*~value", "*~text"]`）。注意本组件加载选项时未向过滤 hook 提供 hint，
+    `"lookup"` 形态拿到的 hint 恒为空串，不能表达浮层关键字；按关键字过滤请用
+    「行为」里的 `showOptionKeyword`。
+  - **`optionFilterVars`（`Vars`，无默认值）**：过滤器上下文——函数形态作为入参，对象形态用于解释
+    `optionFilter` 里的变量（`=键` 写法）。
+  - **`fixedOptions`（`Vars[] | (() => Vars[])`，无默认值）**：置顶到候选列表前部的固定项；
+    函数形态每次取列表现算。
+  - **`optionKeepRaw`（`boolean`，默认 `false`）**：是否保留字典原始项。**按自定义字段
+    （如 `type`）过滤时必须设为 `true`**，否则选项先被转成 `{icon,text,tip,value}` 标准项，
+    自定义字段会被丢弃，过滤条件命中不了。
+  - **`showCleanOption`（`boolean`，默认 `false`）**：是否在候选列表首部插入“清除”项（`value: null`）。
+  - **`clearOptionItemIcon`（`IconInput | null`，无默认值）**：清除项图标；传 `null` 不显示图标。
+    源码注释称缺省 `zmdi-delete`，但当前实现直接取传入值、未回填默认图标，需要时请显式传入。
+  - **`clearOptionItemText`（`string`，默认 `"i18n:clear"`）**：清除项文字，支持 `i18n:` 写法。
+  - **`clearOptionItemStyle`（`Vars`，默认 `{ color: "var(--ti-color-secondary)" }`）**：清除项内联样式。
 - **`tags`（`TagsProps`，无默认值）**：已选标签组 `TiTags` 的透传配置，可以调整标签的
   类型、尺寸等。
 - **`tagsStyle`（`Vars`，无默认值）**：标签组容器追加的内联样式。
@@ -310,6 +332,8 @@ status: done
   - `src/lib/input/multi-droplist/use-multi-droplist-actions.ts` —— 标签操作按钮。
 - **相关文档**
   - 字典值到选项的翻译规则：[字典模型](../../10.concepts/06-dict-model.md)。
+  - 选项过滤与固定项：[use-options-filter](../../40.features/options/use-options-filter.md)。
+  - 字段级级联（动态选项 / 清空子字段）：[options-cascade](../../40.features/options/options-cascade.md)。
   - 共享 Props 与只读 / 占位字段：[共享 Props](../../10.concepts/02-common-props.md)。
   - 事件回写规则：[事件绑定](../../10.concepts/03-event-binding.md)。
   - 单值下拉框：[TiDroplist 下拉列表](./ti-droplist.md)。

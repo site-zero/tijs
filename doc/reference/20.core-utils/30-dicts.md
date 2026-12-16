@@ -98,7 +98,7 @@ const dogs = await Dicts.checkDynamicDict("petType", "dog", { race: "dog" }).get
 
 // 4. 字典引用名解析
 Dicts.explainDictName("pet(dog, 12):.icon");
-// { name: "pet", args: ["dog", "12"], vkey: ".icon" }
+// { name: "pet", args: ["dog", 12], vkey: ".icon" }
 Dicts.dictReferName("@Dict:pets");   // "pets"
 ```
 
@@ -109,7 +109,10 @@ Dicts.dictReferName("@Dict:pets");   // "pets"
 - **动态实例缓存键形如 `petType.dog`**：`key` 为数组时用 `.` 拼成多级键；`vars` 是工厂的入参
   而非缓存键，改了 `vars` 但 `key` 相同会命中旧实例。
 - **`explainDictName` 的动态判定**：仅当恰好一个参数且以 `=` 开头（如 `pet(=age)`）才置
-  `dynamic = true` 并记录 `dictKey`；多参数或不带 `=` 一律当静态字典过滤参数。
+  `dynamic = true` 并记录 `dictKey`；多参数或不带 `=` 走静态字典分支。当前 `useOptions` /
+  `useDict` 只消费 `name`、`dynamic`、`dictKey`：`args` 不会自动按参数过滤子集，`vkey`
+  也不会改变展示字段（按父字段筛子集用 `optionFilter`，展示字段用 `getText` / `getIcon` /
+  `DictSetup.text` 指定，详见 [字典模型](../10.concepts/06-dict-model.md)）。
 - **`makeDictOptions` 的字段回退**：`text/icon/tip` 缺省分别映射同名字段；`value` 为函数时原样
   作为取值器，否则按字段路径取、取到 `nil` 时用 `row-<index>` 兜底。
 - **`setDict` 把现成实例塞进注册表，`createDict`/`getOrCreate` 接收的是 `DictOptions`**，

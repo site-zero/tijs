@@ -1,6 +1,6 @@
 ---
 title: TiForm 表单
-keywords: [表单, form, TiForm, 字段录入, 记录编辑, SHELF]
+keywords: [表单, form, TiForm, 字段录入, 记录编辑, SHELF, 级联, 联动, 动态选项, 选项过滤, optionFilter, optionKeepRaw]
 status: done
 ---
 
@@ -69,7 +69,9 @@ status: done
   的字段而不报错。
 - **`makeVirtualField`（`true | (change) => field`，本组件默认 `true`）**：遇到未定义字段时
   自动补一个虚拟字段继续处理。
-- 其余行为开关（`blockInvalid`、`linkFields`、`ignoreActivedField` 等）同 `TiGridFields`。
+- 其余行为开关（`blockInvalid`、`linkFields`、`ignoreActivedField` 等）同 `TiGridFields`；
+  `linkFields` 清空子字段与 `optionFilter` 过滤候选是两件可组合的事，见「嵌套」与
+  [options-cascade](../../40.features/options/options-cascade.md)。
 
 ### 外观
 
@@ -82,7 +84,17 @@ status: done
 
 ### 嵌套
 
-子控件由 `fields` 字段配置数组进入（每个 field 项用 `comType` + `comConf` 指定录入控件），
+子控件由 `fields` 字段配置数组进入（每个 field 项用 `comType` + `comConf` 指定录入控件）：
+
+- **字段项动态配置**：field 项可开启 `dynamic: true`，用当前表单数据解释 `comConf`——例如
+  `comConf: { optionFilter: { type: "=cate0" }, optionKeepRaw: true }` 会按 `data.cate0` 过滤
+  候选（上下文为 `{...data, $vars, $field}`）；过滤自定义字段需 `optionKeepRaw: true`。
+- **`linkFields` 与 `optionFilter`**：`linkFields` 清空子字段与 `optionFilter` 过滤候选是两件
+  可组合的事——前者在字段变更时改字段值，后者让子字段只看到当前父级下的候选。完整做法见
+  [options-cascade](../../40.features/options/options-cascade.md)，联动规则见
+  [use-field-change](../../40.features/field/use-field-change.md)，过滤规则见
+  [use-options-filter](../../40.features/options/use-options-filter.md)。
+
 并提供一个透传插槽：
 
 - **`#head`**：覆盖默认表单标题；组件内部把它原样转给 `TiGridFields` 的同名插槽。
@@ -240,4 +252,7 @@ status: done
 - **相关文档**
   - 全部字段 / 外观 / 事件参数明细：[TiGridFields 栅格字段组](./ti-grid-fields.md)。
   - 分页签收纳的表单：[TiTabsForm 标签表单](./ti-tabs-form.md)。
+  - 字段级级联与动态选项：[options-cascade](../../40.features/options/options-cascade.md)。
+  - 选项过滤流水线：[use-options-filter](../../40.features/options/use-options-filter.md)。
+  - 联动清空子字段：[use-field-change](../../40.features/field/use-field-change.md)。
   - 共享 Props：[共享 Props](../../10.concepts/02-common-props.md)。

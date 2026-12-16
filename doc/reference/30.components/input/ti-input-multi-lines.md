@@ -1,6 +1,6 @@
 ---
 title: TiInputMultiLines 多行标签输入
-keywords: [多行输入, 标签输入, 多选标签, multi-lines, TiInputMultiLines, 数组录入, chips]
+keywords: [多行输入, 标签输入, 多选标签, multi-lines, TiInputMultiLines, 数组录入, chips, 选项过滤, optionFilter, inputConfig]
 status: done
 ---
 
@@ -14,7 +14,8 @@ status: done
 
 使用时需要注意：
 
-- 底层每一行是一个 `TiInput`（box3），行内的输入行为通过 `inputConfig` 统一定制。
+- 底层每一行目前渲染的是原生 `<input>`；`inputConfig` 的类型按 `Omit<InputBoxProps, "value">`
+  设计，但当前视图尚未把 `InputConfig` 接入模板（见「嵌套」）。
 - `readonly` 这里是布尔开关，不是 `Match` 描述。
 
 源码目录：`src/lib/input/multi-lines/`。
@@ -70,8 +71,14 @@ status: done
 
 ### 嵌套
 
-- **`inputConfig`（`Omit<InputBoxProps, "value">`）**：每一行底层 `TiInput` 的定制配置；
-  行内不允许再指定 `value`。本组件未提供内容插槽，条目由 `value` 决定。
+- **`inputConfig`（`Omit<InputBoxProps, "value">`）**：每一行底层输入框的定制配置类型；
+  类型上可写 `optionFilter`、`optionFilterVars`、`fixedOptions`、`showCleanOption`、
+  `clearOptionItemIcon` / `clearOptionItemText` / `clearOptionItemStyle`、`optionKeepRaw` 等继承的
+  选项 Props（过滤规则见 [use-options-filter](../../40.features/options/use-options-filter.md)，
+  字段级级联见 [options-cascade](../../40.features/options/options-cascade.md)）。**当前限制**：
+  视图渲染的是原生 `<input>`，`TiInputMultiLines.vue` 里的 `InputConfig` 计算属性未绑定到模板，
+  这些配置目前不会生效；行内输入行为由视图自身的事件处理决定。
+  本组件未提供内容插槽，条目由 `value` 决定。
 
 ### 事件
 
@@ -110,6 +117,7 @@ status: done
 
 `TiInputMultiLines` 适合"一组短标签 / 关键词"的录入（兴趣标签、收件人、多选过滤条件）；
 需要从固定候选项里多选时改用 `TiCheckList`，需要纯大段自由文本时改用 `TiInputText`。
+注意当前 `inputConfig` 尚未接入视图，不要指望通过它给每行挂 `optionFilter` 等选项能力。
 
 ## 延伸阅读
 
@@ -121,3 +129,5 @@ status: done
 - **相关文档**
   - 行内底层输入框：[ti-input](ti-input.md)。
   - 固定候选项多选：[ti-check-list](ti-check-list.md)。
+  - 选项过滤与固定项：[use-options-filter](../../40.features/options/use-options-filter.md)。
+  - 字段级级联（动态选项 / 清空子字段）：[options-cascade](../../40.features/options/options-cascade.md)。

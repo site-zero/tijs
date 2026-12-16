@@ -18,7 +18,7 @@ status: draft
 2. [新增一个组件](02-add-component.md) —— 从确定 race 分类、建目录写类型，到注册导出的完整步骤。
 3. [测试约定](03-testing.md) —— Vitest 的目录、命名、写法与本地跑法。
 4. [构建与发布](04-build-and-release.md) —— `yarn build` 三步各自做什么，产物与 `dist/` 的关系。
-5. [文档与弃用规则](05-doc-and-deprecation.md) —— 三处文档同步、Props 回读核对、deprecated 组件处理。
+5. [文档与弃用规则](05-doc-and-deprecation.md) —— INDEX / SOURCEMAP / 分区 README / TASK-INDEX 四处同步、能力型继承 Props 入口、Props 回读核对、deprecated 组件处理。
 
 ## 延伸阅读
 

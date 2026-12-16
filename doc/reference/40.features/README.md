@@ -9,6 +9,7 @@ status: draft
 `src/lib/_features/` 下可复用的 composable 特性，**每个 hook 单独一篇**，按主题分子目录。
 共享 Props 与 hook 的对应关系见 [`../10.concepts/02-common-props.md`](../10.concepts/02-common-props.md)；
 Hook 写作模板见 `doc/skill/write-tijs-doc.skill.md` 第 4.4 节。
+按任务找用法（例如「下拉选项随父字段联动」）先看 [`../TASK-INDEX.md`](../TASK-INDEX.md)。
 
 ## value · 值输入与处理
 
@@ -31,6 +32,7 @@ Hook 写作模板见 `doc/skill/write-tijs-doc.skill.md` 第 4.4 节。
 - [use-options 选项字典构建](options/use-options.md)：三形态 `OptionsProps` 构建选项字典地基。
 - [use-option-item 选项项抽取与查找](options/use-option-item.md)：统一图标 / 文字 / 提示 / 值抽取与定位。
 - [use-options-filter 选项列表过滤拼装](options/use-options-filter.md)：清除项、固定项与过滤器拼装最终列表。
+- [options-cascade 动态选项与级联过滤](options/options-cascade.md)：按任务选型：动态字典、`optionFilter` 过滤候选与 `linkFields` 清空子字段的完整做法。
 - [use-options-reloading 选项异步重载](options/use-options-reloading.md)：hint 触发的异步候选重载状态机。
 - [use-dict 字典实例构建器](options/use-dict.md)：直接返回 TiDict 实例的精简构建器。
 

@@ -1,6 +1,6 @@
 ---
 title: TiInputNumUnit 带单位数字
-keywords: [数字单位, 金额, 重量, 体积, TiInputNumUnit, 单位选择, 货币单位]
+keywords: [数字单位, 金额, 重量, 体积, TiInputNumUnit, 单位选择, 货币单位, 选项过滤, optionFilter, optionKeepRaw, 级联, 联动]
 status: done
 ---
 
@@ -51,8 +51,15 @@ status: done
 - **`numAsStr`（`boolean`）**：非自定义 `setNumber` 时，是否把数值转成字符串写入值对象（为浮点数保真）。
 - **`defaultNumber`（`number`，默认 `0`）**：取不到数值时的默认值。
 - **`defaultUnit`（`string`）**：取不到单位时的默认值。
-- **`units`（`Omit<InputBoxProps, "value">`）**：右侧单位下拉的配置（候选 `options` 等），
-  规则见 [字典模型](../../10.concepts/06-dict-model.md)。
+- **`units`（`Omit<InputBoxProps, "value">`）**：右侧单位下拉（内部是 `TiInput`）的配置
+  （候选 `options` 等），规则见 [字典模型](../../10.concepts/06-dict-model.md)。单位下拉本身
+  继承 `InputBoxProps`，因此可在 `units` 里传 `optionFilter`、`optionFilterVars`、`fixedOptions`、
+  `showCleanOption`、`clearOptionItemIcon` / `clearOptionItemText` / `clearOptionItemStyle`、
+  `optionKeepRaw` 等选项 Props
+  （按自定义字段过滤需 `optionKeepRaw: true`）；过滤规则见
+  [use-options-filter](../../40.features/options/use-options-filter.md)，字段级级联见
+  [options-cascade](../../40.features/options/options-cascade.md)。**本组件顶层未声明这些选项
+  Props**，要写在 `units` 里。
 - **数字侧格式化参数**：`precision`、`decimalPlaces`、`partWidth`、`partSep`、`partTo` 等全部
   继承自 `TiInputNum`，见 [ti-input-num](ti-input-num.md)。
 
@@ -169,3 +176,5 @@ status: done
 - **相关文档**
   - 数字侧格式化：[ti-input-num](ti-input-num.md)。
   - 单位下拉候选：[ti-droplist](ti-droplist.md)。
+  - 单位下拉的选项过滤：[use-options-filter](../../40.features/options/use-options-filter.md)。
+  - 字段级级联（动态选项 / 清空子字段）：[options-cascade](../../40.features/options/options-cascade.md)。

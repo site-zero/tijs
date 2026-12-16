@@ -7,8 +7,16 @@ status: draft
 # TiJS 参考手册
 
 > 面向二次开发者与 AI Agent 的 TiJS 机制、工具、组件与 feature 手册。
-> 写作规范见 `doc/skill/write-tijs-doc.skill.md`；总索引见 [`INDEX.md`](INDEX.md)，
-> 源码 ↔ 文档对照见 [`SOURCEMAP.md`](SOURCEMAP.md)。
+> 写作规范见 `doc/skill/write-tijs-doc.skill.md`。
+
+**不知道查哪篇、只知道想做什么？** 先看 [按任务找入口（TASK-INDEX）](TASK-INDEX.md)：
+按 6 个场景域整理高频任务，每条给出首选组件 / Prop / hook、最小示例、机制页与备选 / 避坑。
+
+三份总入口分工：
+
+- [TASK-INDEX.md](TASK-INDEX.md)：人工策划的任务导航——「想做什么」→ 首选入口 / 示例 / 机制 / 避坑；
+- [INDEX.md](INDEX.md)：全量篇目清单——已知组件 / API 名时按关键词直达；
+- [SOURCEMAP.md](SOURCEMAP.md)：源码 ↔ 文档反查——从源码文件找对应篇目。
 
 ## 分区导航
 
@@ -23,6 +31,7 @@ status: draft
 
 ## 阅读建议
 
+- **只知道想做什么**：先看 [TASK-INDEX](TASK-INDEX.md)，按任务找到首选篇目；不要从头翻 INDEX。
 - **第一次接触**：先读 [`00.start-here/`](00.start-here/README.md) 跑通接入，再按顺序读完
   `10.concepts/` 六篇概念机制。
 - **查某个组件**：先到 [组件手册](30.components/README.md) 按类检索，再读对应组件篇。
@@ -33,11 +42,12 @@ status: draft
 
 ## 篇目覆盖
 
+- 任务导航：`TASK-INDEX.md`（人工策划的任务入口，不计入分区篇目）。
 - 入门篇：`00.start-here/` 2 篇已建齐。
 - 概念机制篇：`10.concepts/` 7 篇（README + 六篇机制）已建齐。
 - 工具篇：`20.core-utils/` 16 个命名空间已建齐。
 - 组件篇：`30.components/` 72 篇已建齐；`TiFilter`、`TiComboFilter`、`TiFilterBar` 弃用不收录。
-- Feature 篇：`40.features/` 48 篇已建齐（含 hook 与模块概述），按 value / options / shared / interaction / field / range / validate 分组。
+- Feature 篇：`40.features/` 49 篇已建齐（含 hook、模块概述与 `options-cascade` 任务教程），按 value / options / shared / interaction / field / range / validate 分组。
 - 开发规范篇：`101.dev/` 6 篇已建齐。
 
 > 「已建齐」表示篇目覆盖完整，不等同于逐篇源码复核完成；各篇 front-matter 的

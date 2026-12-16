@@ -1,6 +1,6 @@
 ---
 title: TiInputCombo 复合输入框
-keywords: [复合输入, 自动补全, combo, TiInputCombo, 下拉建议, 模糊匹配, INPUT]
+keywords: [复合输入, 自动补全, combo, TiInputCombo, 下拉建议, 模糊匹配, INPUT, optionFilter, 选项过滤, 动态选项, 级联, 联动]
 status: done
 ---
 
@@ -15,9 +15,9 @@ status: done
 
 交互要点：
 
-- 输入内容变化后按 `tipShowDelay`（默认 500ms）反弹跳再触发建议查询；命中选项高亮时
-  按回车 / 方向键选中，直接失焦则把当前输入串作为值提交。
-- 声明 `loadOptions` 后，建议列表由这个异步函数按当前输入文本加载，而不是静态 `options`。
+- 输入内容变化后，若 `tipShowDelay` 设为大于 `0`，则按该毫秒数反弹跳再触发建议查询；
+  未设置时立即查询。命中选项高亮时按回车 / 方向键选中，直接失焦则把当前输入串作为值提交。
+- 建议列表只能由 `loadOptions` 按当前输入文本异步加载；本组件没有静态 `options` / 字典配置。
 - 打开了 `showDebugInfo` 会在控件下方展开一张调试表，实时显示原始值、当前选项、建议、
   显示文本等内部状态，开发期定位问题用。
 
@@ -59,8 +59,22 @@ status: done
 - **值管道**：`valueCase`、`trimed`、`valuePiping`、`pipeContext`、`pipeProcessers`
   属于展示与回写前的值规整管道，字段含义见
   [值规整管线](../../40.features/value/use-value-input.md)。
-- **建议列表**：`BoxDropListProps`、`OptionItemProps` 控制下拉列表的渲染格式与数据，
-  规则见 [字典模型](../../10.concepts/06-dict-model.md)。
+- **建议列表**：数据只来自 `loadOptions`（见「回调」），没有静态 `options` / 字典配置；
+  `BoxDropListProps`、`OptionItemProps` 只控制列表渲染格式与项取值（`tipList`、`tipFormat`、
+  `getIcon/getText/getTip/getValue` 等）。`optionKeepRaw` 虽经 `BoxDropListProps` 声明，
+  但只影响 `useBoxDropList` 从原始项取字段，不参与候选过滤。
+- **选项过滤（当前限制）**：`InputComboProps` 只声明了 `showCleanOption`（经
+  `OptionItemProps`）、`lookup`、`optionKeepRaw`，**未声明 `optionFilter`、`optionFilterVars`、
+  `fixedOptions` 与 `clearOptionItemIcon/Text/Style`**。虽然 `use-input-combo-api.ts` 内部调用了
+  `useOptionsFilter(props, ...)`，但未声明的字段进不了 `props`：在配置里写 `optionFilter` 等不会
+  生效（过滤器恒为不过滤）；`showCleanOption` 是例外，可插入“清除”项，但清除项文字 / 样式
+  只能走默认值，无法用 `clearOptionItem*` 定制。
+  - 需要按字段过滤候选时：改用 `TiInput` / `TiDroplist`（继承 `BoxOptionsDataProps`，支持
+    `optionFilter` + `optionKeepRaw`），字段级写法见
+    [options-cascade](../../40.features/options/options-cascade.md)，过滤流水线见
+    [use-options-filter](../../40.features/options/use-options-filter.md)。
+  - 若必须留在 `TiInputCombo`：在 `loadOptions(query)` 里按查询条件自行过滤或请求后端，
+    组件只负责把返回列表变为建议。
 
 ### 行为
 
@@ -68,8 +82,8 @@ status: done
 - **`autoFocus`（`boolean`，无默认值）**：组件创建时是否自动聚焦输入框。
 - **`useTextWhenFocus`（`boolean`，无默认值）**：默认聚焦且可编辑时输入框会切回显示
   原始值；开启后即使聚焦也保持显示翻译后的文本，避免展示 UUID 之类不友好的原始主键。
-- **`tipShowDelay`（`number`，默认 `500`）**：输入停止后多少毫秒才查询 / 过滤建议列表，
-  同时影响值管道的反弹跳阈值。
+- **`tipShowDelay`（`number`，无默认值）**：输入停止后多少毫秒才查询 / 过滤建议列表；只有
+  大于 `0` 时才做 debounce，未设置或 `<= 0` 时输入即查询（类型注释里的 `500ms` 不是运行默认值）。
 - **`showDebugInfo`（`boolean`，无默认值）**：是否在控件下方展开内部状态调试表。
 - **只读**：`readonly` 来自共享只读配置，只读时输入框不可编辑、不弹建议。
 
@@ -144,8 +158,9 @@ status: done
 
 `TiInputCombo` 适合「自由输入为主、历史选项为辅」的字段；必须强制从给定枚举里选一个时
 改用 `TiDroplist` / `TiMultiDroplist`；只需要纯文本录入、不需要建议列表时改用
-`TiInputText`。它的建议数据既可以来自静态 `options`，也可以通过 `loadOptions` 接远程
-搜索——后者注意配合 `tipShowDelay` 控制请求频率。
+`TiInputText`。它的建议数据只能通过 `loadOptions` 异步加载（没有静态 `options`），可用
+`tipShowDelay` 控制请求频率；需要按字段过滤候选时改用 `TiInput` / `TiDroplist`，或在
+`loadOptions` 内自行过滤。
 
 ## 延伸阅读
 
@@ -157,5 +172,7 @@ status: done
   - `src/lib/input/combo/support/` —— 输入变化、选项选择、遮罩点击等交互细分逻辑。
 - **相关文档**
   - 值规整管道：[use-value-input](../../40.features/value/use-value-input.md)。
+  - 选项过滤与固定项：[use-options-filter](../../40.features/options/use-options-filter.md)。
+  - 字段级级联（动态选项 / 清空子字段）：[options-cascade](../../40.features/options/options-cascade.md)。
   - 共享 Props 与只读 / 占位字段：[共享 Props](../../10.concepts/02-common-props.md)。
   - 事件回写规则：[事件绑定](../../10.concepts/03-event-binding.md)。

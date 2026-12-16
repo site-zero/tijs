@@ -6,11 +6,12 @@
 
 ## 先读
 
-1. `doc/README.md` — 文档站首页；
-2. `doc/reference/INDEX.md` — 全量索引（按关键词直达）；
-3. `doc/reference/10.concepts/README.md` — 六篇共同地基（组件模型 / 注册表 / schema / 数据 / 事件 / 主题）；
-4. `doc/reference/SOURCEMAP.md` — 源码 ↔ 文档反查；
-5. 动手前：`doc/reference/101.dev/` 对应篇。
+1. **不知道关键词 / Prop 名、只知道想做什么**：`doc/reference/TASK-INDEX.md` — 按任务找入口（级联、联动、校验、布局……）；
+2. `doc/README.md` — 文档站首页；
+3. `doc/reference/INDEX.md` — 全量篇目索引（已知组件 / API / 关键词时直达）；
+4. `doc/reference/10.concepts/README.md` — 六篇共同地基（组件模型 / 注册表 / schema / 数据 / 事件 / 主题）；
+5. `doc/reference/SOURCEMAP.md` — 源码 ↔ 文档反查；
+6. 动手前：`doc/reference/101.dev/` 对应篇。
 
 **写组件前必读** `doc/skill/write-tijs-com.skill.md`；**写文档前必读** `doc/skill/write-tijs-doc.skill.md`。
 

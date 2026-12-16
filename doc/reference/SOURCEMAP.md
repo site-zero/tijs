@@ -102,9 +102,9 @@ status: done
 | --- | --- |
 | `src/lib/_features/use-dict.ts` | [use-dict 字典实例构建器](40.features/options/use-dict.md) |
 | `src/lib/_features/use-option-item.ts`、`src/lib/input/box3/_fea/use-box-options-data.ts`、`src/lib/input/combo/use-input-combo-api.ts` | [use-option-item 选项项抽取与查找](40.features/options/use-option-item.md) |
-| `src/lib/_features/use-options-filter.ts`、`src/lib/input/box3/_fea/use-box-options-data.ts`、`src/lib/input/combo/use-input-combo-api.ts` | [use-options-filter 选项列表过滤拼装](40.features/options/use-options-filter.md) |
+| `src/lib/_features/use-options-filter.ts`、`src/lib/input/box3/_fea/use-box-options-data.ts`、`src/lib/input/combo/use-input-combo-api.ts` | [use-options-filter 选项列表过滤拼装](40.features/options/use-options-filter.md)、[options-cascade 动态选项与级联过滤](40.features/options/options-cascade.md) |
 | `src/lib/_features/use-options-reloading.ts`、`src/lib/input/combo/use-input-combo-api.ts` | [use-options-reloading 选项异步重载](40.features/options/use-options-reloading.md) |
-| `src/lib/_features/use-options.ts` | [use-options 选项字典构建](40.features/options/use-options.md) |
+| `src/lib/_features/use-options.ts`、`src/lib/_features/use-dict.ts` | [use-options 选项字典构建](40.features/options/use-options.md)、[options-cascade 动态选项与级联过滤](40.features/options/options-cascade.md) |
 
 ## src/lib/_features · shared/
 

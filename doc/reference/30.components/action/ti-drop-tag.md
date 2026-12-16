@@ -1,6 +1,6 @@
 ---
 title: TiDropTag 下拉标签
-keywords: [下拉标签, 标签, drop tag, dropdown, TiDropTag, 选择器, 芯片, chip]
+keywords: [下拉标签, 标签, drop tag, dropdown, TiDropTag, 选择器, 芯片, 选项过滤, optionFilter, optionKeepRaw, 级联, 联动]
 status: done
 ---
 
@@ -60,18 +60,36 @@ status: done
 - **`getIcon` / `getText` / `getTip` / `getValue`（`string | Convertor`，无默认值）**：
   从原始选项对象里取图标 / 文字 / 提示 / 值的字段名或转换函数。
 - **`placeholder`（`string`，无默认值）**：当前项为空时的占位文本。
-- **`fixedOptions` / `optionFilter` / `optionFilterVars` / `optionKeepRaw`**：选项
-  固定数据、过滤条件、过滤变量、是否保留原始数据；字段含义由共享选项管道提供。
-- **`showCleanOption` / `clearOptionItemIcon` / `clearOptionItemText` /
-  `clearOptionItemStyle`**：是否在列表顶部渲染"清除选项"及其图标 / 文字 / 样式。
+- **选项过滤与固定项（`DropTagProps` 从 `BoxOptionsDataProps` `Pick` 了以下 8 个字段）**：
+  候选列表按「清除项 → 固定项 → 过滤后的字典项」拼装；流水线规则见
+  [use-options-filter](../../40.features/options/use-options-filter.md)，字段级级联的完整示例见
+  [options-cascade](../../40.features/options/options-cascade.md)。
+  - **`optionFilter`（`Record<string, any> | Record<string, any>[] | BoxOptionFilterMaker | "lookup"`，无默认值）**：
+    候选过滤器。对象 / 数组按 `Match` 匹配描述过滤（如示例里的 `{ type: "WEIGHT" }`）；函数接收
+    `optionFilterVars` 返回 `(item) => boolean`。**注意**：`DropTagProps` 未继承 `lookup`
+    （`ItemLookupProps`），`"lookup"` 形态会退化为恒真、不过滤，请用对象 / 数组 / 函数形态。
+  - **`optionFilterVars`（`Vars`，无默认值）**：过滤器上下文——函数形态作为入参，对象形态用于解释
+    `optionFilter` 里的变量（`=键` 写法）。
+  - **`fixedOptions`（`Vars[] | (() => Vars[])`，无默认值）**：置顶到候选列表前部的固定项；
+    函数形态每次取列表现算。
+  - **`optionKeepRaw`（`boolean`，默认 `false`）**：是否保留字典原始项。**按自定义字段
+    （如 `getTip: "type"`、`optionFilter: { type: "WEIGHT" }`）使用时必须设为 `true`**，
+    否则选项先被转成 `{icon,text,tip,value}` 标准项，自定义字段会被丢弃——“带提示”
+    示例正是靠它同时保留 `type` 供 `getTip` 与 `optionFilter` 使用。
+  - **`showCleanOption`（`boolean`，默认 `false`）**：是否在候选列表首部插入“清除”项（`value: null`）。
+  - **`clearOptionItemIcon`（`IconInput | null`，无默认值）**：清除项图标；传 `null` 不显示图标。
+    源码注释称缺省 `zmdi-delete`，但当前实现直接取传入值、未回填默认图标，需要时请显式传入。
+  - **`clearOptionItemText`（`string`，默认 `"i18n:clear"`）**：清除项文字，支持 `i18n:` 写法。
+  - **`clearOptionItemStyle`（`Vars`，默认 `{ color: "var(--ti-color-secondary)" }`）**：清除项内联样式。
 
 ### 行为
 
 - **`hideIcon` / `hideText` / `hideTip`（`boolean`，无默认值）**：在芯片展示区
   域单独隐藏图标 / 文字 / 提示段；三者同时为 `true` 时芯片为空。
-- **`tipUseHint`（`boolean`，默认 `false`）**：远程查询选项时是否把当前输入值
-  作为 hint 传给字典。
-- **`trimed`（`boolean`，默认 `true`）**：是否对字符串值做 trim 规整。
+- **未声明的字段**：`trimed`、`tipUseHint` 未在 `DropTagProps` 中声明（`TiDropTag.vue` 的
+  `withDefaults` 虽列了默认值，但类型与运行时 props 都不包含它们），配置不会生效；`lookup`
+  同样未继承，故 `optionFilter: "lookup"` 不可用。需要 `trimed` / `tipUseHint` / `lookup` 时
+  改用 `TiInput` 等输入类控件。
 - **`onValueChange`（`Callback1<any>`，无默认值）**：值变化时的回调函数，与
   `change` 事件同时触发；适合在容器内部直接绑定而不监听事件。
 
@@ -220,6 +238,8 @@ status: done
     `change` 派发。
 - **相关文档**
   - 字典值到文字 / 图标的翻译规则：[字典模型](../../10.concepts/06-dict-model.md)。
+  - 选项过滤与固定项：[use-options-filter](../../40.features/options/use-options-filter.md)。
+  - 字段级级联（动态选项 / 清空子字段）：[options-cascade](../../40.features/options/options-cascade.md)。
   - 状态色与尺度变量：[样式系统](../../10.concepts/05-style-system.md)。
   - 纯展示标签：[ti-label](../tile/ti-label.md)。
   - 共享 Props：[共享 Props](../../10.concepts/02-common-props.md)。

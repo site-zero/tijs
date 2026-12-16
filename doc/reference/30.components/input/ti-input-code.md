@@ -1,6 +1,6 @@
 ---
 title: TiInputCode 编号输入
-keywords: [编号, code, TiInputCode, 记录主键, 编码输入, 描述区, 字典编号]
+keywords: [编号, code, TiInputCode, 记录主键, 编码输入, 描述区, 字典编号, 选项过滤, optionFilter, optionKeepRaw, 级联, 联动]
 status: done
 ---
 
@@ -56,7 +56,27 @@ status: done
 - **`value`（`any`）**：提交的编码值；完整继承 `TiInput` 的 `value` / `valueType`。
 - **`getDescription`（`string | (item: AnyOptionItem) => string`）**：从命中选项取描述文字的字段路径或函数。
 - **`descriptionPlaceholder`（`string`）**：未命中选项时描述区显示的占位文本。
-- **`options` 等字典字段**：完整继承 `TiInput`，规则见 [字典模型](../../10.concepts/06-dict-model.md)。
+- **`options` / `dictVars` / `getIcon` / `getText` / `getTip` / `getValue`**：完整继承 `TiInput` 的
+  字典配置，规则见 [字典模型](../../10.concepts/06-dict-model.md)。
+- **选项过滤与固定项（`InputCodeProps` 继承 `InputBoxProps`，其中含 `BoxOptionsDataProps`）**：这些字段会随
+  `InputConfig` 透传给内部 `TiInput`；候选列表按「清除项 → 固定项 → 过滤后的字典项」拼装。流水线
+  规则见 [use-options-filter](../../40.features/options/use-options-filter.md)，字段级级联的完整
+  示例见 [options-cascade](../../40.features/options/options-cascade.md)。
+  - **`optionFilter`（`Record<string, any> | Record<string, any>[] | BoxOptionFilterMaker | "lookup"`，无默认值）**：
+    候选过滤器。对象 / 数组按 `Match` 匹配描述过滤（如 `{ type: "WAREHOUSE" }`）；函数接收
+    `optionFilterVars` 返回 `(item) => boolean`；`"lookup"` 走 `lookup` 规则（未声明 `lookup` 时恒真）。
+  - **`optionFilterVars`（`Vars`，无默认值）**：过滤器上下文——函数形态作为入参，对象形态用于解释
+    `optionFilter` 里的变量（`=键` 写法）。
+  - **`fixedOptions`（`Vars[] | (() => Vars[])`，无默认值）**：置顶到候选列表前部的固定项；
+    函数形态每次取列表现算。
+  - **`optionKeepRaw`（`boolean`，默认 `false`）**：是否保留字典原始项。**按自定义字段
+    （如 `type`）过滤时必须设为 `true`**，否则选项先被转成 `{icon,text,tip,value}` 标准项，
+    自定义字段会被丢弃，过滤条件命中不了。
+  - **`showCleanOption`（`boolean`，默认 `false`）**：是否在候选列表首部插入“清除”项（`value: null`）。
+  - **`clearOptionItemIcon`（`IconInput | null`，无默认值）**：清除项图标；传 `null` 不显示图标。
+    源码注释称缺省 `zmdi-delete`，但当前实现直接取传入值、未回填默认图标，需要时请显式传入。
+  - **`clearOptionItemText`（`string`，默认 `"i18n:clear"`）**：清除项文字，支持 `i18n:` 写法。
+  - **`clearOptionItemStyle`（`Vars`，默认 `{ color: "var(--ti-color-secondary)" }`）**：清除项内联样式。
 
 ### 行为
 
@@ -133,3 +153,5 @@ status: done
 - **相关文档**
   - 能力底座：[ti-input](ti-input.md)。
   - 字典值到文字翻译：[字典模型](../../10.concepts/06-dict-model.md)。
+  - 选项过滤与固定项：[use-options-filter](../../40.features/options/use-options-filter.md)。
+  - 字段级级联（动态选项 / 清空子字段）：[options-cascade](../../40.features/options/options-cascade.md)。
