@@ -1,7 +1,7 @@
 ---
 title: use-options-filter 选项列表过滤拼装
 keywords: [useOptionsFilter, optionFilter, optionFilterVars, optionKeepRaw, 选项过滤, 级联, 联动, 依赖选项, 二级下拉, 条件选项, 动态选项, linkFields]
-status: draft
+status: done
 ---
 
 # `use-options-filter` 选项列表过滤拼装

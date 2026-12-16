@@ -1,7 +1,7 @@
 ---
 title: 按任务找入口
 keywords: [任务索引, 想做什么, 级联, 联动, 动态选项, 动态字典, optionFilter, 依赖选项, 二级下拉, 条件选项, linkFields, 清空子字段]
-status: draft
+status: done
 ---
 
 # 按任务找入口（TASK-INDEX）
@@ -27,22 +27,22 @@ status: draft
 - **首选**：`createDynamicDict((vars) => createDict(makeDictOptions({data})), "名称")`；字段 `options: "#名称(=country)"` + `dictVars` + `dynamic: true`；见 [options-cascade 方案 B](40.features/options/options-cascade.md)、[use-options](40.features/options/use-options.md)。
 - **最小示例**：[options-cascade 方案 B](40.features/options/options-cascade.md)。
 - **机制**：[字典模型 · 动态字典](10.concepts/06-dict-model.md)（`name.key` 缓存、缺键 `undefined`）。
-- **备选/不要走弯路**：同字典筛子集用 1.4 更轻；`vars` 变但 key 同复用旧实例；缺键 `undefined`、工厂未注册抛错；过滤不清值（2.2）。
+- **备选/不要走弯路**：同字典筛子集用 1.4 更轻；缓存键、缺键、清旧值等边界见 [options-cascade 方案 B](40.features/options/options-cascade.md)。
 ### 1.4 下拉选项随另一字段动态过滤（级联）｜别名：级联、联动、动态选项、依赖选项、二级下拉、条件选项、选项过滤
 - **首选**：字段 `dynamic: true` + `optionKeepRaw: true` + `optionFilter: {type: "=cate0"}`；配置与支持组件见 [options-cascade](40.features/options/options-cascade.md)（方案 A），hook 见 [use-options-filter](40.features/options/use-options-filter.md)。
 - **最小示例**：[options-cascade 方案 A](40.features/options/options-cascade.md)。
 - **机制**：[use-options-filter](40.features/options/use-options-filter.md)（对象 / 函数 / `lookup`）。
-- **备选/不要走弯路**：`optionKeepRaw` 不设则自定义字段被转标准项；`dynamic` 解释整个 `comConf`，函数式 `optionFilter` 需 `explainOptions: {evalFunc: false}`；Match 宽松相等 `==`；过滤不清值（2.2）；`TiInputCombo` 不支持 `optionFilter` / `fixedOptions`。
+- **备选/不要走弯路**：坑点清单（`optionKeepRaw`、函数式 `evalFunc`、Match 语义、过滤不清值）见 [options-cascade](40.features/options/options-cascade.md) 与 [use-options-filter](40.features/options/use-options-filter.md)；`TiInputCombo` 不支持 `optionFilter` / `fixedOptions`。
 ### 1.5 按关键字远程查询 / 异步加载选项（自动补全）｜别名：远程查询、自动补全
 - **首选**：自由输入 + 建议用 [TiInputCombo](30.components/input/ti-input-combo.md) 的 `loadOptions(query)`；只能选候选用 `TiInput` 配远程字典（`DictSetup.query`）。
 - **最小示例**：[use-options-reloading 典型调用片段](40.features/options/use-options-reloading.md)。
 - **机制**：[use-options-reloading](40.features/options/use-options-reloading.md)（hint 去重、loading / ready）。
-- **备选/不要走弯路**：本地字典直接 `options`；远程候选可放动态字典异步 `data`（1.3）；`TiInputCombo.tipShowDelay` 无默认。
+- **备选/不要走弯路**：本地字典直接 `options`（1.1 / 1.2）；远程候选可放动态字典异步 `data`（1.3）；组件细节见 [TiInputCombo](30.components/input/ti-input-combo.md)。
 ### 1.6 选项前加清除项 / 固定项｜别名：清除项、固定项、showCleanOption
 - **首选**：`showCleanOption` 插清除项（`value: null`）、`fixedOptions` 置顶、`clearOptionItem*` 定制；组件同 1.4；入口 [use-options-filter](40.features/options/use-options-filter.md)。
 - **最小示例**：[TiDroplist with_icon 示例](30.components/input/ti-droplist.md)（`showCleanOption` + `prefixIconFor: "clear"`）。
 - **机制**：[use-option-item](40.features/options/use-option-item.md)（清除项索引偏移）。
-- **备选/不要走弯路**：别往 `options` unshift 假清除项；固定项 / 清除项不参与过滤；`TiInputCombo` 仅支持 `showCleanOption`。
+- **备选/不要走弯路**：别往 `options` 里塞假清除项；固定项 / 清除项不参与过滤；`TiInputCombo` 只支持 `showCleanOption`；详见 [use-options-filter](40.features/options/use-options-filter.md)。
 ## 2. 表单与字段联动
 ### 2.1 表单录入一条记录（表单 / 字段布局）｜别名：表单、字段录入、TiForm
 - **首选**：[TiForm](30.components/shelf/ti-form.md)（`data` + `fields` + `@change`）；精细栅格 / 字段组用 [TiGridFields](30.components/shelf/ti-grid-fields.md)；并排输入用 [TiInputGroup](30.components/input/ti-input-group.md)。
@@ -53,12 +53,12 @@ status: draft
 - **首选**：`TiForm` / `TiGridFields` 传 `linkFields`：键为父字段 `uniqKey`，异步函数返回 `[{name: '子字段', value: null}]`，并入 `change-fields` / `change`；入口 [TiGridFields](30.components/shelf/ti-grid-fields.md)、[TiForm](30.components/shelf/ti-form.md)、[use-field-change](40.features/field/use-field-change.md)。
 - **最小示例**：[options-cascade 方案 C](40.features/options/options-cascade.md)（清空 `cate1` 的 Vue / TS 写法）。
 - **机制**：[use-form-field-change](40.features/field/use-form-field-change.md)（`FieldRefer` 解析）。
-- **备选/不要走弯路**：`linkFields` 只改值、不过滤候选；未定义子字段仅 `allowUndefinedFields` 放行；函数不进 JSON；`@change` 回填才清掉旧值。
+- **备选/不要走弯路**：`linkFields` 只改值、不过滤候选；未定义子字段、回填、校验等边界见 [use-field-change](40.features/field/use-field-change.md) 与 [options-cascade 方案 C](40.features/options/options-cascade.md)。
 ### 2.3 按状态切换字段控件 / 自定义字段配置（comType / dynamic）｜别名：字段控件、动态字段、dynamic
 - **首选**：字段项 `comType` + `comConf`、`readonlyComType / Conf`、`activatedComType / Conf`；`dynamic: true` 解释 `=字段`；入口 [use-field-com](40.features/field/use-field-com.md)。
 - **最小示例**：[TiGridFields 例子](30.components/shelf/ti-grid-fields.md)（`comType` / `comConf` 字段项）。
 - **机制**：[field 概述](40.features/field/field-overview.md)。
-- **备选/不要走弯路**：`dynamic` 解释整个 `comConf`，函数式 `optionFilter` 需 `explainOptions: {evalFunc: false}`（1.4）。
+- **备选/不要走弯路**：`dynamic` 解释整个 `comConf` 的坑（函数值、只读 / 激活态差异）见 [use-field-com](40.features/field/use-field-com.md) 与 [options-cascade 方案 D](40.features/options/options-cascade.md)。
 ### 2.4 字段值提交前转换 / 序列化（serializer）｜别名：序列化、serializer、transformer
 - **首选**：字段定义 `type`、`defaultAs` / `emptyAs`、`serializer`（写）、`transformer`（读）；见 [use-field-serializer](40.features/field/use-field-serializer.md)、[use-field-tranformer](40.features/field/use-field-tranformer.md)。
 - **最小示例**：[use-field-serializer 典型调用片段](40.features/field/use-field-serializer.md)。
