@@ -5,6 +5,7 @@ import { DynElInfo } from '../ti-tmpl';
 import { DynEle } from './abstract_dyn_ele';
 import { str_float_substr } from './str/str_float_substr';
 import { str_format } from './str/str_format';
+import { str_html } from './str/str_html';
 import { str_mapping } from './str/str_mapping';
 import { str_replace } from './str/str_replace';
 import { str_sub } from './str/str_sub';
@@ -23,6 +24,10 @@ export class DynStrEle extends DynEle {
       // 截取空白
       if ('@trim' == s) {
         this._convertors.push(str_trim);
+      }
+      // HTML 转义并把换行转换为 <br>
+      else if ('@html' == s) {
+        this._convertors.push(str_html);
       }
       // 建材字符串
       else if (s.startsWith('@sub=')) {
@@ -66,7 +71,14 @@ export class DynStrEle extends DynEle {
   }
 
   formatDefaultValue(v: any): any {
-    return v;
+    if (_.isNil(v)) {
+      return v;
+    }
+    let str = Str.anyToStr(v);
+    for (let _c of this._convertors) {
+      str = _c(str);
+    }
+    return str;
   }
 
   join(sb: string[], context: Vars, showKey?: boolean) {

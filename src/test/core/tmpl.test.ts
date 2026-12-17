@@ -178,6 +178,31 @@ test("string_replace", () => {
   ).eq("-a-b-c");
 });
 
+test("string_html", () => {
+  expect(
+    Tmpl.exec("${s<string:@html>}", { s: `A & B < C > D "E" 'F'` })
+  ).eq(`A &amp; B &lt; C &gt; D &quot;E&quot; &#39;F&#39;`);
+  expect(Tmpl.exec("${s<string:@html>}", { s: "a\nb" })).eq("a<br>b");
+  expect(Tmpl.exec("${s<string:@html>}", { s: "a\r\nb" })).eq("a<br>b");
+  expect(Tmpl.exec("${s<string:@html>}", { s: "a\rb" })).eq("a<br>b");
+});
+
+test("string_html_default", () => {
+  expect(Tmpl.exec("${x<string:@html>?A & B}")).eq("A &amp; B");
+  expect(Tmpl.exec("${x<string:@html>?Please see the attached documents.}")).eq(
+    "Please see the attached documents."
+  );
+});
+
+test("string_html_compose", () => {
+  expect(Tmpl.exec("${s<:@trim;@html>}", { s: "  A & B  " })).eq(
+    "A &amp; B"
+  );
+  expect(Tmpl.exec("${s<string:@html>}", { s: "  A & B  " })).eq(
+    "  A &amp; B  "
+  );
+});
+
 test("string_sub2", () => {
   let context = { addr: "8 Jessie Riley Avenue" };
   expect(Tmpl.exec("${addr<:@sub=50>}", context)).eq("8 Jessie Riley Avenue");

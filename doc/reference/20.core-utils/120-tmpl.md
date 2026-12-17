@@ -68,6 +68,9 @@ Str.renderTmpl(tmpl, vars)  ──委托──▶  Tmpl.exec(tmpl, vars)
 - **`<string:upper>`** —— 大小写转换等。
 - **`@` 管道过滤器**（分号串联）：
   - `${path<:@trim;@replace'/','-';@replace'~'>}` —— trim、replace。
+  - `${s<:@html>}` / `${s<string:@html>}` —— HTML 转义 `& < > " '`，并把
+    `\r\n` / `\r` / `\n` 转为 `<br>`；可按声明顺序与其它过滤器组合（如
+    `${s<:@trim;@html>}`），缺省值同样会经过过滤器。
   - `${addr<:@sub=start/end>}` —— 子串切片。
   - `${w<:@fs=7.2>}` —— 浮点按精度截断。
 - **`(::k=v,…)` 映射** —— `${fruit(::A=Apple,B=Banana)}`：按当前值查表映射文案。
