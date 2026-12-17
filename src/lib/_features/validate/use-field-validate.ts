@@ -3,6 +3,7 @@ import { Vars } from "../../../_type";
 import {
   AbstractField,
   AyncFieldValidator,
+  FieldInvalidCharsGetter,
   FieldValidation,
   FieldValidator,
   ValidateResult,
@@ -101,6 +102,60 @@ export function buildFieldValidator(
       return { type: "VALUE_INVALID", message };
     };
   }
+}
+
+function resolveInvalidCharsValidation(
+  validation: FieldValidation | undefined
+): FieldValidation | undefined {
+  if (_.isString(validation) && validation.startsWith("@")) {
+    let name = validation.slice(1);
+    return getGlobalValidation(name) ?? validation;
+  }
+  return validation;
+}
+
+/**
+ * 从字段的 validation 配置中编译非法字符获取函数。
+ *
+ * 支持 `@全局规则名` 与对象规则上的可选 `invalidChars(value)`；
+ * 同一字段多条 validation 的结果取并集并去重。没有任何规则声明时返回 undefined。
+ */
+export function buildFieldInvalidChars(
+  validations?: FieldValidation | FieldValidation[] | undefined
+): FieldInvalidCharsGetter | undefined {
+  if (!validations) {
+    return;
+  }
+
+  let getters: FieldInvalidCharsGetter[] = [];
+  let inputs = _.concat([], validations);
+  for (let input of inputs) {
+    let validation = resolveInvalidCharsValidation(input);
+    let getter = (validation as any)?.invalidChars;
+    if (_.isFunction(getter)) {
+      getters.push(getter as FieldInvalidCharsGetter);
+    }
+  }
+
+  if (getters.length <= 0) {
+    return;
+  }
+
+  return (value: any): string[] => {
+    let chars = new Set<string>();
+    for (let getter of getters) {
+      let found = getter(value);
+      if (!_.isArray(found)) {
+        continue;
+      }
+      for (let c of found) {
+        if (c) {
+          chars.add(c);
+        }
+      }
+    }
+    return Array.from(chars);
+  };
 }
 
 /**

@@ -1,5 +1,9 @@
 import _ from 'lodash';
-import { buildFieldValidatorGroup, useVisibility } from '../..';
+import {
+  buildFieldInvalidChars,
+  buildFieldValidatorGroup,
+  useVisibility,
+} from '../..';
 import { makeFieldUniqKey, Vars } from '../../../_type';
 import { Match, Str } from '../../../core';
 import { ObjFieldsApi } from '../field/use-obj-fields';
@@ -46,6 +50,7 @@ export function _build_validatable_field(
     name: field.name,
     type: field.type,
     validate: buildFieldValidatorGroup(field.validation),
+    invalidChars: buildFieldInvalidChars(field.validation),
     srcValidation: field.validation,
     minLen: field.minLen,
     maxLen: field.maxLen,

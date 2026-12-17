@@ -192,10 +192,20 @@ export type FieldValidator = (
   data: Vars
 ) => ValidateResult | undefined;
 
+/**
+ * 根据字段值返回该字段/规则认为非法的字符（每个元素通常是一个字符）
+ */
+export type FieldInvalidCharsGetter = (value: any) => string[];
+
 export type FieldValidateMatcher = {
   not?: boolean;
   test: any;
   message: string;
+  /**
+   * 可选：根据字段值返回该字段/规则认为非法的字符。
+   * 用于导入纠错等场景按字段收集并替换非法字符；不参与 validate 的通过/失败结果。
+   */
+  invalidChars?: FieldInvalidCharsGetter;
 };
 
 /**

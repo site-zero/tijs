@@ -25,7 +25,8 @@ status: draft
     返回真。
   - 把 `field.required`（布尔或 `Match` 描述）编译成 `isRequired(data)`。
   - 用 [use-field-validate](./use-field-validate.md) 的 `buildFieldValidatorGroup` 编译
-    `field.validation`，并把原始配置存到 `srcValidation` 以便动态展示规则。
+    `field.validation`，并把原始配置存到 `srcValidation` 以便动态展示规则；可选地用
+    `buildFieldInvalidChars` 编译 `field.invalidChars`（供导入纠错等按字段取非法字符）。
 - **`data-validate-types.ts`** 导出：
   - **`DataValidationProps`** —— `{ fields?: ValidatableFieldRefer[] }`。
   - **`ValidatableField`** —— `VisibilityProps & ReadonlyProps` 加 `uniqKey?/name/type/title/
@@ -33,7 +34,7 @@ status: draft
   - **`ValidatableFieldInfo`** —— 元组形态 `[键, 覆盖 | (field) => field]`。
   - **`ValidatableFieldRefer`** —— 上述三者的联合类型。
   - **`DataValidatableField`** —— 编译后的字段（`AbstractField & ReadonlyProps &
-    VisibilityFeature` + `title/srcValidation/minLen/maxLen`）。
+    VisibilityFeature` + `title/srcValidation/minLen/maxLen/invalidChars`）。
   - **`FieldValidateResult`** —— `Record<string, FieldStatus>`。
   - **`has_validate_error(result?)`** —— 任一状态 `type !== 'ok'` 即判有错。
 - **`index.ts`** 统一再导出 `data-validate-types`、`use-data-validate`、`use-field-validate`、
@@ -48,7 +49,8 @@ ValidatableFieldRefer (字符串键/元组/对象)
 _build_validatable_field（build-validation.ts）
    ├─ useVisibility → isDisabled / isHidden
    ├─ required (bool | Match) → isRequired(data)
-   └─ buildFieldValidatorGroup → field.validate
+   ├─ buildFieldValidatorGroup → field.validate
+   └─ buildFieldInvalidChars → field.invalidChars（可选）
         │
         ▼
 DataValidatableField ──▶ useDataValidate 执行 ──▶ FieldValidateResult

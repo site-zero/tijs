@@ -2,6 +2,7 @@ import _ from "lodash";
 import { TextArm, VisibilityFeature } from "../..";
 import {
   AbstractField,
+  FieldInvalidCharsGetter,
   FieldName,
   FieldStatus,
   FieldValidation,
@@ -47,6 +48,11 @@ export type DataValidatableField = AbstractField &
 
     minLen?: number;
     maxLen?: number;
+
+    /**
+     * 可选：该字段所有校验规则声明的非法字符获取函数（多条规则取并集，去重）。
+     */
+    invalidChars?: FieldInvalidCharsGetter;
   };
 
 export type FieldValidateResult = Record<string, FieldStatus>;

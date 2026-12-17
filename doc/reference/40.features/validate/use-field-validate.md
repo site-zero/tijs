@@ -29,9 +29,12 @@ status: draft
   - **正则 / 字符串** —— 用 `Match.parse(...)` 编译成匹配器，通过返回 `{ type: 'OK' }`，
     否则 `{ type: 'VALUE_INVALID' }`；
   - **函数** —— 原样返回；
-  - **对象 `{ test, not?, message? }`** —— `test` 走 `Match.parse`，`not` 取反，失败带 `message`。
+  - **对象 `{ test, not?, message?, invalidChars? }`** —— `test` 走 `Match.parse`，`not` 取反，失败带 `message`；`invalidChars?: (value) => string[]` 是可选方法，用于按字段提取非法字符，不参与校验通过/失败结果。
 - **`buildFieldValidatorGroup(validations?)`** —— 接收单条或数组规则，逐条编译后串成一个
   异步校验器：顺序执行，遇到第一个 `type != 'OK'` 就返回该结果，全部通过返回 `{ type: 'OK' }`。
+- **`buildFieldInvalidChars(validations?)`** —— 从字段规则中提取可选的 `invalidChars` 方法：
+  支持 `@全局规则名` 与对象规则上的 `invalidChars`，多条规则的结果取并集并去重；
+  没有任何规则声明时返回 `undefined`。
 - **`addGlobalValidation(name, validation)` / `getGlobalValidation(name)` / `removeGlobalValidation(name)`**
   —— 全局规则注册表（模块级 `Map`）的增删查；重名时 `add` 会 `console.warn` 并覆盖。
 
@@ -57,7 +60,8 @@ buildFieldValidatorGroup  → 遇错即停的校验器组
 ## 配合使用
 
 - **被 [validate 概述](./validate-overview.md) 的 `_build_validatable_field` 调用**：字段的
-  `validation` 配置经 `buildFieldValidatorGroup` 编译后存到 `DataValidatableField.validate`。
+  `validation` 配置经 `buildFieldValidatorGroup` 编译后存到 `DataValidatableField.validate`，
+  同时用 `buildFieldInvalidChars` 编译可选的 `DataValidatableField.invalidChars`。
 - **被 [use-data-validate](./use-data-validate.md) 执行**：`validateChange / validateData`
   在长度检查之后调用 `field.validate`。
 - **业务共享规则**：在引导阶段 `addGlobalValidation('phone', /^1\d{10}$/)`，之后字段里
