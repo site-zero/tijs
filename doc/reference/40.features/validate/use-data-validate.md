@@ -41,8 +41,8 @@ useDataValidate(props: DataValidationProps)
 const dv = useDataValidate({ fields });
 ```
 
-- **`_field_list: DataValidatableField[]`** —— 编译后的可校验字段列表；字段上带 `validate`，有规则声明时还带 `invalidChars?: (value) => string[]`。
-- **`_field_map: Map<string, DataValidatableField>`** —— `uniqKey → 字段` 映射。
+- **`getField(key: string): DataValidatableField | undefined`** —— 按字段 `uniqKey`（通常就是字段名或路径）取编译后的字段；找不到返回 `undefined`。字段上带 `validate`，有规则声明时还带 `invalidChars?: (value) => string[]`。
+- **`_field_list: DataValidatableField[]`** / **`_field_map: Map<string, DataValidatableField>`** —— 内部字段列表与映射，保留用于兼容，外部应优先用 `getField`。
 - **`validateChange(delta, data, options?)`** —— 只校验 `delta` 里出现的键；返回
   `Record<string, FieldStatus | null>`。
 - **`validateData(data, options?)`** —— 遍历全部 `_field_list`，从整行数据取值后校验；

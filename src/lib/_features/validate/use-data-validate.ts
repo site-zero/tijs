@@ -224,7 +224,15 @@ export function useDataValidate(props: DataValidationProps) {
     return rows.join("\n");
   }
 
+  /**
+   * 按字段 uniqKey（一般为字段名，或路径）取编译后的可校验字段。
+   */
+  function getField(key: string): DataValidatableField | undefined {
+    return _field_map.get(key);
+  }
+
   return {
+    getField,
     _field_list,
     _field_map,
     validateChange,

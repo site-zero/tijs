@@ -77,9 +77,10 @@ describe("buildFieldInvalidChars", () => {
       ],
     });
 
-    expect(dv._field_list).toHaveLength(1);
-    const fld = dv._field_list[0];
-    expect(fld.invalidChars).toBeTypeOf("function");
-    expect(fld.invalidChars!("A/B.C")).toEqual(["/", "."]);
+    const fld = dv.getField("house_bill");
+    expect(fld).toBeDefined();
+    expect(fld?.invalidChars).toBeTypeOf("function");
+    expect(fld!.invalidChars!("A/B.C")).toEqual(["/", "."]);
+    expect(dv.getField("missing")).toBeUndefined();
   });
 });
