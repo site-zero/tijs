@@ -35,8 +35,11 @@ export function useAsyncFire(options: AsyncFireOptions): AsyncFireWrapper {
     }
     _in_action.value = true;
     //console.log("AsyncFire before: in_action=", _in_action.value);
-    await fn(...args);
-    _in_action.value = false;
-    //console.log("AsyncFire after: in_action=", _in_action.value);
+    try {
+      await fn(...args);
+    } finally {
+      _in_action.value = false;
+      //console.log("AsyncFire after: in_action=", _in_action.value);
+    }
   };
 }
