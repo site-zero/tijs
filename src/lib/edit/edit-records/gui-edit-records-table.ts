@@ -1,6 +1,17 @@
-import { colInput, TableProps } from "@site0/tijs";
+import { colInput, ColumnRefer, TableProps } from "@site0/tijs";
 import { EditRecordsProps } from "./edit-records-types";
 import { EditRecordsApi } from "./use-edit-records-api";
+
+/**
+ * 默认三列。行编辑表单没有指定 `form.fields` 时，也从这里推断字段。
+ */
+export function getEditRecordsDefaultColumns(): ColumnRefer[] {
+  return [
+    colInput("value", "Value"),
+    colInput("text", "Text"),
+    colInput("tip", "Tip"),
+  ];
+}
 
 export function useTiEditRecordsTableConfig(
   props: EditRecordsProps,
@@ -8,11 +19,7 @@ export function useTiEditRecordsTableConfig(
 ): TableProps {
   return {
     className: "as-zebra",
-    columns: [
-      colInput("value", "Value"),
-      colInput("text", "Text"),
-      colInput("tip", "Tip"),
-    ],
+    columns: getEditRecordsDefaultColumns(),
     mainFontSize: "s",
     mainScrollMode: "stretch",
     ...props.table,

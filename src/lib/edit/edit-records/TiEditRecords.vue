@@ -23,7 +23,10 @@
   //-----------------------------------------------------
 </script>
 <template>
-  <TiTable v-bind="TableConfig" @select="api.onSelect">
+  <TiTable
+    v-bind="TableConfig"
+    @select="api.onSelect"
+    @open="api.onRowOpen">
     <template #head>
       <TiActionBar v-bind="ActionConfig" />
     </template>

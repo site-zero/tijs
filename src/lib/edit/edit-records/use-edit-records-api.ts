@@ -1,7 +1,10 @@
 import {
+  AppModelApi,
   KeepInfo,
   MoveDirection,
+  openAppModal,
   TableRowID,
+  TableRowData,
   TableSelectEmitInfo,
   Util,
   Vars,
@@ -9,6 +12,7 @@ import {
 import _ from "lodash";
 import { computed, ref } from "vue";
 import { EditRecordsEmitter, EditRecordsProps } from "./edit-records-types";
+import { useTiEditRecordsFormConfig } from "./gui-edit-records-form";
 
 export type EditRecordsApi = ReturnType<typeof useEditRecordsApi>;
 
@@ -120,6 +124,44 @@ export function useEditRecordsApi(
   function onSelect(payload: TableSelectEmitInfo) {
     _current_id.value = payload.currentId;
     _checked_ids.value = payload.checkedIds;
+  }
+  //-----------------------------------------------------
+  async function onRowOpen(row: TableRowData) {
+    let id = row.id;
+    let item = getItemById(id);
+    if (!item) return;
+
+    let result = await openAppModal({
+      title: "i18n:ti-edit-records-edit-title",
+      icon: "fas-pen-to-square",
+      type: "primary",
+      position: "center",
+      width: "600px",
+      maxWidth: "90%",
+      maxHeight: "80%",
+      clickMaskToClose: true,
+      result: _.cloneDeep(item),
+      model: {
+        data: "data",
+        event: {
+          change: async (modal: AppModelApi, payload?: any) => {
+            // TiForm 默认只抛出差异，这里把它合并到弹窗的结果对象
+            _.assign(modal.result.value, payload);
+          },
+        },
+      },
+      comType: "TiForm",
+      comConf: useTiEditRecordsFormConfig(props, _.cloneDeep(item)),
+    });
+
+    // 用户取消
+    if (!result) return;
+
+    // 弹窗期间列表可能被外部替换，按 id 重新定位当前行
+    let current = getItemById(id);
+    if (!current) return;
+    if (_.isEqual(result, current)) return;
+    updateItemById(result, id);
   }
   //-----------------------------------------------------
   function updateItemByIndex(delta: Vars, index: number) {
@@ -268,6 +310,7 @@ export function useEditRecordsApi(
     // 操作函数
     selectItem,
     onSelect,
+    onRowOpen,
     updateItemById,
     updateItemByIndex,
     updateCurrentItem,

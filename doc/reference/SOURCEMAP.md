@@ -183,7 +183,7 @@ status: done
 | `src/lib/edit/batch-form/TiBatchForm.vue`、`src/lib/edit/batch-form/name/`、`src/lib/edit/batch-form/ti-batch-form-index.ts` | [TiBatchForm 批量表单](30.components/edit/ti-batch-form.md) |
 | `src/lib/edit/code/TiCodeEditor.vue`、`src/lib/edit/code/ti-code-editor-index.ts`、`src/lib/edit/code/ti-code-editor-types.ts` | [TiCodeEditor 代码编辑](30.components/edit/ti-code-editor.md) |
 | `src/lib/edit/pair/TiEditPairs.vue`、`src/lib/edit/pair/edit-pairs-types.ts`、`src/lib/edit/pair/gui-edit-pairs-form.ts` | [TiEditPairs 名值对编辑](30.components/edit/ti-edit-pairs.md) |
-| `src/lib/edit/edit-records/TiEditRecords.vue`、`src/lib/edit/edit-records/edit-records-types.ts`、`src/lib/edit/edit-records/gui-edit-records-table.ts` | [TiEditRecords 记录对象编辑](30.components/edit/ti-edit-records.md) |
+| `src/lib/edit/edit-records/TiEditRecords.vue`、`src/lib/edit/edit-records/edit-records-types.ts`、`src/lib/edit/edit-records/gui-edit-records-table.ts`、`src/lib/edit/edit-records/gui-edit-records-form.ts`、`src/lib/edit/edit-records/use-edit-records-api.ts`、`src/lib/edit/edit-records/use-edit-records-actions.ts`、`src/lib/edit/edit-records/support/show-records-json.ts` | [TiEditRecords 记录对象编辑](30.components/edit/ti-edit-records.md) |
 | `src/lib/edit/rich/prose/TiEditRichProse.vue`、`src/lib/edit/rich/prose/api/`、`src/lib/edit/rich/prose/init-prose-editor.ts` | [TiEditRich 富文本编辑](30.components/edit/ti-edit-rich.md) |
 | `src/lib/edit/sorter/TiSorter.vue`、`src/lib/edit/sorter/ti-sorter-index.ts`、`src/lib/edit/sorter/ti-sorter-types.ts` | [TiSorter 排序器](30.components/edit/ti-sorter.md) |
 

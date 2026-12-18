@@ -66,7 +66,7 @@ status: done
 - `30.components/edit/ti-batch-form.md` — TiBatchForm 批量表单 — 模块：src/lib/edit/batch-form — 关键词：批量表单, batch form, TiBatchForm, 批量修改, 字段勾选, 部分更新, EDIT
 - `30.components/edit/ti-code-editor.md` — TiCodeEditor 代码编辑 — 模块：src/lib/edit/code — 关键词：代码编辑, code editor, TiCodeEditor, ace, 代码高亮, JSON 编辑, markdown 编辑, EDIT
 - `30.components/edit/ti-edit-pairs.md` — TiEditPairs 名值对编辑 — 模块：src/lib/edit/pair — 关键词：名值对编辑, EditPairs, TiEditPairs, 对象表单, JSON 编辑, 分组表单, tabs 表单, EDIT
-- `30.components/edit/ti-edit-records.md` — TiEditRecords 记录对象编辑 — 模块：src/lib/edit/edit-records — 关键词：记录编辑, EditRecords, TiEditRecords, 表格编辑, 行编辑, 增删行, 批量记录, EDIT
+- `30.components/edit/ti-edit-records.md` — TiEditRecords 记录对象编辑 — 模块：src/lib/edit/edit-records — 关键词：记录编辑, EditRecords, TiEditRecords, 表格编辑, 行编辑, 行编辑表单, JSON查看, 字段推断, form.fields, 增删行, 批量记录, EDIT
 - `30.components/edit/ti-edit-rich.md` — TiEditRich 富文本编辑 — 模块：src/lib/edit/rich/prose/ti-edit-rich-prose-index.ts — 关键词：富文本, rich editor, TiEditRich, TiEditRichProse, prosemirror, 文档编辑, WYSIWYG, EDIT
 - `30.components/edit/ti-sorter.md` — TiSorter 排序器 — 模块：src/lib/edit/sorter — 关键词：排序, sorter, TiSorter, 排序条件, 排序字段, ASC, DESC, 标签
 

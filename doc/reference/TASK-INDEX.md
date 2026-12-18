@@ -65,7 +65,7 @@ status: done
 - **机制**：[use-field-change](40.features/field/use-field-change.md)（规整 → 校验 → 联动 → 通知，`serializer` 在校验前）。
 - **备选/不要走弯路**：`emptyAs` 管空值、`defaultAs` 管 `null / undefined`；哨兵 `'~~undefined~~'`；`tranformer` 拼写照源码。
 ### 2.5 批量修改 / 多行记录 / 表格行编辑｜别名：批量修改、记录编辑、行编辑
-- **首选**：批量勾选字段 → [TiBatchForm](30.components/edit/ti-batch-form.md)；对象数组增删行 → [TiEditRecords](30.components/edit/ti-edit-records.md)；未知对象 → [TiEditPairs](30.components/edit/ti-edit-pairs.md)；表格内联编辑 → [TiTable](30.components/view/ti-table.md)（`activatedComType` + `row-change` / `cell-change`）。
+- **首选**：批量勾选字段 → [TiBatchForm](30.components/edit/ti-batch-form.md)；对象数组增删行、行 open 弹出编辑表单（`form.fields` 或按表格列推断）、表头 `JSON` 查看当前副本 → [TiEditRecords](30.components/edit/ti-edit-records.md)；未知对象 → [TiEditPairs](30.components/edit/ti-edit-pairs.md)；表格内联编辑 → [TiTable](30.components/view/ti-table.md)（`activatedComType` + `row-change` / `cell-change`）。
 - **最小示例**：[TiBatchForm 例子](30.components/edit/ti-batch-form.md)。
 - **机制**：[use-field-com](40.features/field/use-field-com.md)。
 - **备选/不要走弯路**：单条录入 → 2.1；`TiTable` 默认 `editable: true`，纯展示关掉；`TiEditRecords` 无 `newItem` 无新增按钮；`TiBatchForm` 未勾选不进回传。

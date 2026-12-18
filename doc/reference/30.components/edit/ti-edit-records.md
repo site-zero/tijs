@@ -1,6 +1,6 @@
 ---
 title: TiEditRecords 记录对象编辑
-keywords: [记录编辑, EditRecords, TiEditRecords, 表格编辑, 行编辑, 增删行, 批量记录, EDIT]
+keywords: [记录编辑, EditRecords, TiEditRecords, 表格编辑, 行编辑, 行编辑表单, JSON查看, 字段推断, form.fields, 增删行, 批量记录, EDIT]
 status: done
 ---
 
@@ -10,8 +10,10 @@ status: done
 
 `TiEditRecords` 是编辑类（`EDIT`）控件，用来编辑一组「记录」：它把一个对象数组渲染成一张
 可编辑的表格，默认三列 `value` / `text` / `tip`，每格直接内联编辑；表头带一条动作栏，
-支持新增记录、保存改动、上下移动选中行、丢弃改动、删除选中行。它是做「键值对字典维护、
-小列表增删改」的现成组合件。
+支持新增记录、保存改动、上下移动选中行、丢弃改动、删除选中行，并可用 `JSON` 按钮查看
+当前数据的只读 JSON 面板。行头的 `open`（双击行头，或点击当前行行号旁 ↗ 图标）会弹出
+这一行的 `TiForm` 编辑表单，确定后写回工作副本。它是做「键值对字典维护、小列表增删改」
+的现成组合件。
 
 它适合记录数量不大、列结构简单、需要一行行增删移动的场景；列复杂、需要分页与远程数据时，
 直接用 `TiTable` + 自己的操作栏更合适。
@@ -21,6 +23,10 @@ status: done
 - 默认没有新增按钮——必须声明 `newItem`，新增入口才会出现。
 - 改动不会立即抛出：默认 500 毫秒反弹跳，或点击动作栏的「保存」立即抛出 `change`。
 - 保存时只抛与原始 `value` 不相等的整份数组。
+- 表头 `JSON` 看到的是**当前工作副本**（包含尚未保存的修改），只读展示。
+- 行编辑表单打开的是行数据的副本：**点「确定」才写回**并触发 `change`，取消或点遮罩关闭
+  不改动记录。
+- 表单字段优先用 `form.fields`；未指定时从生效的表格列推导（`candidate` 列也包含在内）。
 
 源码目录：`src/lib/edit/edit-records/`。
 
@@ -58,7 +64,8 @@ status: done
 - **`table`（`Partial<TableProps>`，无默认值）**：底层 `TiTable` 的补充配置，会覆盖默认的
   表格属性。默认列固定为 `value` / `text` / `tip` 三列内联输入；默认
   `className: "as-zebra"`、`mainFontSize: "s"`、`mainScrollMode: "stretch"`、
-  `keepColumns: "local: GUI-EditRecords-Table-Columns"`。
+  `keepColumns: "local: GUI-EditRecords-Table-Columns"`。行编辑表单未指定 `form.fields` 时，
+  也按这里的 `table.columns` 推导字段；`candidate` 列同样进入表单。
 - **`newIdSetup`（`{ n?: number; prefix?: string }`，无默认值）**：生成新项目 ID 时的雪花
   串配置，`n` 为位数（默认 4）、`prefix` 为前缀。
 - **`newItem`（`Vars | (api) => Vars | undefined | Promise<...>`，无默认值）**：如何创建新
@@ -71,13 +78,18 @@ status: done
   则不做防抖，每次改动立即走一次判断。
 - **`keepName`（`string`，无默认值）**：本地持久化键名前缀，用于把表格列等 GUI 状态存到
   本地存储。当前版本内部已计算 `keepAt`，但未接入表格配置，保留备用。
-- **`form`（`Omit<FormProps, "data">`，无默认值）**：类型已声明，当前版本视图未消费，
-  保留备用（用于行编辑展开表单）。
+- **`form`（`Omit<FormProps, "data">`，无默认值）**：行编辑表单的配置（`TiForm`），
+  `data` 由当前行提供。`form.fields` 给定时直接使用；没给时从生效的 `table.columns`
+  （没有则默认 `value` / `text` / `tip`）逐列推断：取列 `name`、`title`、`tip`、`type`，
+  并把 `activatedComType` / `activatedComConf`（表格内联编辑控件）提升为表单的
+  `comType` / `comConf`；没有 `activatedComType` 时用 `comType`，两者都没有则退回
+  `TiInput`。表格列里的
+  `boxFontSize` / `boxPadding` / `boxRadius` / `hideBorder` 是内联样式，推断时不会带进表单。
 
 ### 外观
 
 - **`actionBar`（`ActionBarProps`，无默认值）**：表头动作栏的补充配置，会覆盖 / 合并内置
-  动作项（`NEW` / `SAVE` / `MOVE_UP` / `MOVE_DOWN` / `DROP_CHANGE` / `DELETE`）。
+  动作项（`NEW` / `SAVE` / `MOVE_UP` / `MOVE_DOWN` / `DROP_CHANGE` / `DELETE` / `JSON`）。
 
 ### 回调
 
@@ -85,13 +97,16 @@ status: done
 
 ### 嵌套
 
-本组件内部渲染 `TiTable`，动作栏放在表格的 `#head` 区；不对外暴露用户可填充的插槽，
-列与操作项由 `table`、`actionBar`、`newItem` 等数据属性决定。
+本组件内部渲染 `TiTable`，动作栏放在表格的 `#head` 区；行编辑表单用 `openAppModal`
+弹出 `TiForm`，`JSON` 面板用 `openAppModal` 弹出只读 `TiCodeEditor`（宿主页面需加载全局
+`ace`；未加载时回退为 `TiHtmlSnippet` 的等宽文本视图）。不对外暴露用户可填充的插槽，
+列与操作项由 `table`、`actionBar`、`newItem`、`form` 等数据属性决定。
 
 ### 事件
 
 - **`change`**：载荷为编辑后的记录数组（`Vars[]`）；改动与原始 `value` 不一致时，按
-  `emitDelay` 防抖抛出，或点击动作栏「保存」立即抛出。
+  `emitDelay` 防抖抛出，或点击动作栏「保存」立即抛出。内联编辑、行编辑表单点「确定」、
+  增删 / 移动行都落到同一份工作副本，再经由这个事件回传。
 
 > 本组件同时继承 `CommonProps`，字段含义见
 > [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
@@ -128,12 +143,73 @@ status: done
 />
 ```
 
+### 行编辑表单（`form`）
+
+表格的 `age` 列是 `candidate`（默认不显示在表格里），但仍是可推导的表单字段；这里再用
+`form.fields` 覆盖成包含 Name / Age / Role 三个字段的自定义表单。
+
+**JSON 配置**
+
+```json
+{
+  "table": {
+    "className": "fit-parent",
+    "mainScrollMode": "cover",
+    "columns": [
+      { "name": "value", "title": "Key", "activatedComType": "TiInput" },
+      { "name": "text", "title": "Name", "activatedComType": "TiInput" },
+      { "name": "tip", "title": "Role", "activatedComType": "TiInput" },
+      {
+        "name": "age",
+        "title": "Age",
+        "type": "Integer",
+        "activatedComType": "TiInput",
+        "candidate": true
+      }
+    ]
+  },
+  "value": [
+    { "value": "alice", "text": "Alice", "tip": "Admin", "age": 28 },
+    { "value": "bob", "text": "Bob", "tip": "Guest", "age": 35 }
+  ],
+  "form": {
+    "fields": [
+      { "name": "text", "title": "Name", "comType": "TiInput" },
+      { "name": "age", "title": "Age", "type": "Integer", "comType": "TiInput" },
+      {
+        "name": "tip",
+        "title": "Role",
+        "comType": "TiDroplist",
+        "comConf": {
+          "options": [
+            { "value": "Admin", "text": "Admin" },
+            { "value": "Guest", "text": "Guest" }
+          ]
+        }
+      }
+    ]
+  }
+}
+```
+
+**Vue 标签**
+
+```xml
+<TiEditRecords
+  :value="members"
+  :table="{ columns: memberColumns }"
+  :form="{ fields: memberFields }"
+  @change="onMembersChange"
+/>
+```
+
 ## 总结
 
 `TiEditRecords` 适合小体量记录的增删改：默认三列内联编辑 + 内置动作栏，开箱即用。需要
 多列复杂编辑、分页或远程加载时，直接用 `TiTable` 自己组合；需要编辑单个对象（数组里的
-一条）时，用 `TiEditPairs` 或 `TiForm`。注意 `form`、`keepName` 当前未接线，不要依赖
-它们做行展开表单或列状态持久化。
+一条）时，用 `TiEditPairs` 或 `TiForm`。行编辑表单由 `form` 配置（`form.fields` 或从
+表格列推断）；`JSON` 按钮用于查看当前工作副本。注意 `keepName` 目前仍未接入表格配置，
+保留备用。
 
 ## 延伸阅读
 
@@ -144,9 +220,12 @@ status: done
   - `src/lib/edit/edit-records/TiEditRecords.vue` —— 视图，组合 `TiTable` 与动作栏。
   - `src/lib/edit/edit-records/use-edit-records-api.ts` —— 工作副本、选中态与防抖回写。
   - `src/lib/edit/edit-records/gui-edit-records-table.ts` —— 默认列与表格配置。
-  - `src/lib/edit/edit-records/use-edit-records-actions.ts` —— 内置动作项定义。
+  - `src/lib/edit/edit-records/gui-edit-records-form.ts` —— 行编辑表单配置与列到字段的推断。
+  - `src/lib/edit/edit-records/use-edit-records-actions.ts` —— 内置动作项定义（含 `JSON`）。
   - `src/lib/edit/edit-records/support/add-new-item.ts` —— 新记录模板渲染与 ID 生成。
+  - `src/lib/edit/edit-records/support/show-records-json.ts` —— 只读 JSON 面板。
 - **相关文档**
   - 展示型表格：[TiTable 表格](../view/ti-table.md)。
+  - 行编辑表单：[TiForm 表单](../shelf/ti-form.md)。
   - 单对象编辑：[ti-edit-pairs](ti-edit-pairs.md)。
   - 事件回写规则：[事件绑定](../../10.concepts/03-event-binding.md)。

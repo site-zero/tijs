@@ -1,7 +1,7 @@
 import { ActionBarItem, ActionBarProps } from "@site0/tijs";
 import _ from "lodash";
 import { EditRecordsProps } from "./edit-records-types";
-import { add_new_item } from "./support";
+import { add_new_item, show_records_json } from "./support";
 import { EditRecordsApi } from "./use-edit-records-api";
 
 export function useTiEditRecordsActions(
@@ -73,6 +73,15 @@ export function useTiEditRecordsActions(
         api.removeChecked();
       },
     },
+    JSON: {
+      icon: "zmdi-code",
+      text: "JSON",
+      tip: "i18n:ti-edit-records-json-title",
+      debounce: 0,
+      action: async () => {
+        await show_records_json(api.ListData.value);
+      },
+    },
   };
   return _.assign(
     {
@@ -90,6 +99,8 @@ export function useTiEditRecordsActions(
         "DROP_CHANGE",
         {},
         "DELETE",
+        {},
+        "JSON",
       ],
     },
     props.actionBar

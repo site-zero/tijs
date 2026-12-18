@@ -26,6 +26,10 @@ export type EditRecordsProps = Pick<SelectableProps<TableRowID>, "getId"> & {
     >
   >;
 
+  /**
+   * 行编辑表单的配置，`data` 由打开表单的那一行提供。
+   * `fields` 未指定时，从生效的 `table.columns`（没有则用默认三列）推断字段。
+   */
   form?: Omit<FormProps, "data">;
 
   actionBar?: ActionBarProps;
