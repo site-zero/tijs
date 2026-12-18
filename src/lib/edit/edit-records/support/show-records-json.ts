@@ -36,7 +36,7 @@ export async function show_records_json(data: Vars[]) {
     width: "72%",
     minWidth: "640px",
     maxWidth: "1200px",
-    height: "72%",
+    height: "100%",
     minHeight: "360px",
     clickMaskToClose: true,
     textOk: null,

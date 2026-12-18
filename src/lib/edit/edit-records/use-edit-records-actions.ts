@@ -75,7 +75,6 @@ export function useTiEditRecordsActions(
     },
     JSON: {
       icon: "zmdi-code",
-      text: "JSON",
       tip: "i18n:ti-edit-records-json-title",
       debounce: 0,
       action: async () => {
