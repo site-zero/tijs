@@ -24,6 +24,7 @@ status: done
 - 聚焦一个可编辑输入框时，默认会把内容切换成原始值；不希望暴露原始编码（如 UUID）时，
   打开 `useTextWhenFocus`。
 - 前后缀图标的点击动作由 `prefixIconFor` / `suffixIconFor` 指定，未声明动作的图标不可点击。
+  只读时 `"clear"` 不生效（不能清除值），`"open"` / `"copy"` 等只读动作仍可点击。
 
 源码目录：`src/lib/input/box3/`。
 
@@ -136,6 +137,7 @@ status: done
   - `"open"`：按 `openLink` 打开链接；
   - `"click"`：向外发出 `click:prefix-icon` / `click:suffix-icon` 事件；
   - 函数：`(boxApi) => void` 完全自定义动作。
+  - **只读时**：`"clear"` 不生效，点击不发 `change`；`"open"` / `"copy"` 仍可用。
 - **`tipList`（`Omit<ListProps, "data">`）**：提示列表的底层 `TiList` 配置（行样式、分页等）。
 
 ### 嵌套

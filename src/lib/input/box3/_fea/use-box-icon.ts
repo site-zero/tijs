@@ -70,6 +70,10 @@ export function useBoxIcon<A>(props: BoxIconProps<A>, setup: BoxIconSetup<A>) {
   //--------------------------------------------------
   function onClick(evt: MouseEvent) {
     if (!iconFor) return;
+    // 清除会改值：只读时不响应；复制、打开链接等只读动作仍可用
+    if ("clear" === iconFor && setup.isReadonly()) {
+      return;
+    }
     // 自定义动作
     if (_.isFunction(iconFor)) {
       setup.onInvoke(iconFor);
