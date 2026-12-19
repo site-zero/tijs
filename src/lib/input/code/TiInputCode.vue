@@ -1,4 +1,4 @@
-﻿<script lang="ts" setup>
+<script lang="ts" setup>
   import { InputBoxApi, InputBoxProps, TiInput, Vars } from "@site0/tijs";
   import _ from "lodash";
   import {
@@ -10,7 +10,7 @@
     watch,
   } from "vue";
   import { AnyOptionItem, ToStr } from "../../../_type";
-  import { CssUtils, Util } from "../../../core";
+  import { Be, CssUtils, Util } from "../../../core";
   import { on_click_top } from "../box3/support";
   import { InputCodeProps } from "./ti-input-code-types";
   //-----------------------------------------------------
@@ -133,6 +133,22 @@
     }
   }
   //-----------------------------------------------------
+  /** 点击描述灰框右侧的复制图标：把 description 文本写入剪贴板 */
+  function onCopyDescription(ev: MouseEvent) {
+    let text = CodeText.value ?? "";
+    if (!text) {
+      return;
+    }
+    ev.stopPropagation();
+    Be.Clipboard.write(text);
+    let el = (ev.currentTarget as HTMLElement | null)?.closest(
+      ".as-code-text"
+    ) as HTMLElement | null;
+    if (el) {
+      Be.BlinkIt(el);
+    }
+  }
+  //-----------------------------------------------------
   async function updateItem() {
     _item.value = null;
     //......................................
@@ -189,14 +205,23 @@
         class="box-part as-code-text"
         :style="CodeTextStyle"
         @click.stop="onDescriptionClick">
-        {{ CodeText }}
+        <span class="as-text">{{ CodeText }}</span>
+        <i
+          v-if="_item"
+          class="far fa-copy as-copy"
+          role="button"
+          aria-label="Copy"
+          title="Copy"
+          @click.stop="onCopyDescription"></i>
       </div>
     </template>
   </TiInput>
 </template>
 <style lang="scss">
   .box-part.as-code-text {
-    align-content: center;
+    display: flex;
+    align-items: center;
+    gap: 0.2em;
     border: 1px solid var(--ti-color-border-weak);
     background-color: var(--ti-color-disable-r);
     color: var(--ti-color-disable);
@@ -206,5 +231,23 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     width: 10px;
+    > .as-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    > .as-copy {
+      flex: 0 0 auto;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+    }
+    &:hover > .as-copy {
+      opacity: 1;
+      pointer-events: all;
+    }
   }
 </style>

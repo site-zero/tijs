@@ -91,4 +91,27 @@ describe("TiInputCode: description text selection", () => {
 
     expect(document.activeElement).toBe(input);
   });
+
+  it("copies the description text via the copy icon", async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          written.push(text);
+        },
+      },
+    });
+
+    const { desc } = mountCode();
+    await waitFor(() => !!desc.textContent?.trim());
+
+    const copy = desc.querySelector(".as-copy") as HTMLElement;
+    expect(copy).toBeTruthy();
+
+    copy.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    await flush();
+
+    expect(written).toEqual(["EVER UNITY"]);
+  });
 });
