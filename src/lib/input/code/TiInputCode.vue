@@ -221,7 +221,7 @@
   .box-part.as-code-text {
     display: flex;
     align-items: center;
-    gap: 0.2em;
+    position: relative;
     border: 1px solid var(--ti-color-border-weak);
     background-color: var(--ti-color-disable-r);
     color: var(--ti-color-disable);
@@ -239,7 +239,12 @@
       white-space: nowrap;
     }
     > .as-copy {
-      flex: 0 0 auto;
+      position: absolute;
+      right: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding-left: 2px;
+      background-color: var(--ti-color-disable-r);
       cursor: pointer;
       opacity: 0;
       pointer-events: none;
