@@ -1,4 +1,4 @@
-<script lang="ts" setup>
+﻿<script lang="ts" setup>
   import { InputBoxApi, InputBoxProps, TiInput, Vars } from "@site0/tijs";
   import _ from "lodash";
   import {
@@ -11,6 +11,7 @@
   } from "vue";
   import { AnyOptionItem, ToStr } from "../../../_type";
   import { CssUtils, Util } from "../../../core";
+  import { on_click_top } from "../box3/support";
   import { InputCodeProps } from "./ti-input-code-types";
   //-----------------------------------------------------
   const debug = false;
@@ -117,6 +118,21 @@
     emit("change", it?.value || null);
   }
   //-----------------------------------------------------
+  /**
+   * 点击右侧的只读描述文字时：
+   * - 若用户正在拖选文字（例如复制船名），不要把选区抢走；
+   * - 否则保持原来的行为：点击整体聚焦输入框。
+   */
+  function onDescriptionClick() {
+    let selected = window.getSelection?.()?.toString() ?? "";
+    if (selected) {
+      return;
+    }
+    if (_box.value) {
+      on_click_top(_box.value, props as InputBoxProps);
+    }
+  }
+  //-----------------------------------------------------
   async function updateItem() {
     _item.value = null;
     //......................................
@@ -171,7 +187,8 @@
       <div
         v-if="!props.hideDescription"
         class="box-part as-code-text"
-        :style="CodeTextStyle">
+        :style="CodeTextStyle"
+        @click.stop="onDescriptionClick">
         {{ CodeText }}
       </div>
     </template>
