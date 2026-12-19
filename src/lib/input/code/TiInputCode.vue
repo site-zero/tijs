@@ -211,7 +211,7 @@
           class="far fa-copy as-copy"
           role="button"
           aria-label="Copy"
-          title="Copy"
+          data-tip="Click To Copy Description"
           @click.stop="onCopyDescription"></i>
       </div>
     </template>
@@ -243,12 +243,24 @@
       right: 2px;
       top: 50%;
       transform: translateY(-50%);
-      padding-left: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.6em;
+      height: 1.6em;
+      border-radius: var(--box-radius);
       background-color: var(--ti-color-disable-r);
       cursor: pointer;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.15s;
+      transition:
+        opacity 0.15s,
+        color 0.15s,
+        background-color 0.15s;
+      &:hover {
+        color: var(--ti-color-primary);
+        background-color: var(--ti-color-highlight);
+      }
     }
     &:hover > .as-copy {
       opacity: 1;

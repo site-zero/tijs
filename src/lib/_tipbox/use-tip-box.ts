@@ -37,11 +37,14 @@ function __prepare_box_style(tip: TipBoxProps, _win: Rect) {
     "top": 0,
     "zIndex": 9999999,
     "opacity": 0,
+    // 提示框容器只负责定位与箭头，不抢触发元素的 hover / 点击；内容区再开放交互
+    pointerEvents: "none",
   } as Vars;
 
   // 内容容器的样式
   let conSty = {
     position: "relative",
+    pointerEvents: "auto",
     //background: '#FF0',
     // maxHeight: tip.maxHeight ?? `${Math.round(win.height * 0.4)}px`,
     // maxWidth: tip.maxWidth ?? `${Math.round(win.width * 0.4)}px`,
@@ -97,6 +100,8 @@ function __prepre_box_dom(
       height: 0,
       overflow: "hidden",
       border: `${_dx.arrowSize}px solid transparent`,
+      // 箭头只是视觉指示，不能盖住触发元素的 hover / 点击
+      pointerEvents: "none",
     },
     $p: $tipbox,
   });

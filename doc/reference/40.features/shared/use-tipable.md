@@ -78,6 +78,9 @@ watch(
 - **`TipDataConfig` 是 computed**：注册/注销会自动刷新标识属性，无需手动重算。
 - **当前消费方仅 `TiToggle`、`TiCheck`**；其他需要悬浮提示的控件多通过全局 `TipBox`
   机制或 `data-tip` 约定挂载，而非直接调用本 hook。
+- **浮层不抢指针**：`.ti-tipbox` 容器是 `pointer-events: none`，`.tipbox-con` 内容区是
+  `pointer-events: auto`，所以箭头/浮层不会遮住触发元素的 `:hover` 状态或点击；鼠标移到
+  提示内容上仍可交互（例如复制提示文字）。
 
 ## 延伸阅读
 

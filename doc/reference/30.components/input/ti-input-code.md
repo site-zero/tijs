@@ -90,7 +90,9 @@ status: done
 - **`gap`（`AspectSize`）**：编码区与描述区之间的间距。
 - **`hideDescription`（`boolean`）**：隐藏描述区（`.part-desc`）。
 - **描述区复制**：命中选项时，描述灰框右侧带复制图标（默认隐藏，hover 灰框才显示），点击把描述文字
-  写入剪贴板；未命中选项的占位文本不显示复制图标。图标绝对定位在灰框右侧，未 hover 时不占描述文字宽度。不改动 `getDescription` 的展示逻辑。
+  写入剪贴板；未命中选项的占位文本不显示复制图标。图标绝对定位在灰框右侧，未 hover 时不占描述文字宽度。
+  hover 到图标本身时，图标背景切为 highlight 色、图标变为 primary 色，`data-tip` 为
+  `Click To Copy Description`。不改动 `getDescription` 的展示逻辑。
 - **其余外观字段**：完整继承 `TiInput`，见 [样式系统](../../10.concepts/05-style-system.md)。
 
 ### 回调
