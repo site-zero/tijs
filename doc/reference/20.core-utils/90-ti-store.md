@@ -1,7 +1,7 @@
 ---
 title: TiStore 本地存储
 keywords: [TiStore, TiStorage, localStorage, sessionStorage, 本地存储, 会话存储, 缓存, getObject, getInt, getBoolean, JSON5]
-status: draft
+status: done
 ---
 
 # `TiStore` 本地存储
@@ -13,7 +13,8 @@ status: draft
 数字、布尔、对象数组）、**对象读取走 JSON5 容错解析**、**空值写入即删除**。
 
 需要区分两层：导出的 **类 `TiStorage`** 接受任意 `Storage` 实例构造；以及模块预建好的两个
-**实例 `local` / `session`**，分别绑死 `localStorage` 与 `sessionStorage`，业务代码直接用即可。
+**实例 `local` / `session`**：它们在模块求值（构造）时读取并保存当时的全局 `sessionStorage`/
+`localStorage` 引用，之后替换全局 `Storage` 对象不影响已建实例。浏览器业务代码直接用即可。
 
 ## 导出清单
 
@@ -46,7 +47,16 @@ status: draft
 - **`TiStore.local`** —— 绑 `globalThis.localStorage` 的实例，跨会话持久。
 - **`TiStore.session`** —— 绑 `globalThis.sessionStorage` 的实例，随标签页会话结束。
 
+```markdown
+> **运行前先看（环境边界）**：模块加载时会读取并保存当时的 `globalThis.sessionStorage` 与 `globalThis.localStorage` 引用。
+> - 全局属性不存在（如部分 Node/SSR 环境）：模块 import 本身不抛错，但预建 `TiStore.local` / `TiStore.session` 的读写方法会在访问底层 Storage 时抛 `TypeError`；可在模块成功 import 后自行 `new TiStorage(自定义Storage)`。
+> - 宿主对全局属性定义了读取即抛 `SecurityError` 的 getter（如某些沙箱 iframe 策略）：模块在求值读取引用时就会抛错，import 失败。
+> - 以下示例假定浏览器（或测试环境）已提供可用的 `localStorage` / `sessionStorage`。
+```
+
 ## 典型用法
+
+以下 `TiStore` 示例需在浏览器或已提供 `localStorage` / `sessionStorage` 的环境执行。
 
 ```ts
 import { TiStore } from "@site0/tijs";
@@ -76,21 +86,16 @@ TiStore.local.set("age", null);                 // 删除 "age"
 TiStore.session.set("draft", "编辑中...");
 ```
 
-> 本命名空间当前无单元测试覆盖；上述示例按源码行为描述。
+> 类 `TiStorage` 的全部 12 个方法、`local/session` 预建实例与模块加载期无 `Storage` 的三种环境分支，已由 `src/test/core/core-t02-dom-promise.test.ts` 和 `src/test/core/core-t02-tistore-ssr.test.ts` 实测覆盖。
 
 ## 注意事项
 
-- **`setObject` 的实现疑点**：源码中 `obj` 为 `null/undefined` 时调用了 `remove(key)`，
-  但**缺少 `return`**，随后仍会执行 `JSON.stringify(obj)` 并把字符串 `"undefined"` 写回去，
-  即「写空对象」并不会真正删键，反而留下脏数据。依赖该行为前请先核实，或改用
-  `set(key, null)` 明确删除。
-- **读与写的序列化不对称**：`set` 用 `Str.anyToStr`（对象走 `JSON.stringify`），但
-  `getObject/getStrArray` 用 `JSON5.parse`；读取容错更宽松，写入仍是标准 JSON。
+- **`setObject` 的空值写入疑点**：源码中 `obj` 为 `null/undefined` 时先调用了 `remove(key)`，但**缺少 `return`**，随后仍执行 `JSON.stringify(obj)` 并调用 `setItem` 把结果写回：传 `undefined` 留下字符串 `"undefined"`，传 `null`（运行时值）留下字符串 `"null"`。即「写空对象」并不会真正删键，反而留下脏数据。另注意 TS 签名是 `setObject(key: string, obj?: Vars)`（`Vars = Record<string, any>`，`src/_type/core-types.ts:535`），`null` 字面量在 strict TS 下需类型断言才能传入。需要明确删键时请改用 `set(key, null)`（`set` 的 `if/else` 分支在 `remove` 后不会继续 `setItem`，`ti-storage.ts:43-52`）。
+- **读与写的序列化不对称**：`set` 用 `Str.anyToStr`（对象走 `JSON.stringify`，数组则逗号拼接成 `"x,y"` 而非 JSON 数组串），但 `getObject/getStrArray` 用 `JSON5.parse`。因此字符串数组请用 `setObject` 写入（或直接写合法 JSON5 数组串）后再 `getStrArray`；用 `set` 直接写数组再 `getStrArray` 会解析报错。
 - **`getBoolean` 只认四个词**：`true / yes / on / ok`，其余（含 `"1"`、`"True"`）一律
   判为 `false`。
 - **缺省值口径**：`getInt/getNumber` 默认缺省是 `-1` 而非 `0`，用之前确认语义符合预期。
-- **模块加载期即访问 `globalThis.localStorage/sessionStorage`**：在 SSR 或无 `Storage`
-  的环境里 import 本模块会直接抛错；浏览器环境外请自行 `new TiStorage(自定义Storage)`。
+- **无 `Storage` 环境的模块加载与调用边界**（分三种情况）：① 全局属性不存在或值为 `undefined`（如部分 Node/SSR 环境）时，模块 import **不抛错**，但预建 `local/session` 实例在后续方法里访问底层 Storage（如 `getItem`）会抛 `TypeError`；② 宿主为全局属性定义了读取即抛 `SecurityError` 的 getter（如某些沙箱 iframe 策略）时，`ti-storage.ts:76-77` 在模块求值读取引用时就抛错，动态 `import()` 直接 reject，连该模块导出的 `TiStorage` 类也拿不到；③ 只有在模块能成功 import 的前提下，非浏览器环境才可显式 `new TiStorage(自定义Storage)` 读写。
 - **`clear()` 是整域清空**：会清掉该 `Storage` 域下全部键，不只是本库写入的。
 
 ## 延伸阅读
