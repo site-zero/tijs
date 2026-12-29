@@ -7,6 +7,8 @@ export default {
   text: 'i18n:ti-tree-table-example-multi-with-tip',
   comConf: {
     className: 'tip-block border-dotted fit-parent',
+    columns: [{ name: 'id', width: 80 }, { name: 'pid', width: 80 }, { name: 'text' }],
+    isNodeOpen: 5,
     multi: true,
     currentId: null,
     checkedIds: {},

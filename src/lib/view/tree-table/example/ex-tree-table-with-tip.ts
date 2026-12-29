@@ -10,7 +10,8 @@ export default {
   name: 'with_tip',
   text: 'i18n:ti-tree-table-example-with-tip',
   comConf: {
-    columns: [],
+    columns: [{ name: 'id', width: 80 }, { name: 'pid', width: 80 }, { name: 'text' }],
+    isNodeOpen: 5,
     className: 'tip-block fit-parent',
     size: 'm',
     currentId: null,

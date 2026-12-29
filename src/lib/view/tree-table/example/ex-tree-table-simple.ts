@@ -10,7 +10,8 @@ export default {
   name: 'simple',
   text: 'i18n:simple',
   comConf: {
-    columns: [],
+    columns: [{ name: 'id', width: 80 }, { name: 'pid', width: 80 }, { name: 'text' }],
+    isNodeOpen: 5,
     className: 'border-solid fit-parent',
     size: 'b',
     currentId: 3,

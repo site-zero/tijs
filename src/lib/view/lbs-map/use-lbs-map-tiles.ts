@@ -11,19 +11,16 @@ import {
   LbsMapValueCoords,
 } from "./ti-lbs-map-types";
 
-export function useTileLayer(
-  props: Pick<LbsMapProps, "valueCoords" | "tileLayer">,
-  _dc: LbsMapDrawContext
-) {
-  // 防空
-  if (!_dc.$map) {
-    console.warn("Map is not initialized, cannot add tile layers.");
-    return;
-  }
-  let coords = props.valueCoords ?? "WGS84";
-  let tileLayerList: LbsMapTileLayerInput[] = [];
+/**
+ * 解析最终挂载的内置/自定义瓦片输入列表。
+ * useTileLayer 与 getBaseTileCoords 共用同一解析结果，保证缺省瓦片与坐标基线一致。
+ */
+export function resolveLbsMapTileLayerInputs(
+  props: Pick<LbsMapProps, "valueCoords" | "tileLayer">
+): LbsMapTileLayerInput[] {
   if (!props.tileLayer || _.isEmpty(props.tileLayer)) {
-    tileLayerList = [
+    const coords = props.valueCoords ?? "WGS84";
+    return [
       (
         {
           GCJ02: "QQ_VECTOR_NOTE",
@@ -33,14 +30,19 @@ export function useTileLayer(
       )[coords],
     ];
   }
-  // 循环处理
-  else if (_.isArray(props.tileLayer)) {
-    tileLayerList = props.tileLayer;
+  return _.isArray(props.tileLayer) ? props.tileLayer : [props.tileLayer];
+}
+
+export function useTileLayer(
+  props: Pick<LbsMapProps, "valueCoords" | "tileLayer">,
+  _dc: LbsMapDrawContext
+) {
+  // 防空
+  if (!_dc.$map) {
+    console.warn("Map is not initialized, cannot add tile layers.");
+    return;
   }
-  // 仅仅一个瓦片层
-  else {
-    tileLayerList = [props.tileLayer];
-  }
+  const tileLayerList = resolveLbsMapTileLayerInputs(props);
 
   // 循环处理瓦片层
   for (let it of tileLayerList) {
