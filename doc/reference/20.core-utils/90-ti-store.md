@@ -47,12 +47,10 @@ status: done
 - **`TiStore.local`** —— 绑 `globalThis.localStorage` 的实例，跨会话持久。
 - **`TiStore.session`** —— 绑 `globalThis.sessionStorage` 的实例，随标签页会话结束。
 
-```markdown
 > **运行前先看（环境边界）**：模块加载时会读取并保存当时的 `globalThis.sessionStorage` 与 `globalThis.localStorage` 引用。
 > - 全局属性不存在（如部分 Node/SSR 环境）：模块 import 本身不抛错，但预建 `TiStore.local` / `TiStore.session` 的读写方法会在访问底层 Storage 时抛 `TypeError`；可在模块成功 import 后自行 `new TiStorage(自定义Storage)`。
 > - 宿主对全局属性定义了读取即抛 `SecurityError` 的 getter（如某些沙箱 iframe 策略）：模块在求值读取引用时就会抛错，import 失败。
 > - 以下示例假定浏览器（或测试环境）已提供可用的 `localStorage` / `sessionStorage`。
-```
 
 ## 典型用法
 
