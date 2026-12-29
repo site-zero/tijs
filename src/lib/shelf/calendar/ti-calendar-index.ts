@@ -25,7 +25,7 @@ const TiCalendarInfo: TiComInfo = {
   },
   com: TiCalendar,
   install: (app: App) => {
-    app.component(COM_TYPE, TiCalendarInfo);
+    app.component(COM_TYPE, TiCalendar);
   },
   liveStyle: {
     margin: "10px auto",

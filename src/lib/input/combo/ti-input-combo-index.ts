@@ -32,7 +32,7 @@ const TiInputComboInfo: TiComInfo = {
     overflow: "visible",
   },
   install: (app: App) => {
-    app.component(COM_TYPE, TiInputComboInfo);
+    app.component(COM_TYPE, TiInputCombo);
   },
 
   defaultProps: "simple",

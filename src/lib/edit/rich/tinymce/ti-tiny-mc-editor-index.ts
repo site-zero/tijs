@@ -33,7 +33,7 @@ const TiRichTinyMCEditorInfo: TiComInfo = {
   },
   com: TiRichTinyMCEditor,
   install: (app: App) => {
-    app.component(COM_TYPE, TiRichTinyMCEditorInfo);
+    app.component(COM_TYPE, TiRichTinyMCEditor);
   },
   defaultProps: "",
   exampleProps: [],

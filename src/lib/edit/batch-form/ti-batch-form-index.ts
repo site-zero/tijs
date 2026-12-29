@@ -24,7 +24,7 @@ const TiBatchFormInfo: TiComInfo = {
   },
   com: TiBatchForm,
   install: (app: App) => {
-    app.component(COM_TYPE, TiBatchFormInfo);
+    app.component(COM_TYPE, TiBatchForm);
   },
   exampleModel: {
     change: {

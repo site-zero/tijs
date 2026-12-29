@@ -46,7 +46,7 @@ const TiInputBox3Info: TiComInfo = {
     overflow: "visible",
   },
   install: (app: App) => {
-    app.component(COM_TYPE, TiInputBox3Info);
+    app.component(COM_TYPE, TiInputBox3);
   },
   defaultProps: "simple",
   exampleProps: [

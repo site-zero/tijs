@@ -27,7 +27,7 @@ const TiEditPairsInfo: TiComInfo = {
   },
   com: TiEditPairs,
   install: (app: App) => {
-    app.component(COM_TYPE, TiEditPairsInfo);
+    app.component(COM_TYPE, TiEditPairs);
   },
   liveStyle: {},
   defaultProps: "simple",

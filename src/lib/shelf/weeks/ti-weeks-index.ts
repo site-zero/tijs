@@ -25,7 +25,7 @@ const TiWeeksInfo: TiComInfo = {
   },
   com: TiWeeks,
   install: (app: App) => {
-    app.component(COM_TYPE, TiWeeksInfo);
+    app.component(COM_TYPE, TiWeeks);
   },
   defaultProps: "",
   exampleProps: [],

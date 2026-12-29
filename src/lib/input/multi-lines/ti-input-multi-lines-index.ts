@@ -26,7 +26,7 @@ const TiInputMultiLinesInfo: TiComInfo = {
   },
   com: TiInputMultiLines,
   install: (app: App) => {
-    app.component(COM_TYPE, TiInputMultiLinesInfo);
+    app.component(COM_TYPE, TiInputMultiLines);
   },
   liveStyle: {
     minWidth: "200px",
