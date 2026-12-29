@@ -8,114 +8,84 @@ status: draft
 
 ## 解决什么问题
 
-按钮、标签、路障、前后缀输入框里反复出现同一种小单元：左边一个图标、右边一段文字，
-悬浮时图标或文字可以换成另一套内容，点击时要判断这一格到底可不可点、要不要发事件。
-如果每个组件各自判断「`icon` 有没有声明」「`hoverIcon` 换不换」「能不能点击」，代码会
-高度重复。
+`useIconText` 把「一个图标 + 一段文字」封装成带 hover 切换、点击事件分发、提示与类名合并的视图单元（`src/lib/_features/use-icon-text.ts:22-178`）。它常被按钮前缀/后缀、道路障碍提示单元等内部复用，减少重复的图标状态切换逻辑。
 
-`useIconText` 把「图标 + 文字」这一格的显隐、悬浮切换、分区类名样式、点击回调一次性算好。
-它是 [use-prefix-suffix](./use-prefix-suffix.md) 的底层单元，也被路障组件
-（`TiRoadblock`）直接使用。
+> **关键限制（先读）**：`useIconText` 返回的是一次性快照对象，不是深响应式代理；hover 状态或 props 变化后必须把调用包在 `computed` 里重新求值。另外内部 `setIconHover` 在 `:167` 留有 `console.log` 调试输出（现状如实说明）。
+
+## 适用组件
+
+- **组件间接使用**：`TiRoadblock` 通过 `use-roadblock.ts:95` 间接使用 `useIconText`，且 `RoadblockProps` 公开继承 `IconTextProps`（`ti-roadblock-types.ts:10`）。因此 `TiRoadblock` 公开支持 `icon`、`text`、`hoverIcon` 等 `IconTextProps` 字段。
+- **hook 内部使用**：`usePrefixSuffix` 内部调用两次 `useIconText`（`src/lib/_features/use-prefix-suffix.ts:95,121`），分别构建 `Prefix` 和 `Suffix` 单元；因此 `usePrefixSuffix` 的前/后缀图标文字行为继承了本 hook 的语义（以及它的快照特性）。
+- `IconTextProps` 声明在各组件自己的 `*Props` 中继承才生效；没有声明继承 `IconTextProps` 的组件不能通过传 `hoverIcon` 获得本 hook 能力。
 
 ## 输入 Props
 
-`IconTextProps`（在 `use-icon-text.ts` 内声明）：
+`useIconText( state, props, options )`（`src/lib/_features/use-icon-text.ts:22-35,81-178`）：
 
-| 属性 | 类型 | 说明 |
-| --- | --- | --- |
-| `className` | `any` | 外层自定义类名（取自 `CommonProps`） |
-| `style` | `Vars` | 外层内联样式 |
-| `autoI18n` | `boolean` | 是否对 `text` 走 `I18n.text` 解析 `i18n:` 前缀（取自 `TextShowProps`） |
-| `icon` | `IconInput` | 图标内容 |
-| `text` | `string` | 文字内容 |
-| `hoverIcon` | `IconInput` | 悬浮时替换的图标 |
-| `hoverText` | `string` | 悬浮时替换的文字 |
-| `iconClass` | `any` | 图标分区类名 |
-| `iconStyle` | `Vars` | 图标分区内联样式 |
-| `textClass` | `any` | 文字分区类名 |
-| `textStyle` | `Vars` | 文字分区内联样式 |
-| `iconClickable` | `boolean` | 图标是否可点击 |
-| `textClickable` | `boolean` | 文字是否可点击 |
-
-除了 Props，调用时还要传入两样东西：
-
-- **`state: IconTextState`** —— `{ iconHovered?: boolean; textHovered?: boolean }`，
-  由调用方持有悬浮态，hook 据此决定是否切到 `hoverIcon / hoverText`。
-- **`options: IconTextOptions<I, T>`** —— `{ emit?, emitIcon?, emitText? }`：组件的
-  `emit` 函数与点击图标/文字时要发出的事件名。
+- 第 1 参 `state`：外部传入的交互状态对象（通常 `reactive`），含 `iconHovered`、`textHovered` 等布尔字段；hook 读取它来派生当前 `icon`/`text`。
+- 第 2 参 `props`（`IconTextProps`）：
+  - `icon?` / `text?`：默认图标与文本。
+  - `hoverIcon?` / `hoverText?`：悬停时替换显示的图标/文本；是否进入可悬停态由 `canHoverIcon` 等派生字段反映。
+  - `iconClickable?` / `textClickable?`：是否允许点击并派发对应事件。
+  - 其他 `IconTextProps` 中的类名、提示相关字段按 `src/lib/_features/use-icon-text.ts:81-178` 合并进单元对象。
+- 第 3 参 `options`：
+  - `emit: (event: string) => void`：事件发射回调。
+  - `emitIcon`、`emitText`：点击图标/文字时向外发出的具体事件名（例如 `'click-icon'`、`'click-text'`）。
 
 ## 返回值 API
 
-```ts
-const unit = useIconText(state, props, options);
-```
+返回视图单元对象（`src/lib/_features/use-icon-text.ts:81-178`），主要字段与方法：
 
-返回 `IconTextFeature`：
-
-- **`show: boolean`** —— 图标或文字任一非空即 `true`，整格是否需要渲染。
-- **`showIcon / showText: boolean`** —— `icon` / `text` 是否非空（`!_.isEmpty(...)`）。
-- **`canHoverIcon / canHoverText: boolean`** —— 对应内容非空且 `*Clickable` 为真，
-  即「可点击」的最终判定。
-- **`icon?: IconInput`、`text?: string`** —— 按悬浮态切换后的最终内容；`text` 在
-  `autoI18n` 时先过 `I18n.text`。
-- **`className / style`** —— 外层合并结果（含 `hover-icon`、`hover-text` 条件类）。
-- **`iconClass / iconStyle / textClass / textStyle`** —— 图标、文字分区各自合并后的
-  类名与样式。
-- **`getClassName(className?, ...others)`** —— 工具函数，再合并一层类名并带上
-  `hover-icon / hover-text` 条件类。
-- **`OnClickIcon / OnClickText: Callback`** —— 绑定到模板的点击回调；只有
-  `show && canHover && emit && emitIcon/emitText` 都成立时才真正 `emit`。
-- **`setIconHover / setTextHover: Callback1<boolean>`** —— 绑定到模板的悬浮进出回调；
-  仅在对应格 `canHover*` 为真时才写入 `state.*Hovered`。
+- `icon` / `text`：当前应显示的图标与文本（当外部 `state` 中对应 hover 标志为真且配置了 hover 值时切换为 hover 值）。
+- `canHoverIcon` / `canHoverText`（`:93-94`）：源码定义为 `showIcon && (props.iconClickable ?? false)` 与 `showText && (props.textClickable ?? false)`——**由「图标非空 + `iconClickable`」决定**（并不要求配置了 `hoverIcon`）。
+- `OnClickIcon()`（`:156-160`）：仅当 `showIcon && canHoverIcon && emit && emitIcon` 全部满足才调用 `emit(emitIcon)`，即**必须传了 `iconClickable: true` 且 `icon` 非空**才会发事件；`OnClickText`（`:161-165`）同理要求 `textClickable: true`。
+- `setIconHover(hovred)` / `setTextHover`（`:166-176`）：**仅当 `canHoverIcon` / `canHoverText` 为真**才写入外部 `state.iconHovered` / `state.textHovered`（`setIconHover` 还带一行 `console.log`）。若 `iconClickable` 未开，直接改 `state.iconHovered = true`（如 B04 示例）虽然能绕过 `setIconHover` 改状态，但 `OnClickIcon` 的发射条件仍取决于 `iconClickable`。
+- 类名/样式/提示等已组装好的模板绑定数据：图标单元与文字单元内部通过 `useClassStyle` 合并（`:119,124,129`）。
 
 ## 配合使用
 
-- **与 `useClassStyle`**：本 hook 内部三次调用 `useClassStyle`（外层、图标分区、文字分区），
-  调用方不必再合并类名。
-- **与 `usePrefixSuffix`**：前后缀 hook 用本 hook 各算一格 `Prefix` 与 `Suffix`，再叠加
-  状态类名。
-- **悬浮态响应性**：`state.*Hovered` 是普通对象字段，需放在 `reactive` / `computed`
-  中才能驱动模板刷新。
-
-典型调用片段：
+下面示例在 `computed` 中构建单元：先点击图标发出 `'click-icon'`，再把 `state.iconHovered` 置为 `true` 触发重算，使 `icon` 切到 `'fas-times'`。返回 `{ clicked: ['click-icon'], hoverIconAfter: 'fas-times', canHoverIcon: true }`：
 
 ```ts
-import { reactive } from 'vue';
-import { useIconText } from '../_features';
+import { computed, reactive } from 'vue';
+import { useIconText } from '@site0/tijs';
 
-const state = reactive({ iconHovered: false, textHovered: false });
-const emit = defineEmits<{ (e: 'click-icon'): void; (e: 'click-text'): void }>();
+export function demoIconText() {
+  const state = reactive({ iconHovered: false, textHovered: false });
+  const sent: string[] = [];
 
-const unit = useIconText<'click-icon', 'click-text'>(state, props, {
-  emit,
-  emitIcon: 'click-icon',
-  emitText: 'click-text',
-});
+  // useIconText 返回一次性快照对象，放进 computed 才能在 state / props 变化时重算
+  const unit = computed(() =>
+    useIconText<'click-icon', 'click-text'>(
+      state,
+      { icon: 'fas-search', text: '查找', iconClickable: true, hoverIcon: 'fas-times' },
+      { emit: (e) => sent.push(e), emitIcon: 'click-icon', emitText: 'click-text' },
+    ),
+  );
+
+  unit.value.OnClickIcon(); // 可点击，发出 'click-icon'
+  state.iconHovered = true; // computed 重新求值，icon 切换为 hoverIcon
+  return { clicked: sent, hoverIconAfter: unit.value.icon, canHoverIcon: unit.value.canHoverIcon };
+}
 ```
 
-```xml
-<!-- 模板里把 unit 各字段绑到图标与文字节点 -->
-<i :class="unit.iconClass" :style="unit.iconStyle"
-   @click="unit.OnClickIcon"
-   @mouseenter="() => unit.setIconHover(true)"
-   @mouseleave="() => unit.setIconHover(false)" />
-```
+若把 `useIconText` 用在自定义渲染组件里，模板中需绑定它返回的单元字段与事件方法（如 `onClick` 对应它的点击方法、`:class`/`:style` 对应合并结果），并确保 `emit` 回调接到组件的 `emit` 或业务分发器。
 
 ## 注意事项
 
-- **`*Clickable` 默认 `false`**：不显式声明 `iconClickable / textClickable` 时，
-  `OnClickIcon / OnClickText` 不会发出事件，悬浮态也不会切换。
-- **本 hook 是同步计算**：源码注释建议放在 `computed` 里以跟随 Props 与悬浮态。
-- **`setIconHover` 当前残留一行 `console.log`**，属于调试代码，调用行为不受影响。
-- `_features/index.ts` 将本 hook 标注为「可能要移除」（范围偏大、仅个别控件使用），
-  新增组件优先确认能否直接复用 `usePrefixSuffix` 或上层 ValueBox 特性。
+- 不要在组件 setup 顶层只执行一次 `const unit = useIconText(...)` 就期望 hover 切换图标；示例中包 `computed` 是必要写法。
+- 点击事件名由第 3 参 `emitIcon`/`emitText` 决定，不写死为 `'click'`；泛型参数 `useIconText<...>` 用来约束这两个自定义事件名。
+- `setIconHover` 直接改外部传入的 `state` 对象；若外部传的是普通非响应式对象，改动后不会触发 Vue 重渲染。
+- `IconTextProps` 常被 `PrefixSuffixProps` 或组件 props 引用；组件是否公开支持某字段，以该组件 `XxxProps` 类型声明为准。
 
 ## 延伸阅读
 
 - **源码入口**
-  - `src/lib/_features/use-icon-text.ts` —— 本 hook 实现。
-  - `src/lib/_features/use-prefix-suffix.ts` —— 以本 hook 为单元的前后缀组合。
-  - `src/lib/view/roadblock/use-roadblock.ts` —— 直接消费本 hook 的路障特性。
+  - `src/lib/_features/use-icon-text.ts`
+  - `src/lib/_features/use-prefix-suffix.ts`
+  - `src/lib/view/roadblock/use-roadblock.ts`
 - **相关文档**
-  - `IconTextProps` 在共享 Props 体系中的位置：[共享 Props](../../10.concepts/02-common-props.md)。
-  - 文本 `i18n:` 前缀解析：[国际化 i18n](../../10.concepts/04-i18n.md)。
+  - [共享 Props](../../10.concepts/02-common-props.md)
+  - [国际化 i18n](../../10.concepts/04-i18n.md)
+  - [use-prefix-suffix 前后缀单元](use-prefix-suffix.md)
+  - [use-class-style 类名与样式合并](use-class-style.md)

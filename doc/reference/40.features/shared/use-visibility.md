@@ -8,83 +8,71 @@ status: draft
 
 ## 解决什么问题
 
-表单字段、列表项、操作按钮经常要按上下文决定显隐或禁用：`visible` 满足才显示、`hidden`
-满足就隐藏、`disabled` 满足即禁用、`enabled` 满足才可用。这些条件是 `Match` 匹配描述，
-且「是/否」两侧要成对求值，各组件各写一套会口径不一。
+`useVisibility` 为操作项、字段、菜单项等配置提供成对的显隐与禁用条件判定：把 `visible`/`hidden` 编译成 `isHidden(vars)`，把 `enabled`/`disabled` 编译成 `isDisabled(vars)`（`src/lib/_features/use-visibility.ts:64-82`）。它支持 `Match` 规则，因此可以按行数据、权限上下文或运行时变量决定某个动作是否出现/可点。
 
-`useVisibility` 把四个条件编译成两个判定函数 `isHidden`、`isDisabled`，统一「是/否」
-配对规则。它被侧边栏菜单项、操作栏构建、网格字段构建、校验构建与旧筛选面板使用。
+> **关键规则一句话**：对 `isHidden` 而言，`hidden` 是「是（命中即隐藏）」、`visible` 是「否（命中即不隐藏）」；**两者同时声明时先测 `hidden`**（`src/lib/_features/use-visibility.ts:30-37`），命中 `hidden` 返回 `true`，否则若命中 `visible` 返回 `false`，都不命中回退 `false`。`isDisabled` 同理，`disabled` 先于 `enabled` 测试。两套判定的最终默认值 `dft` 都写死为 `false`（`:69-80`）。
+
+## 适用组件
+
+`VisibilityProps`（`core-types.ts:1095`，含 `visible?`/`hidden?`/`disabled?`/`enabled?`）声明在配置项类型上，**不是组件通用 Props**（多数组件 `XxxProps` 并不继承它）：
+
+- **公开声明了这些字段的配置项类型**：如 `ActionBarItem`（`core-types.ts:1162`）、`SideBarItem`（`lib-types.ts:62`）、`GridFieldsInput`（`ti-grid-fields-types.ts:168`）等。你在 ActionBar 配置、侧边栏配置或 GridFields 字段配置里写 `visible`/`hidden`/`disabled`/`enabled` 是公开支持的。
+- **内部调用位置**：字段构建器 `build-grid-field.ts:67`、操作栏构建 `build-action-bar-items.ts:271`、侧边栏项 `use-sidebar-item.ts:42`、校验构建 `build-validation.ts:26` 以及旧筛选逻辑 `view/filter/_old/use-filter.ts:165`。
+- 普通业务组件根 props 上写 `visible` 不会自动走 `useVisibility`（除非该组件文档明确声明支持）；通用组件显隐请用 Vue 的 `v-if`/`v-show`。
 
 ## 输入 Props
 
-`VisibilityProps`（定义在 `src/_type/core-types.ts`，被本 hook 直接消费）：
+`useVisibility(props: VisibilityProps, traceName: string)`（`src/lib/_features/use-visibility.ts:64-67`）：
 
-| 属性 | 类型 | 说明 |
-| --- | --- | --- |
-| `visible` | `any` | `TiMatch`，满足条件才可见 |
-| `hidden` | `any` | `TiMatch`，满足条件就隐藏 |
-| `disabled` | `any` | `TiMatch`，满足条件即禁用 |
-| `enabled` | `any` | `TiMatch`，满足条件才启用 |
-
-调用时还要传入第二个参数：
-
-- **`traceName: string`** —— 调试用追踪名，仅在内部（当前已注释的）日志里使用，
-  不影响判定结果。
+- `props.hidden?` / `props.visible?`：传给 `Match.parse` 的条件（仅当非 `null`/`undefined` 时才 `Match.parse`，`:26-27`）。
+- `props.disabled?` / `props.enabled?`：禁用侧对称条件。
+- `traceName: string`：追踪名称字符串（第二参数**必传**，内部拼入 `_traceName` 传给 `buildMatcher`，当前用于命名/调试上下文）。
 
 ## 返回值 API
 
-```ts
-const vis = useVisibility(props, 'MyCom.field1');
-```
+返回 `VisibilityFeature`（`src/lib/_features/use-visibility.ts:10-13`），含 2 个函数：
 
-返回 `VisibilityFeature`：
-
-- **`isDisabled(vars: Vars): boolean`** —— 按 `disabled`（是）与 `enabled`（否）成对求值。
-- **`isHidden(vars: Vars): boolean`** —— 按 `hidden`（是）与 `visible`（否）成对求值。
-
-配对规则（`buildMatcher`，两组一致）：
-
-- 「是」「否」都声明：先判是条件命中 → 返回 `true`；再判否条件命中 → 返回 `false`；
-  都不命中 → 返回缺省值 `false`。
-- 只声明「是」条件：命中返回 `true`，否则 `false`。
-- 只声明「否」条件：命中返回 `false`，否则 `true`。
-- 两个都未声明：直接返回缺省 `false`（即不隐藏、不禁用）。
+- `isHidden(vars: Vars): boolean`：
+  - 只传 `hidden`：命中返回 `true`，未命中返回 `false`（`:41-45`）；
+  - 只传 `visible`：命中返回 `false`，未命中返回 `true`（`:49-53`，即只声明 `visible` 时未命中会被视为隐藏！）；
+  - 两者都传：先测 `hidden`（真→`true`），再测 `visible`（真→`false`），都不命中返回 `false`；
+  - 都不传：恒返回 `false`（`:56`）。
+- `isDisabled(vars: Vars): boolean`：把上面 `hidden`→`disabled`、`visible`→`enabled` 代入同一状态机。
 
 ## 配合使用
 
-- **与 `Match`**：四个条件都由 `Match.parse` 编译，匹配目标是传入的 `vars`（表单上下文
-  `FormContext`）。
-- **与字段/项构建管线**：本 hook 多在「构建单个字段/菜单项」时调用一次，把
-  `isHidden / isDisabled` 合并进该项的计算属性。
-
-典型调用片段：
+下面示例演示同时传 `hidden` 与 `visible` 时的优先级，以及单独声明 `disabled` 时的禁用判定，返回 `{ hiddenWhenCollapsed: true, hiddenWhenPinned: false, hiddenDefault: false, guestIsDisabled: true }`：
 
 ```ts
-import { useVisibility } from '../_features';
+import { useVisibility } from '@site0/tijs';
 
-const vis = useVisibility(fieldProps, 'form.field.' + fieldName);
-
-// 渲染时按表单上下文决定是否隐藏/禁用
-const hidden = vis.isHidden(formCtx);
-const disabled = vis.isDisabled(formCtx);
+export function demoVisibility() {
+  // 「是」hidden 与「否」visible 成对：hidden 命中优先隐藏，visible 命中优先显示，都不命中回退 false
+  const vis = useVisibility({ hidden: { collapsed: true }, visible: { pinned: true } }, 'panel-1');
+  const guestDisabled = useVisibility({ disabled: { role: 'guest' } }, 'btn-1');
+  return {
+    hiddenWhenCollapsed: vis.isHidden({ collapsed: true }),
+    hiddenWhenPinned: vis.isHidden({ pinned: true }), // visible 命中但未命中 hidden -> false
+    hiddenDefault: vis.isHidden({}),                  // 都不命中 -> 缺省 false
+    guestIsDisabled: guestDisabled.isDisabled({ role: 'guest' }),
+  };
+}
 ```
 
-```xml
-<div v-if="!hidden" :class="{ 'is-disabled': disabled }">…</div>
-```
+注意上面表格之外的直觉陷阱：如果只传 `{ visible: { pinned: true } }`，那么 `{ collapsed: true }`（既非 pinned）代入 `isHidden` 会得到 **`true`（隐藏）**——因为只声明 `visible` 时「未命中 visible」就落到 `else` 分支返回 `true`（`:49-53`）。
 
 ## 注意事项
 
-- **`traceName` 当前未参与行为**：仅传给内部（已注释的）调试日志，传任意字符串即可。
-- **缺省值都是 `false`**：未声明任何条件时，既不隐藏也不禁用。
-- **`isDisabled / isHidden` 是同步函数**：在 hook 调用时编译匹配器；Props 后续变化需外层
-  重新调用或包 `computed`。
+- 「只传 `visible` 时非匹配项被隐藏」是合理但容易被误写的点：写条件时先想清楚你要白名单（只传 `visible`）还是黑名单优先（传 `hidden` 或成对传）。
+- 判定函数不是响应式的，但每次调用都实时读取传入的 `vars`；把响应式状态（如 `state.collapsed`）放进 `vars` 后在模板 `computed` 中调用 `isHidden(...)` 即可获得响应式结果。
+- `traceName` 是必传位置参数，漏传时 TypeScript 编译报错；纯 JS 调用漏传不影响判定逻辑，但应显式给出便于定位的配置名。
 
 ## 延伸阅读
 
 - **源码入口**
-  - `src/lib/_features/use-visibility.ts` —— 本 hook 实现与 `buildMatcher`。
-  - `src/_type/core-types.ts` —— `VisibilityProps` 定义。
-  - `src/lib/shelf/grid-fields/build-grid-field.ts`、`src/lib/action/actionbar/build-action-bar-items.ts` —— 典型消费方。
+  - `src/lib/_features/use-visibility.ts`
+  - `src/_type/core-types.ts`
+  - `src/lib/shelf/grid-fields/build-grid-field.ts`
+  - `src/lib/action/actionbar/build-action-bar-items.ts`
 - **相关文档**
-  - `visible / hidden / disabled / enabled` 配对语义：[共享 Props](../../10.concepts/02-common-props.md)。
+  - [共享 Props](../../10.concepts/02-common-props.md)

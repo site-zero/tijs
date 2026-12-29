@@ -8,72 +8,73 @@ status: draft
 
 ## 解决什么问题
 
-输入类控件要不要变成只读，常常不是写死的布尔值，而是按表单上下文动态判定的——例如
-「某字段填了特定值时，关联字段只读」。每个控件自己解析布尔值、函数、匹配描述会重复。
+`useReadonly` 把组件的 `readonly` 配置（布尔值、匹配条件、函数等 `Match` 支持的形态）编译成一个 `isReadonly(ctx)` 判定函数（`src/lib/_features/use-readonly.ts:10-14`）。它让同一组件在不同业务上下文（如某行数据、当前表单状态）下动态决定是否只读，而不只是静态开关。
 
-`useReadonly` 把 `readonly` 编译成一个匹配器，对外只暴露一个按上下文求值的
-`isReadonly(ctx)`。它被输入文本、密码、组合、多选下拉、Box3 输入框，以及 `use-boolean-input`
-与表格字段渲染 `GFItField` 使用。
+> **关键限制**：`useReadonly` 只负责计算 `isReadonly(ctx)`，**不会自动阻止事件或改组件样式**；是否禁用输入、跳过 `change`、显示只读样式由调用方 api hook 或组件模板决定。
+
+## 适用组件
+
+`ReadonlyProps` 只有 `readonly?: any`（`src/lib/_features/use-readonly.ts:3-6`），是否公开支持以组件 `*Props` 是否继承它为准：
+
+- **经输入 api hook 生效**：box3（`use-ti-input-box3-api.ts:57`）、text（`ti-input-text-api.ts:22`）、combo（`use-input-combo-api.ts:48`）、multi-droplist（`use-multi-droplist-api.ts:40`）、passwd（`use-ti-input-password-api.ts:52`）均在 api 层调用本 hook；对应输入组件的 `*Props` 继承 `ReadonlyProps` 时公开生效。
+- **布尔输入间接链**：`use-boolean-input.ts:48` 调用本 hook，使 `TiCheck`、`TiToggle` 的 `readonly` 生效——二者的公开 `*Props` 继承 `ReadonlyProps`，可公开传 `readonly`。
+- **组件直接调用**：`GFItField`（`src/lib/shelf/grid-fields/GFItField.vue:117` 附近，`GFItField.vue:117`）在字段包装层直调。
+- 若某组件 `XxxProps` 未声明 `readonly`（未继承 `ReadonlyProps`），在配置里写 `readonly` 不会自动被本 hook 消费。
 
 ## 输入 Props
 
-`ReadonlyProps`（在 `use-readonly.ts` 内声明）：
+`useReadonly(props: ReadonlyProps)`（`src/lib/_features/use-readonly.ts:10-14`）：
 
-| 属性 | 类型 | 说明 |
-| --- | --- | --- |
-| `readonly` | `any` | 只读条件：布尔值、`(ctx) => boolean`，或 `Match` 匹配描述 |
-
-> `readonly` 的 `Match` 形态说明见 [共享 Props](../../10.concepts/02-common-props.md)，
-> 本篇只讲 hook 的输入输出。
+- `props.readonly?: any`：传给 `Match.parse(props.readonly, false)` 的规则。第二个参数 `false` 表示 `dft`（未命中默认值）为 `false`（`ti-match.ts:69-80`）。
+- 支持的典型形态：
+  - 布尔字面量 `true`/`false`；
+  - 对象条件（如 `{ locked: true }`，按上下文属性匹配）；
+  - 函数 `(ctx) => boolean`（按传入上下文返回布尔值）；
+  - 数组等 `Match` 支持的其他匹配描述（规则细节见 `Match` 文档与 `ti-match.ts`）。
 
 ## 返回值 API
 
-```ts
-const ro = useReadonly(props);
-```
+返回 `{ isReadonly }`（`src/lib/_features/use-readonly.ts:12-14`）：
 
-返回 `ReadonlyFeature`（`ReturnType<typeof useReadonly>`）：
-
-- **`isReadonly(_ctx: any): boolean`** —— 按传入的上下文求值当前是否只读。
-  内部先 `Match.parse(props.readonly, false)` 编译匹配器（缺省 `false`，即未声明时
-  非只读），再用 `am.test(_ctx)` 判定。
-
-调用时机：在渲染或处理输入前调用，传入当前表单上下文；返回 `true` 时控件切到只读/展示态。
+- `isReadonly(_ctx: any): boolean`：用编译好的匹配器对上下文 `_ctx` 求值。
+- 当未传 `readonly` 时，`Match.parse(undefined, false)` 恒返回 `false`（即默认非只读）。
+- 返回值不是响应式 ref；`_ctx` 由每次调用时传入，因此同一 `isReadonly` 函数可对不同行/不同上下文反复求值而无需重建 hook。
 
 ## 配合使用
 
-- **与输入类 api hook**：各输入控件用
-  `const _readonly = computed(() => useReadonly(props))` 包一层，再在处理输入前读
-  `_readonly.value.isReadonly(ctx)`。
-- **与 `useVisibility`**：`readonly` 与 `disabled` 是两条独立判定——只读仍可展示值，
-  禁用则整体不可交互；两者可同时使用。
-
-典型调用片段：
+下面示例同时演示对象 Match 规则、函数规则与缺省规则三种输入；返回 `{ matchLocked: true, matchUnlocked: false, funcCount10: true, defaultEditable: true }`：
 
 ```ts
-import { computed } from 'vue';
-import { useReadonly } from '../_features';
+import { useReadonly } from '@site0/tijs';
 
-const _readonly = computed(() => useReadonly(props));
-
-// 提交/改值前按表单上下文判断
-if (_readonly.value.isReadonly(formCtx)) {
-  return; // 只读，不处理输入
+export function demoReadonly() {
+  const byMatch = useReadonly({ readonly: { locked: true } });
+  const byFunc = useReadonly({
+    readonly: (ctx: { count?: number }) => (ctx.count ?? 0) > 5,
+  });
+  const dft = useReadonly({}); // 未声明 readonly 时缺省 false
+  return {
+    matchLocked: byMatch.isReadonly({ locked: true }),
+    matchUnlocked: byMatch.isReadonly({ locked: false }),
+    funcCount10: byFunc.isReadonly({ count: 10 }),
+    defaultEditable: dft.isReadonly({ locked: true }) === false,
+  };
 }
 ```
 
+在组件里通常把 `const ro = useReadonly(props)` 建在 setup 顶层（`Match.parse` 只做一次编译），每次判断时调 `ro.isReadonly(currentRow)`。这样比每次行渲染都重新 `useReadonly` 更省开销。
+
 ## 注意事项
 
-- **未声明 `readonly` 时匹配器缺省 `false`**：即默认可编辑，不会误伤。
-- **`isReadonly` 是同步函数**：编译发生在 hook 调用时；想响应 `props.readonly` 变化，
-  外层需包 `computed`（与现有消费方一致）。
-- `_features/index.ts` 将本 hook 与 `use-boolean-input`、`use-format-value` 归为
-  「设计得不好、应该重构」的一组；新组件引入前先确认是否已有上层输入 api hook 封装。
+- 编译结果 `am` 在 `useReadonly` 创建时固定：如果 `props.readonly` 本身从对象规则变成了另一个函数引用，需要重新调用 `useReadonly`（例如在 `computed` 中包一层）才会用新规则。
+- 函数规则里抛出的异常不会被 `useReadonly` 捕获，业务侧需保证 `(ctx) => boolean` 对传入上下文健壮（示例中对可选 `count` 使用 `?? 0`）。
+- `readonly` 与 `disabled` 不是一回事：只读通常仍允许聚焦/查看与复制，禁用则阻止交互；不要把 `ReadonlyProps` 和 `VisibilityProps` 的 `disabled` 混为一谈。
 
 ## 延伸阅读
 
 - **源码入口**
-  - `src/lib/_features/use-readonly.ts` —— 本 hook 实现。
-  - `src/lib/input/text/ti-input-text-api.ts`、`src/lib/_features/use-boolean-input.ts` —— 典型消费方。
+  - `src/lib/_features/use-readonly.ts`
+  - `src/lib/input/text/ti-input-text-api.ts`
+  - `src/lib/_features/use-boolean-input.ts`
 - **相关文档**
-  - `ReadonlyProps` 字段与 `Match` 匹配语义：[共享 Props](../../10.concepts/02-common-props.md)。
+  - [共享 Props](../../10.concepts/02-common-props.md)
