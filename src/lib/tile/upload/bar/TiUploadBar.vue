@@ -64,7 +64,8 @@
       `bar-pad-${props.textPadding}`,
       `text-size-${props.textSize}`,
       `text-align-${props.textAlign}`,
-      `bar-radius-${props.boxRadius}`
+      `bar-radius-${props.boxRadius}`,
+      props.conClass
     )
   );
   //-----------------------------------------------------
@@ -78,6 +79,12 @@
   function onActionFire(event: ActionBarEvent) {
     onUploadActionFire(props, event, emit);
   }
+  function onPrefixClearClick() {
+    if (!props.readonly) emit('clear');
+  }
+  function onPrefixChooseClick() {
+    if (!props.readonly) emit('choose-file');
+  }
   //-----------------------------------------------------
   const _drag_enter = ref(false);
   const $bar = useTemplateRef("bar");
@@ -88,6 +95,7 @@
       getTarget: () => $bar.value,
       emit,
       isInProgress: () => _bar.InProgress.value,
+      isReadonly: () => !!props.readonly,
       canReplace: () => props.canReplace,
       hasValue: () => !props.nilValue,
     })
@@ -109,14 +117,14 @@
         <div
           v-if="!props.nilValue && _bar.isPrefixForClean.value"
           class="prefix-icon as-cleaner"
-          @click.left="emit('clear')">
+          @click.left="onPrefixClearClick">
           <i class="zmdi zmdi-close"></i>
         </div>
         <div
           v-else-if="props.canEmptyChooseFile"
           class="prefix-icon as-choose"
           data-tip="i18n:ti-upload-bar-choose"
-          @click.left="emit('choose-file')">
+          @click.left="onPrefixChooseClick">
           <i class="zmdi zmdi-more"></i>
         </div>
       </div>

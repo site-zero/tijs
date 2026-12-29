@@ -68,6 +68,7 @@ export type UploadDroppingSetup = {
   getTarget: () => HTMLElement | null;
   emit: AbstracUploadEmitter;
   isInProgress: () => boolean;
+  isReadonly?: () => boolean;
   canReplace: () => boolean;
   hasValue: () => boolean;
 };

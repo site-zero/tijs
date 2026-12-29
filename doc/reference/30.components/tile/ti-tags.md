@@ -27,29 +27,35 @@ status: done
 
 ## 例子
 
+最小可用配置如下，JSON（`comConf`）与 Vue 标签两种写法 props 严格等价（均已通过挂载 smoke 与 `vue-tsc` 核验）：
+
 ### JSON 配置
 
 ```json
 {
   "value": [
-    { "value": "red" },
-    { "value": "orange" },
-    { "value": "yellow" }
+    {
+      "value": "red",
+      "text": "红色"
+    },
+    {
+      "value": "green",
+      "text": "绿色"
+    }
   ]
 }
 ```
+
+（schema / 动态渲染视角的 `comConf` 对象。）
 
 ### Vue 标签调用
 
 ```xml
 <TiTags
-  :value="[
-    { value: 'red' },
-    { value: 'orange' },
-    { value: 'yellow' }
-  ]"
-/>
+  :value='[{"value":"red","text":"红色"},{"value":"green","text":"绿色"}]' />
 ```
+
+（等价的 `<TiTags ... />` 模板写法。）
 
 ## 控件参数
 
@@ -61,7 +67,7 @@ status: done
   `autoI18n` 解析。
 - **`autoI18n`（`boolean`，默认 `true`）**：是否对占位文本做 `i18n:` 前缀解析。
 - **`valueTranslators`（`ValueTranslatorProps.valueTranslators`，无默认值）**：把标签值
-  （尤其匹配条件值）翻译成展示文字的转换器集；见值翻译机制。
+  （尤其匹配条件值）翻译成展示文字的转换器集；机制见 [use-value-translator](../../40.features/value/use-value-translator.md)。
 - **`valueIsMatcher`（`boolean`，默认 `undefined`）**：值是否视为匹配条件；`undefined` 时
   按数据形态自动判断（数组否、对象是）。
 - **`nameTranslator`（`Record<string, string | TagNameInfo | TagNameTranslator>`，无默认值）**：
@@ -69,12 +75,10 @@ status: done
 
 ### 行为
 
-- **`editable`（`boolean`，无默认值）**：开启后每个标签显示关闭按钮，并启用拖拽排序。
-- **`tagClickable`（`boolean`，无默认值）**：标签是否可点击（手型光标）；开启后点标签发
-  `click-tag`，否则点击冒泡发 `click`。
+- **`editable`（`boolean`，无默认值）**：开启后显示关闭按钮并启用拖拽排序（`remove`/`change` 不自动改写 `props.value`，需外层回写）。legacy 边界：`useTagsSortable` 的 `enabled` 是初始化快照，初始 `editable: false` 后改 `true` 不新建 Sortable 实例（需初始 `true`；从 `true` 切 `false` 销毁实例）。
+- **`tagClickable`（`boolean`，无默认值）**：开启后点标签文字区发 `click-tag`（不发组 `click`）；falsy 时点标签发组 `click`（详见「事件」）。
 - **`nowrap`（`boolean`，无默认值）**：强制标签不换行。
-- **`actions`（`ActionBarProps`，无默认值）**：尾部动作条配置，默认不显示；传 `{ items: [] }`
-  显式关闭，声明后渲染一个 `TiActionBar`。
+- **`actions`（`ActionBarProps`，无默认值）**：尾部动作条配置，默认 `undefined` 不渲染；注意 `{ items: [] }` 实测仍渲染一个空的 `.ti-actionbar` 外壳（不是“显式关闭”开关）。
 - **`vars`（`Vars`，无默认值）**：动作条的上下文变量，除非 `actions` 自带 `vars` 否则用作其
   上下文。
 
@@ -85,7 +89,7 @@ status: done
 - **`defaultTagStyle`（`Vars`，无默认值）**：所有标签默认追加的内联样式。
 - **`defaultTagAspect`（`LabelAspectProps`，无默认值）**：透传给内部每个 `TiLabel` 的外观
   属性（颜色模式、字号、内边距等）。
-- **`title`（`string`，无默认值）**：标签组前缀标题。
+- **`title`（`string`，无默认值）**：前缀标题，视图直接 `I18n.text(props.title)`，不受 `autoI18n` 影响（`autoI18n` 只管 `placeholder` 占位文本）。
 - **`showBoreder`（`CssBorderStyle`，无默认值）**：整体外框边框样式（源码字段名即
   `showBoreder`）；设置后渲染 `show-border` 类与 `--box-border` 变量。
 - **`boxFontSize`（`AspectSize`，默认 `"t"`）**：字号分级。
@@ -102,21 +106,19 @@ status: done
 
 ### 事件
 
-- **`click`**：点击标签组空白区（非单个标签）时触发，无载荷。
-- **`click-tag`**：`tagClickable` 开启时点击某个标签触发，载荷为该 `TagItem`。
-- **`remove`**：`editable` 且 `value` 为数组时，点击某标签关闭按钮触发，载荷为被移除的
-  `TagItem`。
-- **`change`**：`editable` 且 `value` 为 `Vars` 对象时，移除某标签触发，载荷为去掉对应键后的
-  新对象。
-- **`sorted`**：`editable` 拖拽排序结束后触发，载荷为排序后的 `TagItem[]`。
-- **`fire`**：尾部动作条触发命令时冒泡发出，载荷为 `ActionBarEvent`。
+- **`click`**：`tagClickable` 为 falsy 时点击某个标签即触发一次（内部 `TiLabel` `capture-click` 在 `.ti-label` 根 `stopPropagation`，不会重复冒泡；点前缀图标冒泡到 `.ti-label` 根也只发 1 次）；点组根空白区同样发 `click`，无业务载荷。
+- **`click-tag`**：`tagClickable` truthy 时点标签文字区触发，载荷为内部加载后的该 `TagItem`（`value` 可能已被 `valueTranslators` 翻译替换），此时组 `click` 不再发。
+- **`remove`**：`editable` 且 `value` 为数组时点击关闭图标（`.at-suffix`，`@click.left.stop`）触发，载荷为被移除 `TagItem`，原数组不被修改。
+- **`change`**：`editable` 且 `value` 为 `Vars` 对象时移除标签触发，载荷为 `_.omit` 去掉对应键后的新对象（与旧值相等则不发）。
+- **`sorted`**：`TagsEmitter` 已声明 `(event: "sorted", payload: TagItem[]): void`；拖拽结束时发出深拷贝 `TagItem[]`，但源码 `onEnd` 是**交换两个位置（swap）而非 splice 移动**（`[a,b,c]` 下标 0→2 得 `[c,b,a]`），`oldIndex === newIndex` 或越界不发，约 1 秒后复位拖拽标记。
+- **`fire`**：原样转发尾部动作条的 `ActionBarEvent`（`{ name, payload }`），与上传控件的 `fire` 载荷形态不同。
 
 > 本组件同时继承 `CommonProps`（`className`、`style`），字段含义见
 > [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 5 个示例按顺序对应注册表 `exampleProps`（示例名与 `exampleProps` 的 `name` 一致；每组 JSON `comConf` 与 XML 标签 props 深等）。与源例有差异处在各示例下注明。
 
 ### 简单标签（`simple`）
 
@@ -125,13 +127,27 @@ status: done
 ```json
 {
   "value": [
-    { "value": "red" },
-    { "value": "orange" },
-    { "value": "yellow" },
-    { "value": "green" },
-    { "value": "cyan" },
-    { "value": "blue" },
-    { "value": "purple" }
+    {
+      "value": "red"
+    },
+    {
+      "value": "orange"
+    },
+    {
+      "value": "yellow"
+    },
+    {
+      "value": "green"
+    },
+    {
+      "value": "cyan"
+    },
+    {
+      "value": "blue"
+    },
+    {
+      "value": "purple"
+    }
   ]
 }
 ```
@@ -140,16 +156,7 @@ status: done
 
 ```xml
 <TiTags
-  :value="[
-    { value: 'red' },
-    { value: 'orange' },
-    { value: 'yellow' },
-    { value: 'green' },
-    { value: 'cyan' },
-    { value: 'blue' },
-    { value: 'purple' }
-  ]"
-/>
+  :value='[{"value":"red"},{"value":"orange"},{"value":"yellow"},{"value":"green"},{"value":"cyan"},{"value":"blue"},{"value":"purple"}]' />
 ```
 
 ### 带图标（`with_icon`）
@@ -160,10 +167,22 @@ status: done
 {
   "defaultTagType": "disable",
   "value": [
-    { "value": "red", "icon": "zmdi-coffee" },
-    { "value": "orange", "icon": "zmdi-cocktail" },
-    { "value": "yellow", "icon": "zmdi-cutlery" },
-    { "value": "green", "icon": "zmdi-favorite" }
+    {
+      "value": "red",
+      "icon": "zmdi-coffee"
+    },
+    {
+      "value": "orange",
+      "icon": "zmdi-cocktail"
+    },
+    {
+      "value": "yellow",
+      "icon": "zmdi-cutlery"
+    },
+    {
+      "value": "green",
+      "icon": "zmdi-favorite"
+    }
   ]
 }
 ```
@@ -173,13 +192,7 @@ status: done
 ```xml
 <TiTags
   default-tag-type="disable"
-  :value="[
-    { value: 'red', icon: 'zmdi-coffee' },
-    { value: 'orange', icon: 'zmdi-cocktail' },
-    { value: 'yellow', icon: 'zmdi-cutlery' },
-    { value: 'green', icon: 'zmdi-favorite' }
-  ]"
-/>
+  :value='[{"value":"red","icon":"zmdi-coffee"},{"value":"orange","icon":"zmdi-cocktail"},{"value":"yellow","icon":"zmdi-cutlery"},{"value":"green","icon":"zmdi-favorite"}]' />
 ```
 
 ### 可编辑标签（`editable`）
@@ -192,10 +205,22 @@ status: done
   "editable": true,
   "defaultTagType": "text",
   "value": [
-    { "value": "red", "icon": "zmdi-coffee" },
-    { "value": "orange", "icon": "zmdi-cocktail" },
-    { "value": "yellow", "icon": "zmdi-cutlery" },
-    { "value": "green", "icon": "zmdi-favorite" }
+    {
+      "value": "red",
+      "icon": "zmdi-coffee"
+    },
+    {
+      "value": "orange",
+      "icon": "zmdi-cocktail"
+    },
+    {
+      "value": "yellow",
+      "icon": "zmdi-cutlery"
+    },
+    {
+      "value": "green",
+      "icon": "zmdi-favorite"
+    }
   ]
 }
 ```
@@ -204,16 +229,10 @@ status: done
 
 ```xml
 <TiTags
-  :nowrap="true"
-  :editable="true"
+  :nowrap='true'
+  :editable='true'
   default-tag-type="text"
-  :value="[
-    { value: 'red', icon: 'zmdi-coffee' },
-    { value: 'orange', icon: 'zmdi-cocktail' },
-    { value: 'yellow', icon: 'zmdi-cutlery' },
-    { value: 'green', icon: 'zmdi-favorite' }
-  ]"
-/>
+  :value='[{"value":"red","icon":"zmdi-coffee"},{"value":"orange","icon":"zmdi-cocktail"},{"value":"yellow","icon":"zmdi-cutlery"},{"value":"green","icon":"zmdi-favorite"}]' />
 ```
 
 ### 普通对象（`data_raw`）
@@ -226,8 +245,14 @@ status: done
   "editable": true,
   "valueIsMatcher": false,
   "defaultTagType": "warn",
-  "value": { "name": "Blue Tiger", "speed": 200 },
-  "nameTranslator": { "name": "Name", "speed": "Speed" }
+  "value": {
+    "name": "Blue Tiger",
+    "speed": 200
+  },
+  "nameTranslator": {
+    "name": "Name",
+    "speed": "Speed"
+  }
 }
 ```
 
@@ -235,13 +260,12 @@ status: done
 
 ```xml
 <TiTags
-  :nowrap="true"
-  :editable="true"
-  :value-is-matcher="false"
+  :nowrap='true'
+  :editable='true'
+  :value-is-matcher='false'
   default-tag-type="warn"
-  :value="{ name: 'Blue Tiger', speed: 200 }"
-  :name-translator="{ name: 'Name', speed: 'Speed' }"
-/>
+  :value='{"name":"Blue Tiger","speed":200}'
+  :name-translator='{"name":"Name","speed":"Speed"}' />
 ```
 
 ### 过滤条件（`data_matcher`）
@@ -253,8 +277,14 @@ status: done
   "nowrap": true,
   "editable": true,
   "defaultTagType": "warn",
-  "value": { "name": "Pdvvddh*", "age": "[18,45]" },
-  "nameTranslator": { "name": "Name", "age": "Age" }
+  "value": {
+    "name": "Pdvvddh*",
+    "age": "[18,45]"
+  },
+  "nameTranslator": {
+    "name": "Name",
+    "age": "Age"
+  }
 }
 ```
 
@@ -262,20 +292,18 @@ status: done
 
 ```xml
 <TiTags
-  :nowrap="true"
-  :editable="true"
+  :nowrap='true'
+  :editable='true'
   default-tag-type="warn"
-  :value="{ name: 'Pdvvddh*', age: '[18,45]' }"
-  :name-translator="{ name: 'Name', age: 'Age' }"
-/>
+  :value='{"name":"Pdvvddh*","age":"[18,45]"}'
+  :name-translator='{"name":"Name","age":"Age"}' />
 ```
 
 ## 总结
 
-`TiTags` 适合展示一组并列标签，并在需要时支持移除与排序：筛选条件区、已选标签、属性集合。
-如果传入的是未翻译的逗号分隔字符串，请用 `TiLabelTags` 先做拆分与字典翻译；只渲染单个值用
-`TiLabel`。`editable` 只是本地交互，移除 / 排序后新数据由外层接 `remove` / `change` /
-`sorted` 自行回写。
+`TiTags` 适合标签展示、移除与轻量排序；`click`/`click-tag` 范围、`sorted` 交换位置语义与 `editable` 快照均已按源码写准并核对。
+
+`done` 核验范围：全部公开 Props/Events 已核对，`valueTranslators` 机制已链接 `use-value-translator`，最小例与 5 组 `exampleProps` 示例通过 JSON/XML 深等与挂载核验；swap 与快照为已披露 legacy 边界。
 
 ## 延伸阅读
 

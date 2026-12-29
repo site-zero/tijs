@@ -26,42 +26,48 @@ status: done
 
 ## 例子
 
+最小可用配置如下，JSON（`comConf`）与 Vue 标签两种写法 props 严格等价（均已通过挂载 smoke 与 `vue-tsc` 核验）：
+
 ### JSON 配置
 
 ```json
 {
-  "src": "https://picsum.photos/200",
+  "src": "/dna.svg",
   "width": 200,
-  "height": 120,
-  "objectFit": "cover"
+  "height": 120
 }
 ```
+
+（schema / 动态渲染视角的 `comConf` 对象。）
 
 ### Vue 标签调用
 
 ```xml
-<TiImage src="https://picsum.photos/200" :width="200" :height="120" object-fit="cover" />
+<TiImage
+  src="/dna.svg"
+  :width='200'
+  :height='120' />
 ```
+
+（等价的 `<TiImage ... />` 模板写法。）
 
 ## 控件参数
 
 ### 数据
 
-- **`src`（`ImageSrcInput`，无默认值）**：图像源；可为图片地址字符串、本地 `File`、或图标
-  对象 `IconObj`。
+- **`src`（`ImageSrcInput`，无默认值）**：`state.local_file ?? props.src ?? props.dftSrc ?? {type:"font", value:"zmdi-image-o"}`（`??` 空值合并，`src: ""` **不回退** `dftSrc`）。**字符串 `src` 一律作 `<img>` URL**；IconObj `image` 分支取 `icon.value` 作 `<img src>`（只给 `src` 字段不给 `value` 得空 `src`）。`props.src` 变化清空本地拖放预览 `local_file`。
 - **`dftSrc`（`string | IconObj`，无默认值）**：未指定 `src` 时显示的默认图；再缺省则用
   内置占位图标 `zmdi-image-o`。
 
 ### 行为
 
-- **`canDropFile`（`boolean`，默认 `false`）**：是否允许把本地文件拖到控件上预览；开启后
-  拖入文件触发 `change`。
+- **`canDropFile`（`boolean`，默认 `false`）**：开启后拖入第一个 `File` 存为本地预览并 `emit("change", file)`：MIME `/^image\//` 经 `FileReader.readAsDataURL` 读 base64，非图片文件显示类型图标（`.as-icon`）；靠 `<img @load>` 清 `loading`（无 `@error` 处理）。
 
 ### 外观
 
 - **`width` / `height`（`number | string`，无默认值）**：容器宽高。
 - **`iconFontSize`（`string`，无默认值）**：以图标形式展示时的字号，缺省 `64px`。
-- **`objectFit`（`CssObjectFit`，无默认值）**：对应 `<img>` 的 `object-fit`。
+- **`objectFit`（`CssObjectFit`，无默认值）**：`ImageStyle = { objectFit, ...imgStyle }`（`imgStyle.objectFit` 可覆盖它）；根 `TopStyle = { width, height, ...style }`（`style.width/height` 可覆盖同名 prop）。
 - **`borderRadius`（`AspectSize`，无默认值）**：圆角分级，渲染为 `r-<分级>` 类。
 - **`style`（`Vars`，无默认值）**：容器追加的内联样式。
 - **`imgStyle`（`Vars`，无默认值）**：`<img>` 追加的内联样式。
@@ -84,7 +90,7 @@ status: done
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 5 个示例按顺序对应注册表 `exampleProps`（示例名与 `exampleProps` 的 `name` 一致；每组 JSON `comConf` 与 XML 标签 props 深等）。与源例有差异处在各示例下注明。
 
 ### 简单图片（`simple`）
 
@@ -105,11 +111,10 @@ status: done
 ```xml
 <TiImage
   src="https://picsum.photos/200"
-  :width="200"
-  :height="120"
+  :width='200'
+  :height='120'
   object-fit="cover"
-  border-radius="b"
-/>
+  border-radius="b" />
 ```
 
 ### SVG（`svg`）
@@ -125,7 +130,8 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiImage src="/dna.svg" />
+<TiImage
+  src="/dna.svg" />
 ```
 
 ### 字体图标（`icon`）
@@ -149,12 +155,7 @@ status: done
 
 ```xml
 <TiImage
-  :src="{
-    type: 'font',
-    value: 'zmdi-flower-alt',
-    style: { fontSize: '64px', color: 'red' }
-  }"
-/>
+  :src='{"type":"font","value":"zmdi-flower-alt","style":{"fontSize":"64px","color":"red"}}' />
 ```
 
 ### 任意文件图标（`any`）
@@ -166,7 +167,9 @@ status: done
   "src": {
     "type": "font",
     "value": "zmdi-evernote",
-    "style": { "fontSize": "64px" }
+    "style": {
+      "fontSize": "64px"
+    }
   }
 }
 ```
@@ -175,12 +178,7 @@ status: done
 
 ```xml
 <TiImage
-  :src="{
-    type: 'font',
-    value: 'zmdi-evernote',
-    style: { fontSize: '64px' }
-  }"
-/>
+  :src='{"type":"font","value":"zmdi-evernote","style":{"fontSize":"64px"}}' />
 ```
 
 ### 本地拖放（`local-any`）
@@ -191,8 +189,14 @@ status: done
 {
   "canDropFile": true,
   "objectFit": "contain",
-  "style": { "width": "100px", "height": "100px" },
-  "imgStyle": { "backgroundColor": "#c0c0c0", "objectPosition": "center" }
+  "style": {
+    "width": "100px",
+    "height": "100px"
+  },
+  "imgStyle": {
+    "backgroundColor": "#c0c0c0",
+    "objectPosition": "center"
+  }
 }
 ```
 
@@ -200,18 +204,17 @@ status: done
 
 ```xml
 <TiImage
-  :can-drop-file="true"
+  :can-drop-file='true'
   object-fit="contain"
-  :style="{ width: '100px', height: '100px' }"
-  :img-style="{ backgroundColor: '#c0c0c0', objectPosition: 'center' }"
-/>
+  :style='{"width":"100px","height":"100px"}'
+  :img-style='{"backgroundColor":"#c0c0c0","objectPosition":"center"}' />
 ```
 
 ## 总结
 
-`TiImage` 适合在卡片、列表、缩略位里展示单张图片或文件图标，并可选支持本地拖放预览。它只
-预览不上传，需要带进度、带删除、可点击上传的完整文件展示，请改用 `TiUploadBar` /
-`TiUploadTile`；只渲染一个字体图标不必走图片逻辑，直接用 `TiIcon` 更轻。
+`TiImage` 渲染 URL、本地图片预览或图标占位；字符串 `src` 恒作 `<img>` URL，字体图标传 IconObj。
+
+`done` 核验范围：`src`/`dftSrc` 空值合并、IconObj 字段、拖放 `change` 与样式优先级已核对，最小例与 5 组示例挂载 smoke 通过（不拉取外网图片像素）。
 
 ## 延伸阅读
 

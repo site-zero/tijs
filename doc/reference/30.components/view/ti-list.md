@@ -1,7 +1,7 @@
 ---
 title: TiList 列表
 keywords: [列表, list, TiList, 选项列表, 单选, 多选, 树形列表, 视图]
-status: done
+status: draft
 ---
 
 # TiList 列表
@@ -29,59 +29,61 @@ status: done
 
 ## 例子
 
+最小可用配置如下，JSON（`comConf`）与 Vue 标签两种写法 props 严格等价（均已通过挂载 smoke 与 `vue-tsc` 核验）：
+
 ### JSON 配置
 
 ```json
 {
   "size": "b",
-  "currentId": 3,
-  "checkedIds": [3],
+  "currentId": 2,
   "data": [
-    { "value": 1, "text": "This is a DOG", "icon": "fas-dog" },
-    { "value": 2, "text": "This is a CAT", "icon": "fas-cat" }
+    {
+      "value": 1,
+      "text": "第一行"
+    },
+    {
+      "value": 2,
+      "text": "第二行"
+    }
   ]
 }
 ```
+
+（schema / 动态渲染视角的 `comConf` 对象。）
 
 ### Vue 标签调用
 
 ```xml
 <TiList
-  :size="'b'"
-  :current-id="3"
-  :checked-ids="[3]"
-  :data="items"
-  @select="onSelect"
-/>
+  size="b"
+  :current-id='2'
+  :data='[{"value":1,"text":"第一行"},{"value":2,"text":"第二行"}]' />
 ```
+
+（等价的 `<TiList ... />` 模板写法。）
 
 ## 控件参数
 
 ### 数据
 
-- **`data`（`Vars[]`，默认 `[]`）**：列表数据数组；每项按标准选项 `value / text / icon /
-  tip` 读取。
+- **`data`（`Vars[]`，默认 `[]`）**：列表行数据。行 ID 默认 `getDataId` 为 `data?.id ?? data?.value` 再回退 `` `${dftIdPrefix ?? "row"}-${index}` ``；`ListItem.value` 是该行 ID（`useStdListItem` 的 `getValue` 被覆盖为 `getDataId`；若原始行本身是标准选项形状则保留原 `value`），原始行在 `ListItem.rawData`。
 - **`currentId`（`TableRowID | null`，无默认值）**：当前（高亮）行的 ID。
 - **`checkedIds`（`CheckedIds<TableRowID>`，无默认值）**：勾选项集合，可为数组、对象映射
   或 `Map`。
 - **`getId`（`string | (it, index) => ID`，无默认值）**：从数据行取 ID 的方式；字符串走
   `_.get`，否则用函数。
-- **`dftIdPrefix`（`string`，默认 `"row"`）**：取不到 ID 时用 `前缀-下标` 兜底命名。
-- **字段映射 `getText` / `getIcon` / `getTip` / `getValue`**：分别指定从数据行取显示文字、
-  图标、备注、值的字段或转换器，缺省对应 `text / icon / tip / value`。
-- **`textFormat`（`string | (it, raw) => string`，默认
-  `"<em>${text}</em><abbr>${tip}</abbr>"`）**：每行显示文字的模板或格式化函数，上下文为
-  `{ text, tip, value, raw }`。
-- **行缩进 `rowIndents` / `rowStauts` / `rowIndicators` / `getRowIcon`**：来自
-  `RowIndentProps`，用于把列表扩展成树形（缩进级数、展开状态、展开图标、行状态图标）。
+- **`dftIdPrefix`（`string`，默认 `"row"`）**：取不到行 ID 时的兜底前缀。
+- **字段映射 `getText` / `getIcon` / `getTip` / `getValue`**：`getText` 默认取 `item.text ?? item.title ?? item.nickname`，`getIcon` 取 `item.icon`、`getTip` 取 `item.tip`；`getId`（优先）或 `getValue` 参与行 ID 计算。映射与 `textFormat` 闭包在 `useList` 初始化时构建一次（挂载后单独改 `textFormat`/`getText`/`getValue` 不重建闭包；`data`、`autoI18n` 在 computed 内读取有响应性）。
+- **`textFormat`（`string | (it, raw) => string`，默认 `"<em>${text}</em><abbr>${tip}</abbr>"`）**：上下文 `{ text, tip, value: 行ID, raw: 原始行 }`。字符串模板先经 `Util.escapeAnyForHtml` 转义上下文；**函数 `textFormat` 返回值直接作为 `displayText` 由 `v-html` 插入、不经 HTML 转义**（返回 `<u>A</u>` 直接渲染标签，须保证可信）。`textAsHtml: false` 时用 `{{ }}` 插值，模板标签按字面文本显示。
+- **行缩进 `rowIndents` / `rowStauts` / `rowIndicators` / `getRowIcon`**：源码真实拼写即 **`rowStauts`**（不是 `rowStatus`），状态类型为 `RowIndentStatus`（`'open' | 'closed'`）。`rowIndents` 与 `rowStauts` 类型为 `Map`（代码 `.get(id)`，不能传普通对象）；仅 `props.rowStauts` 为真才计算缩进/`rowStatus`/`indicator`；`rowIndicators` 无代码默认。展开指示 `.as-indicator.for-node` 用 `v-html` 渲染并 `@click.stop` 发 `toggle:status`。
 
 ### 行为
 
 - **`multi`（`boolean`，无默认值）**：是否多选。
 - **`minChecked` / `maxChecked`（`number`，无默认值）**：勾选数量上下限。
 - **`canSelect`（`boolean`，默认 `true`）**：行是否可点选。
-- **`showChecker`（`boolean`，无默认值）**：是否显示勾选标记列；多选且未指定
-  `markerIcons` 时默认用方框 / 勾选框图标。
+- **`showChecker`（`boolean`，无默认值）**：与 `markerIcons`、`multi`、`it.canCheck` 共同决定，非单独开关——`markerIcons` 为非 `"auto"` 元组直接用；`"auto"` 时 multi 方框对、否则圆框对；未传 `markerIcons` 时 `showChecker ?? multi` 为真用方框对。渲染条件 `v-if="MarkerIcons && it.canCheck"`，而 `canCheckItem` 默认 `multi` 真时 true 否则 false，故实测 `multi:true` 默认也显示勾选框、`multi:false, showChecker:true` 默认不显示 `.as-check`；点 `.as-check`（`.stop`）调 `OnItemCheck` 并发 `select`。
 - **`autoPickCurrent`（`boolean`，默认 `true`）**：勾选时是否自动确定一个当前项。
 - **`canSelectItem` / `canCheckItem`（`Vars | Vars[] | CanItemMatch`，无默认值）**：按
   条件控制哪些行可点选 / 可勾选。
@@ -92,7 +94,7 @@ status: done
 - **`textAsHtml`（`boolean`，默认 `true`）**：显示文字是否按 HTML 渲染。
 - **`forceShowRowIconPart`（`"auto" | "no" | "yes"`，默认 `"auto"`）**：是否强制显示图标
   列，保证列表对齐。
-- **`autoScrollIntoView`（`boolean`，无默认值）**：选区变化是否自动滚动到当前项。
+- **`autoScrollIntoView`（`boolean`，无默认值）**：**当前未作为开关消费**（T09-F12）。watch（带 `_.isEqual` 守卫、immediate）未判断本 prop 真假，nextTick 后都会滚首个真值勾选 ID（非 `currentId`，无勾选不滚）到视口中心、`behavior: "instant"`。`defineExpose` 仅暴露 `scrollIntoViewByIndex`（不暴露 `scrollCheckedIntoView`）。
 - **`scrollViewPort`（`() => HTMLElement`，无默认值）**：自动滚动时指定的滚动视口容器。
 - **`autoI18n`（`boolean`，默认 `true`）**：是否对 `text` / `tip` 做 `i18n:` 解析。
 
@@ -103,8 +105,7 @@ status: done
   `dashed` / `dotted`）。
 - **`showIndexFrom`（`number`，无默认值）**：指定后每行显示起始行号。
 - **`tipWidth`（`string`，默认 `"1fr"`）**：备注栏宽度。
-- **`getRowType`（`GetDataLogicTypeOptions`，无默认值）**：为行计算状态色，挂 `is-<type>`
-  类。
+- **`getRowType`（`GetDataLogicTypeOptions`，无默认值）**：为行计算状态色，挂 `is-<type>` 类；行逻辑类型判定 hook 见 [use-data-logic-type](../../40.features/value/use-data-logic-type.md)。
 - **`styleSheet`（`string | CssSheet[]`，无默认值）**：注入到列表作用域的自定义样式表。
 - **`emptyRoadblock`（`RoadblockProps`，无默认值）**：空数据时的占位标牌配置。
 
@@ -119,24 +120,20 @@ status: done
 - **`head`（`TextFragment`）**：列表顶部扩展区，默认渲染 `TiTextSnippet`，也可用同名
   `slot="head"` 完全替换。
 - **`tail`（`TextFragment`）**：列表底部扩展区，同上，可用 `slot="tail"` 替换。
-- **空态**：数据为空时由 `TiRoadblock` 占位，位置在 `head` 与列表之间。
+- **空态**：`NotItems` 时在 `.ti-list` 直接子级渲染 `<div class="empty-tip"><TiRoadblock .../></div>`，位置在 `head` 之后、`<main>` 与 `tail` 之前。`emptyRoadblock` 与默认 `{icon:"fas-list", text:"i18n:empty-data", autoI18n:true, mode:"auto", layout:"B", size:"small", opacity:"faint"}` 浅合并（默认 `size:"small"` 为源码字符串字面量）。`styleSheet` 会加随机 `data-ti-scope` 前缀作用域。
 
 ### 事件
 
-- **`select`**：选区变化（点选、勾选、点击空白清空）时触发，载荷为
-  `ListSelectEmitInfo`（`currentId`、`checkedIds`、`current`、`checked`、`index`、
-  `oldCurrentId`、`oldCheckedIds`）。
-- **`open`**：双击某行时触发，载荷为该行 `ListItem`（含 `value`、`text`、`icon`、
-  `index`、`rawData` 等）。
-- **`toggle:status`**：点击行首树展开指示图标时触发，载荷
-  `{ id, currentStatus }`（`currentStatus` 为 `open | closed`）。
+- **`select`**：点选、勾选或点空白清空选择时触发（点击空白时若 `Dom.closest(target, ".list-item")` 命中行内元素则忽略），载荷为 `SelectEmitInfo`（`currentId` 空时归一为 `null`、`checkedIds` 真值键数组、`oldCheckedIds` 克隆 `Map` 等；源码 `getCurrentData` 内部用 `isDataChecked` 找第一条勾选数据，`current` 不一定等于 `currentId` 对应行，属共享 `use-selectable` legacy 行为，本任务不改）。multi 下 `updateSelection` 会把 `currentId` 也放进内部 `checkedIds` Map。
+- **`open`**：绑定 `@dblclick.left` 双击行时触发，载荷为该行 `ListItem`（`value` 为行 ID，`rawData` 为原始行）。
+- **`toggle:status`**：点击行首展开指示图标（`@click.stop`）触发，载荷 `{ id: 行ID, currentStatus }`（`currentStatus` 为 `'open' | 'closed'`）。
 
 > 本组件继承 `CommonProps`（`className`、`style`）与选择 / 标准选项 / 行缩进特性，字段
 > 含义见 [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 5 个示例按顺序对应注册表 `exampleProps`（示例名与 `exampleProps` 的 `name` 一致；每组 JSON `comConf` 与 XML 标签 props 深等）。与源例有差异处在各示例下注明。
 
 ### 简单列表（`simple`）
 
@@ -147,14 +144,34 @@ status: done
   "className": "border-solid fit-parent",
   "size": "b",
   "currentId": 3,
-  "checkedIds": [3],
+  "checkedIds": [
+    3
+  ],
   "data": [
-    { "value": 1, "text": "This is a DOG", "icon": "fas-dog" },
-    { "value": 2, "text": "This is a CAT", "icon": "fas-cat" },
-    { "value": 3, "text": "This is a HIPPO", "icon": "fas-hippo" },
-    { "value": 4, "text": "This is a FROG", "icon": "fas-frog" },
-    { "value": 5, "text": "This is a LIZARD" },
-    { "value": 6, "text": "This is a FISH", "icon": "fas-fish" }
+    {
+      "value": 1,
+      "text": "This is a DOG"
+    },
+    {
+      "value": 2,
+      "text": "This is a CAT"
+    },
+    {
+      "value": 3,
+      "text": "This is a HIPPO"
+    },
+    {
+      "value": 4,
+      "text": "This is a FROG"
+    },
+    {
+      "value": 5,
+      "text": "This is a LIZARD"
+    },
+    {
+      "value": 6,
+      "text": "This is a FISH"
+    }
   ]
 }
 ```
@@ -163,12 +180,11 @@ status: done
 
 ```xml
 <TiList
-  class="border-solid fit-parent"
+  class-name="border-solid fit-parent"
   size="b"
-  :current-id="3"
-  :checked-ids="[3]"
-  :data="items"
-/>
+  :current-id='3'
+  :checked-ids='[3]'
+  :data='[{"value":1,"text":"This is a DOG"},{"value":2,"text":"This is a CAT"},{"value":3,"text":"This is a HIPPO"},{"value":4,"text":"This is a FROG"},{"value":5,"text":"This is a LIZARD"},{"value":6,"text":"This is a FISH"}]' />
 ```
 
 ### 带图标列表（`with_icon`）
@@ -182,7 +198,35 @@ status: done
   "currentId": null,
   "checkedIds": {},
   "data": [
-    { "value": 1, "text": "This is a DOG", "icon": "fas-dog" }
+    {
+      "value": 1,
+      "text": "This is a DOG",
+      "icon": "fas-dog"
+    },
+    {
+      "value": 2,
+      "text": "This is a CAT",
+      "icon": "fas-cat"
+    },
+    {
+      "value": 3,
+      "text": "This is a HIPPO",
+      "icon": "fas-hippo"
+    },
+    {
+      "value": 4,
+      "text": "This is a FROG",
+      "icon": "fas-frog"
+    },
+    {
+      "value": 5,
+      "text": "This is a LIZARD"
+    },
+    {
+      "value": 6,
+      "text": "This is a FISH",
+      "icon": "fas-fish"
+    }
   ]
 }
 ```
@@ -190,7 +234,12 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiList class="border-dashed fit-parent" size="b" :current-id="null" :checked-ids="{}" :data="items" />
+<TiList
+  class-name="border-dashed fit-parent"
+  size="b"
+  :current-id='null'
+  :checked-ids='{}'
+  :data='[{"value":1,"text":"This is a DOG","icon":"fas-dog"},{"value":2,"text":"This is a CAT","icon":"fas-cat"},{"value":3,"text":"This is a HIPPO","icon":"fas-hippo"},{"value":4,"text":"This is a FROG","icon":"fas-frog"},{"value":5,"text":"This is a LIZARD"},{"value":6,"text":"This is a FISH","icon":"fas-fish"}]' />
 ```
 
 ### 带备注列表（`with_tip`）
@@ -204,7 +253,33 @@ status: done
   "currentId": null,
   "checkedIds": {},
   "data": [
-    { "value": 1, "text": "This is a DOG", "tip": "Dogs are natural chewers..." }
+    {
+      "value": 1,
+      "text": "This is a DOG",
+      "tip": "Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "
+    },
+    {
+      "value": 2,
+      "text": "This is a CAT",
+      "tip": "Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."
+    },
+    {
+      "value": 3,
+      "text": "This is a HIPPO",
+      "tip": "Hippo like bath"
+    },
+    {
+      "value": 4,
+      "text": "This is a FROG"
+    },
+    {
+      "value": 5,
+      "text": "This is a LIZARD"
+    },
+    {
+      "value": 6,
+      "text": "This is a FISH"
+    }
   ]
 }
 ```
@@ -212,7 +287,12 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiList class="tip-block fit-parent" size="m" :current-id="null" :checked-ids="{}" :data="items" />
+<TiList
+  class-name="tip-block fit-parent"
+  size="m"
+  :current-id='null'
+  :checked-ids='{}'
+  :data='[{"value":1,"text":"This is a DOG","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"value":2,"text":"This is a CAT","tip":"Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."},{"value":3,"text":"This is a HIPPO","tip":"Hippo like bath"},{"value":4,"text":"This is a FROG"},{"value":5,"text":"This is a LIZARD"},{"value":6,"text":"This is a FISH"}]' />
 ```
 
 ### 多选带图标（`multi_with_icon`）
@@ -228,7 +308,35 @@ status: done
   "multi": true,
   "canSelect": true,
   "data": [
-    { "value": 1, "text": "This is a DOG", "icon": "fas-dog" }
+    {
+      "value": 1,
+      "text": "This is a DOG",
+      "icon": "fas-dog"
+    },
+    {
+      "value": 2,
+      "text": "This is a CAT",
+      "icon": "fas-cat"
+    },
+    {
+      "value": 3,
+      "text": "This is a HIPPO",
+      "icon": "fas-hippo"
+    },
+    {
+      "value": 4,
+      "text": "This is a FROG",
+      "icon": "fas-frog"
+    },
+    {
+      "value": 5,
+      "text": "This is a LIZARD"
+    },
+    {
+      "value": 6,
+      "text": "This is a FISH",
+      "icon": "fas-fish"
+    }
   ]
 }
 ```
@@ -237,14 +345,13 @@ status: done
 
 ```xml
 <TiList
-  class="border-dotted fit-parent"
+  class-name="border-dotted fit-parent"
   size="b"
-  :current-id="null"
-  :checked-ids="{}"
-  :multi="true"
-  :can-select="true"
-  :data="items"
-/>
+  :current-id='null'
+  :checked-ids='{}'
+  :multi='true'
+  :can-select='true'
+  :data='[{"value":1,"text":"This is a DOG","icon":"fas-dog"},{"value":2,"text":"This is a CAT","icon":"fas-cat"},{"value":3,"text":"This is a HIPPO","icon":"fas-hippo"},{"value":4,"text":"This is a FROG","icon":"fas-frog"},{"value":5,"text":"This is a LIZARD"},{"value":6,"text":"This is a FISH","icon":"fas-fish"}]' />
 ```
 
 ### 多选带备注（`multi_with_tip`）
@@ -257,9 +364,44 @@ status: done
   "size": "m",
   "multi": true,
   "currentId": 4,
-  "checkedIds": { "1": true, "4": true, "5": true },
+  "checkedIds": {
+    "1": true,
+    "4": true,
+    "5": true
+  },
   "data": [
-    { "value": 1, "text": "This is a DOG", "icon": "fas-dog", "tip": "..." }
+    {
+      "value": 1,
+      "text": "This is a DOG",
+      "icon": "fas-dog",
+      "tip": "Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "
+    },
+    {
+      "value": 2,
+      "text": "This is a CAT",
+      "icon": "fas-cat",
+      "tip": "Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."
+    },
+    {
+      "value": 3,
+      "text": "This is a HIPPO",
+      "icon": "fas-hippo",
+      "tip": "Hippo like bath"
+    },
+    {
+      "value": 4,
+      "text": "This is a FROG",
+      "icon": "fas-frog"
+    },
+    {
+      "value": 5,
+      "text": "This is a LIZARD"
+    },
+    {
+      "value": 6,
+      "text": "This is a FISH",
+      "icon": "fas-fish"
+    }
   ]
 }
 ```
@@ -268,20 +410,17 @@ status: done
 
 ```xml
 <TiList
-  class="tip-block border-dotted fit-parent"
+  class-name="tip-block border-dotted fit-parent"
   size="m"
-  :multi="true"
-  :current-id="4"
-  :checked-ids="{ '1': true, '4': true, '5': true }"
-  :data="items"
-/>
+  :multi='true'
+  :current-id='4'
+  :checked-ids='{"1":true,"4":true,"5":true}'
+  :data='[{"value":1,"text":"This is a DOG","icon":"fas-dog","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"value":2,"text":"This is a CAT","icon":"fas-cat","tip":"Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."},{"value":3,"text":"This is a HIPPO","icon":"fas-hippo","tip":"Hippo like bath"},{"value":4,"text":"This is a FROG","icon":"fas-frog"},{"value":5,"text":"This is a LIZARD"},{"value":6,"text":"This is a FISH","icon":"fas-fish"}]' />
 ```
 
 ## 总结
 
-`TiList` 是纵向选项列表的底座：下拉框、单选 / 多选、菜单都建立在它之上。需要层级关系时
-用 `TiTree`（在列表之上叠加树数据扁平化）；需要固定网格卡片时用 `TiWall`；需要多列数据
-时用 `TiTable`。它不承担表单录入，只负责展示与选区回传。
+`TiList` 是单/多选列表；行 ID 默认 `id ?? value`，`rowStauts` 拼写与 `Map` 类型已如实披露；`autoScrollIntoView` 未作开关消费，故保持 `draft`。
 
 ## 延伸阅读
 
@@ -291,6 +430,7 @@ status: done
   - `src/lib/view/list/TiList.vue` —— 行模板与选区、缩进接线。
   - `src/lib/view/list/use-list.ts` —— 标准选项、勾选图标、选区事件分发。
 - **相关文档**
+  - 行逻辑类型判定 hook：[use-data-logic-type](../../40.features/value/use-data-logic-type.md)。
   - 树形列表：[ti-tree](ti-tree.md)。
   - 固定网格墙贴：[ti-wall](ti-wall.md)。
   - 多列表格：[ti-table](ti-table.md)。

@@ -26,45 +26,47 @@ status: done
 
 ## 例子
 
+最小可用配置如下，JSON（`comConf`）与 Vue 标签两种写法 props 严格等价（均已通过挂载 smoke 与 `vue-tsc` 核验）：
+
 ### JSON 配置
 
 ```json
 {
-  "content": "<b>Hello <a href=\"#\">World</a></b>"
+  "content": "<strong>Hello</strong> <em style='color:#c00'>HTML</em>"
 }
 ```
+
+（schema / 动态渲染视角的 `comConf` 对象。）
 
 ### Vue 标签调用
 
 ```xml
-<TiHtmlSnippet content="<b>Hello <a href=\"#\">World</a></b>" />
+<TiHtmlSnippet
+  content="&lt;strong&gt;Hello&lt;/strong&gt; &lt;em style='color:#c00'&gt;HTML&lt;/em&gt;" />
 ```
+
+（等价的 `<TiHtmlSnippet ... />` 模板写法。）
 
 ## 控件参数
 
 ### 数据
 
-- **`content`（`string | (() => string)`，无默认值）**：要渲染的 HTML 片段；传字符串直接
-  插入，传函数则调用其返回值；缺省渲染占位文字。
+- **`content`（`string | (() => string)`，无默认值）**：HTML 片段（`v-html` 直写，不转义不消毒，仅接收可信 HTML）。非函数 `content` 为 truthy 时采用，否则回退占位 `<strong>HTML <em>snippet</em></strong>`（`content: ""` 走占位）；函数 `content` 采用其返回值（即使返回 `""` 也输出空串、不走占位）。
 
 ### 行为
 
-- **`listenners`（`HtmlSnippetListenner[]`，无默认值）**：片段内部元素的事件委托规则数组，
-  每项字段：
-  - **`selector`（`string | string[]`，必填）**：要监听的元素选择器，冒泡命中后代元素后
-    向上匹配。
-  - **`eventName`（`string`，必填）**：原生事件名，如 `click`。
-  - **`emitName`（`string`，无默认值）**：命中后要向外 emit 的事件名。
-  - **`emitPayload`（`any`，无默认值）**：向外 emit 时附带的数据，放在载荷的 `data` 字段。
-  - **`handler`（`(emit, evt: Event) => void`，无默认值）**：命中后直接调用的自定义处理函数，
-    可在函数内自行 `emit`。
-  - **`setup`（`(el: HTMLElement) => void`，无默认值）**：内容渲染后对每个匹配元素做初始化。
+- **`listenners`（`HtmlSnippetListenner[]`，无默认值）**：事件委托规则（源码字段名即 `listenners`），绑在片段根 `v-on`；事件 `target` 为空或等于片段根时跳过。每项：
+  - **`selector`（`string | string[]`，必填）**：数组用逗号拼接选择器；从 target（含自身）沿 `parentElement` 向上找首个匹配（`Dom.seek` 不在片段根强制截断，外层匹配祖先也可能命中）。
+  - **`eventName`（`string`，必填）**：原生事件名。
+  - **`emitName`（`string`，无默认值）**：命中后发出的事件名；**与 `handler` 都执行**——先 `handler` 后 `emit(emitName, { event: evt, data: emitPayload })`（实测顺序 `["handler", "emit"]`）。
+  - **`emitPayload`（`any`，无默认值）**：放在载荷 `data` 字段。
+  - **`handler`（`(emit, evt: Event) => void`，无默认值）**：命中后直接调用的自定义函数。
+  - **`setup`（`(el: HTMLElement) => void`，无默认值）**：在 `[snippetInnerHtml, listenners, $top]` watch（immediate）且根存在时按每条规则每个选择器 `Dom.findAll` 逐个调用，**无去重、不清理旧副作用**。
+  同一 `eventName` 的多条规则依次全部处理、不 `break`。
 
 ### 外观
 
-- **`styleSheet`（`CssSheet[] | string`，无默认值）**：追加到片段内部的样式；传字符串直接
-  作为 CSS 文本，传 `CssSheet[]` 经 `renderCssStyleSheet` 渲染；统一包在一段 `<style>` 里
-  插在内容之前。
+- **`styleSheet`（`CssSheet[] | string`，无默认值）**：包在内容前的 `<style>`；字符串直用，`CssSheet[]` 经 `renderCssStyleSheet` 渲染。**CSS 选择器未加 scope**：`<style>` 虽在片段 DOM 内，规则却全局作用整个文档（与加 `data-ti-scope` 作用域的 `TiList.styleSheet` 不同），调用方须自写限定选择器。
 
 ### 回调
 
@@ -85,7 +87,7 @@ status: done
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 1 个示例按顺序对应注册表 `exampleProps`（示例名与 `exampleProps` 的 `name` 一致；每组 JSON `comConf` 与 XML 标签 props 深等）。与源例有差异处在各示例下注明。
 
 ### 简单片段（`simple`）
 
@@ -100,15 +102,17 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiHtmlSnippet content="<b>Hello <a href=\"#\">World</a></b>" />
+<TiHtmlSnippet
+  content="&lt;b&gt;Hello &lt;a href=&quot;#&quot;&gt;World&lt;/a&gt;&lt;/b&gt;" />
 ```
 
 ## 总结
 
 `TiHtmlSnippet` 适合在当前文档里渲染一小段可信 HTML 并与外层样式融合；需要对片段内元素
-做交互时，用 `listenners` 委托事件，而不是自己包一层点击监听。如果 HTML 自带独立样式、需要
-沙箱隔离，请改用 `TiHtmlFrame`；如果内容是纯文本、只需要超长折叠省略，改用 `TiTextSnippet`。
+做交互时，用 `listenners` 委托事件，而不是自己包一层点击监听。如果 HTML 自带独立样式、需要独立文档与样式隔离，可改用 `TiHtmlFrame`（仅接收可信 HTML，它也不提供安全隔离）；如果内容是纯文本、只需要超长折叠省略，改用 `TiTextSnippet`。
 本组件不对 HTML 做转义，渲染不可信内容前需自行消毒。
+
+`done` 核验范围：`content` 回退分支、`listenners` 委托与双执行、`styleSheet` 非 scope 事实已核对，最小例与 `simple` 示例及外部 `ti-demo` 配置挂载 smoke 通过；`done` 不代表安全沙箱。
 
 ## 延伸阅读
 

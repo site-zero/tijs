@@ -1,7 +1,7 @@
 ---
 title: TiIcon 图标
 keywords: [图标, icon, TiIcon, font-icon, svg, emoji, 图片图标, TILE]
-status: done
+status: draft
 ---
 
 # TiIcon 图标
@@ -26,27 +26,37 @@ status: done
 
 ## 例子
 
+最小可用配置如下，JSON（`comConf`）与 Vue 标签两种写法 props 严格等价（均已通过挂载 smoke 与 `vue-tsc` 核验）：
+
 ### JSON 配置
 
 ```json
 {
-  "value": "zmdi-slideshare"
+  "value": "zmdi-slideshare",
+  "className": "s64",
+  "color": "#1976d2"
 }
 ```
+
+（schema / 动态渲染视角的 `comConf` 对象。）
 
 ### Vue 标签调用
 
 ```xml
-<TiIcon value="zmdi-slideshare" />
+<TiIcon
+  value="zmdi-slideshare"
+  class-name="s64"
+  color="#1976d2" />
 ```
+
+（等价的 `<TiIcon ... />` 模板写法。）
 
 ## 控件参数
 
 ### 数据
 
-- **`value`（`IconInput`，无默认值）**：要显示的图标；字符串可指字体图标名或图片地址，对象
-  形如 `{ type, value, logicType, className, src, style }`。
-- **`defaultValue`（`IconInput`，无默认值）**：`value` 为空时回退显示的图标。
+- **`value`（`IconInput`，无默认值）**：经 `Icons.toIconObj(props.value ?? props.defaultValue)` 归一化。仅 `null/undefined` 回退 `defaultValue`；`value: ""` 在 `toIconObj` 内走 `!val` 落内置 `zmdi-cake`（不回退 `defaultValue`）。字符串顺序：emoji → 图片扩展名正则 → `前缀-名称` 字体（`fas` 等生成 `fas fa-*` 双类，`zmdi` 生成 `zmdi zmdi-*`）；**无连字符非图片字符串（如 `"home"`）落入图片分支当 URL**（字体图标用 `zmdi-*`/`fas-*` 或 IconObj）。对象 `value.className` 存进 `topClass` 而字体 `<i>` 读 `Icon.className`（自定义 `className` 不落 `<i>`）。
+- **`defaultValue`（`IconInput`，无默认值）**：`value` 为 `null`/`undefined` 时的回退图标；`defaultValue.logicType` 不覆盖外层根 `logicType`（检查的是 `props.value.logicType`）。
 - **`tip`（`string`，无默认值）**：悬浮提示文本，写到根元素 `data-tip`。
 - **`vars`（`Vars`，无默认值）**：点击时携带的载荷上下文；缺省时点击载荷为归一化后的
   `IconObj`。
@@ -62,7 +72,7 @@ status: done
 - **`width` / `height`（`number | string`，无默认值）**：根元素宽高。
 - **`opacity`（`number`，无默认值）**：整体不透明度。
 - **`fontSize`（`number | string`，无默认值）**：字体 / Emoji 图标字号。
-- **`color`（`string | TiColor`，无默认值）**：字体 / Emoji 图标颜色。
+- **`color`（`string | TiColor`，无默认值）**：写到内部图标元素 `style.color`；与根 `color: var(--ti-color-<logicType>)` 同时传时内部元素自身 `color` 优先；`icon.value.style` 最后合并覆盖样式。
 - **`logicType`（`LogicType`，无默认值）**：状态色，映射到 `var(--ti-color-*)`；`value` 对象
   自带的 `logicType` 优先。
 - **`objectFit`（`"contain" | "cover" | "fill" | "scale-down"`，无默认值）**：仅图片图标生效，
@@ -81,7 +91,7 @@ status: done
 
 ### 事件
 
-- **`click`**：点击图标时触发；载荷为 `props.vars`，未声明 `vars` 时为归一化后的 `IconObj`。
+- **`click`**：点击图标时触发；载荷为 `props.vars || Icon.value`（`vars` 为 `{}` 等 truthy 对象时原样发出 `vars`）。
 
 > 本组件同时继承 `CommonProps`（`className`、`style`），`className` 会额外叠加
   `is-type-<类型>` 与 `can-hover`；字段含义见 [共享 Props](../../10.concepts/02-common-props.md)，
@@ -89,7 +99,7 @@ status: done
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 5 个示例按顺序对应注册表 `exampleProps`（示例名与 `exampleProps` 的 `name` 一致；每组 JSON `comConf` 与 XML 标签 props 深等）。与源例有差异处在各示例下注明。
 
 ### 简单图标（`simple-icon`）
 
@@ -104,7 +114,8 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiIcon value="zmdi-slideshare" />
+<TiIcon
+  value="zmdi-slideshare" />
 ```
 
 ### 颜色图标（`color-icon`）
@@ -123,7 +134,11 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiIcon class-name="s128" value="fas-snowflake" color="#F00" :opacity="0.8" />
+<TiIcon
+  class-name="s128"
+  value="fas-snowflake"
+  color="#F00"
+  :opacity='0.8' />
 ```
 
 ### 通过值设置颜色（`color-icon-val`）
@@ -147,9 +162,8 @@ status: done
 ```xml
 <TiIcon
   class-name="s128"
-  :value="{ type: 'font', logicType: 'info', value: 'fas-snowflake' }"
-  :opacity="0.8"
-/>
+  :value='{"type":"font","logicType":"info","value":"fas-snowflake"}'
+  :opacity='0.8' />
 ```
 
 ### 图片图标（`image-icon`）
@@ -166,7 +180,9 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiIcon class-name="s128" value="/ti-logo.png" />
+<TiIcon
+  class-name="s128"
+  value="/ti-logo.png" />
 ```
 
 ### SVG 图标（`svg-icon`）
@@ -183,14 +199,14 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiIcon class-name="s256" value="/dna.svg" />
+<TiIcon
+  class-name="s256"
+  value="/dna.svg" />
 ```
 
 ## 总结
 
-`TiIcon` 适合在任意位置单独渲染一个可点击图标：列表前缀、状态标记、操作入口。需要图文组合
-或带边框状态块时，用 `TiLabel` / `TiThumb` 等带容器的展示件；需要按比例裁切的图片展示用
-`TiImage`。`base` 与 `dict` 当前版本尚未接线。
+`TiIcon` 支持字体、图片与 Emoji；普通无连字符字符串会被当图片地址。`base`/`dict` 未消费，故保持 `draft`。
 
 ## 延伸阅读
 
