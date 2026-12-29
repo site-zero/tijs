@@ -9,8 +9,8 @@ status: done
 ## 介绍
 
 `TiDropTag` 是动作类（`ACTION`）的小型选择标签：平时以一个紧凑的"芯片"形态展示
-当前选中项（图标 + 文字 + 补充说明），点击后在下方弹出一个选项列表，选中某项立即
-把新值通过 `change` 事件抛回。它介于 `TiLabel`（纯展示）与 `TiDroplist`（完整
+当前选中项（图标 + 文字 + 补充说明），点击后在下方弹出一个选项列表，选中某项时收起
+列表、更新内部当前项显示，并调用 `onValueChange` 与发出 `change` 把新值抛给外部。它介于 `TiLabel`（纯展示）与 `TiDroplist`（完整
 下拉输入）之间，适合语言切换、单位切换、颜色主题、轻量枚举选择等场景。
 
 使用时需要注意：
@@ -30,21 +30,38 @@ status: done
 ```json
 {
   "value": "zh-cn",
-  "options": "#Languages",
+  "options": [
+    {
+      "value": "zh-cn",
+      "text": "简体中文"
+    },
+    {
+      "value": "en",
+      "text": "English"
+    }
+  ],
   "tipListMinWidth": "150px"
 }
 ```
+
+上面 JSON 是动态渲染 / schema 场景使用的 `comConf`（纯 Props 对象）。
 
 ### Vue 标签调用
 
 ```xml
 <TiDropTag
   value="zh-cn"
-  options="#Languages"
+  :options="[
+    { value: 'zh-cn', text: '简体中文' },
+    { value: 'en', text: 'English' }
+  ]"
   tip-list-min-width="150px"
   @change="onChange"
 />
 ```
+
+两组写法中的 Props 名称与取值一一对应；Vue 标签上的 `@` 事件监听是外层宿主绑定，不属于 `comConf` Props（事件回写规则见[事件绑定](../../10.concepts/03-event-binding.md)）。
+最小例使用内联 `options` 数组，不依赖宿主预先注册字典即可挂载与选择。源例里的 `"#Languages"` 等字典名写法要求宿主先注册对应字典。
 
 ## 控件参数
 
@@ -52,7 +69,11 @@ status: done
 
 - **`value`（`any`，默认 `""`）**：当前选中值；会按 `valueType` 解释为选项的
   原生对象 / 标准对象 / 纯值。
-- **`valueType`（`"raw-item" | "std-item" | "val"`，默认 `"val"`）**：值的形态。
+- **`valueType`（`"raw-item" | "std-item" | "val"`，默认 `"val"`）**：值的形态，同时决定
+  选中后 `change` / `onValueChange` 携带的 `newVal` 形态（`useBoxValue.unifyValue`）：`"val"`
+  为选项的值字段（如 `"en"`），`"std-item"` 为标准项对象（如 `{ value: 'en', text: 'English' }`），
+  `"raw-item"` 为原始选项对象（`optionKeepRaw` 或原始字段都在时按原对象带出）。
+- **`onValueChange`**：见「回调」小节（来自 `BoxValueProps`，`types-box-value.ts:22`）。
 - **`options`（`DictInput`，无默认值）**：选项来源，可以是字典名（`"#Languages"`）、
   字典配置对象、或直接的 `Vars[]`；规则见
   [字典模型](../../10.concepts/06-dict-model.md)。
@@ -90,9 +111,6 @@ status: done
   `withDefaults` 虽列了默认值，但类型与运行时 props 都不包含它们），配置不会生效；`lookup`
   同样未继承，故 `optionFilter: "lookup"` 不可用。需要 `trimed` / `tipUseHint` / `lookup` 时
   改用 `TiInput` 等输入类控件。
-- **`onValueChange`（`Callback1<any>`，无默认值）**：值变化时的回调函数，与
-  `change` 事件同时触发；适合在容器内部直接绑定而不监听事件。
-
 ### 外观
 
 - **`type`（`LogicType`，默认 `"info"`）**：芯片状态色，取值与 `TiButton` 一致。
@@ -104,6 +122,10 @@ status: done
 - **`hideBorder`（`boolean`，无默认值）**：隐藏芯片边框。
 - **`tipListWidth` / `tipListMinWidth`（`string`，无默认值）**：弹出选项列表的
   宽度 / 最小宽度；未声明时与芯片同宽。
+- **`tipList`（`Omit<ListProps, "data">`，无默认值）**：弹出选项列表（内部 `TiList`）的
+  补充配置，经 `useBoxDropList` 合并在列表默认配置之后（可覆盖默认的 `size`、`canSelect`、
+  `textFormat` 等；`data` 仍由选项数据提供）。`tipFormat` 只在 `tipList.textFormat` 未提供时
+  生成快捷格式，`tipItemTagStyles` 只在通过 `tipFormat` 生成含标签样式时拼入内联样式。
 - **`tipFormat`（`"T" | "VT" | "TV" | "VTP" | "TP" | "PT" | "VpT"`，无默认值）**：
   列表项的排版格式，控制值 / 文字 / 提示的排列顺序。
 - **`tipItemTagStyles`（`{ text?, tip?, value? }`，无默认值）**：列表项里三段文字
@@ -111,6 +133,9 @@ status: done
 
 ### 回调
 
+- **`onValueChange`（`Callback1<any>`，无默认值，来自 `BoxValueProps`）**：值变化通知回调。
+  选中项后在 `tryNotifyChange` 中**先于 `change` 事件执行**，实参为同一个 `newVal`
+  （实测顺序为 `[callback, emit]`），且只在 `!_.isEqual(newVal, props.value)` 时调用。
 - **`renderHtml`（`Convertor<Vars | undefined, string>`，无默认值）**：自定义
   当前芯片区域的 HTML；传入当前选项对象（空值时为 `undefined`），返回一段 HTML
   字符串直接 `v-html` 渲染。未声明时走内置的图标 + 文字 + 提示拼装。
@@ -122,16 +147,26 @@ status: done
 
 ### 事件
 
-- **`change`**：载荷为统一后的新值（按 `valueType` 解释）；在弹出列表中选中某项
-  时触发。`onValueChange` 回调与本事件同时触发。
+- **`change`**：载荷为统一后的新值 `newVal`（`valueType` 为 `val` 时是值，为 `std-item` /
+  `raw-item` 时是对应对象形态，实测 `val` 下选中英文项载荷为 `"en"`）。触发链路（已修复接线）：
+  `TiDropTag.vue` 的 `on_select_item` 先收起列表、调用 `setCurrentItem(payload.current)` 更新
+  芯片内部显示，再调用 `api.tryNotifyChange()`（`use-drop-tag-api.ts:144-160`）。`tryNotifyChange`
+  用 `_.isEqual(newVal, props.value)` 与**外部传入的 `props.value`** 判等，不等时先调
+  `onValueChange(newVal)`、再 `emit("change", newVal)`，然后结束；组件自身不修改 `props.value`。
+  因此去重效果取决于外部是否回写：受控父级把 `value` 更新为新值后重复选同值不再发（实测更新
+  后只各发一次）；父级若不回写 `props.value`，重复选中同一非当前 `props.value` 项会重复发出
+  `change`（实测未回写时两次 `tryNotifyChange` 都发出 `"en"`）。
 
 > 本组件同时继承 `CommonProps`（`className`、`style`），字段含义见
 > [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应，先给 JSON 配置，再给等价的 Vue 标签
-写法。
+以下示例与注册表 `exampleProps` 一一对应（保持源例 `comConf` 原样），先给 JSON 配置，
+再给等价的 Vue 标签写法。Vue 块中的 `options` 即同小节 JSON 的 `options` 字符串字典名。
+**前置依赖**：这三个源例分别引用 `"#Languages"`、`"#ColorThemes"`、`"#Quantities"` 字典，
+宿主必须事先注册这些字典才能正常加载选项；在未注册时挂载会因 `Dictionay<...> NOT Exists!!!`
+报错（实测未注册 `Languages` 挂载报错）。需要零外部依赖的最小例请用上方「例子」的内联候选。
 
 ### 简单下拉标签（`simple`）
 

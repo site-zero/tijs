@@ -27,6 +27,8 @@ status: done
 - 行编辑表单打开的是行数据的副本：**点「确定」才写回**并触发 `change`，取消或点遮罩关闭
   不改动记录。
 - 表单字段优先用 `form.fields`；未指定时从生效的表格列推导（`candidate` 列也包含在内）。
+- `table` 里想覆盖 `className` / `mainScrollMode` 时必须放进 `table` 对象（见 `simple` 例修正），
+  写到组件顶层的 `className` / `mainScrollMode` 不会进入表格配置。
 
 源码目录：`src/lib/edit/edit-records/`。
 
@@ -37,21 +39,41 @@ status: done
 ```json
 {
   "value": [
-    { "value": "name", "text": "姓名", "tip": "用户姓名" }
+    {
+      "value": "name",
+      "text": "姓名",
+      "tip": "用户姓名"
+    }
   ],
-  "newItem": { "value": "->item-${N}", "text": "->New Item ${N}" }
+  "newItem": {
+    "value": "->item-${N}",
+    "text": "->New Item ${N}"
+  }
 }
 ```
+
+上面 JSON 是动态渲染 / schema 场景使用的 `comConf`（纯 Props 对象）。
 
 ### Vue 标签调用
 
 ```xml
 <TiEditRecords
-  :value="records"
-  :new-item="{ value: '->item-${N}', text: '->New Item ${N}' }"
-  @change="onRecordsChange"
+  :value="[
+  {
+    value: 'name',
+    text: '姓名',
+    tip: '用户姓名',
+  },
+]"
+  :new-item="{
+  value: '->item-${N}',
+  text: '->New Item ${N}',
+}"
+  @change="onChange"
 />
 ```
+
+两组写法中的 Props 名称与取值一一对应；Vue 标签上的 `@` 事件监听是外层宿主绑定，不属于 `comConf` Props（事件回写规则见[事件绑定](../../10.concepts/03-event-binding.md)）。
 
 ## 控件参数
 
@@ -63,8 +85,11 @@ status: done
   如何取每条记录的唯一标识；来自 `SelectableProps`，缺省按 `id` 字段、没有则退到 `value`。
 - **`table`（`Partial<TableProps>`，无默认值）**：底层 `TiTable` 的补充配置，会覆盖默认的
   表格属性。默认列固定为 `value` / `text` / `tip` 三列内联输入；默认
-  `className: "as-zebra"`、`mainFontSize: "s"`、`mainScrollMode: "stretch"`、
-  `keepColumns: "local: GUI-EditRecords-Table-Columns"`。行编辑表单未指定 `form.fields` 时，
+  `className: "as-zebra"`、`mainFontSize: "s"`、`mainScrollMode: "stretch"`，合并顺序为
+  `{ 默认值..., ...props.table, getId, data, currentId, checkedIds, keepColumns }`
+  （`gui-edit-records-table.ts:22-36`）——末尾硬编码覆盖项包括
+  **`keepColumns: "local: GUI-EditRecords-Table-Columns"` 固定不可被 `table.keepColumns` 覆盖**，
+  以及 `getId` / `data` / `currentId` / `checkedIds` 由组件内部状态接管。行编辑表单未指定 `form.fields` 时，
   也按这里的 `table.columns` 推导字段；`candidate` 列同样进入表单。
 - **`newIdSetup`（`{ n?: number; prefix?: string }`，无默认值）**：生成新项目 ID 时的雪花
   串配置，`n` 为位数（默认 4）、`prefix` 为前缀。
@@ -76,8 +101,9 @@ status: done
 
 - **`emitDelay`（`number`，默认 `500`）**：内容改动后多久抛出一次 `change`（毫秒）；传 `0`
   则不做防抖，每次改动立即走一次判断。
-- **`keepName`（`string`，无默认值）**：本地持久化键名前缀，用于把表格列等 GUI 状态存到
-  本地存储。当前版本内部已计算 `keepAt`，但未接入表格配置，保留备用。
+- **`keepName`（`string`，无默认值）**：本地持久化键名前缀；当前版本内部虽计算相关状态，
+  但表格列持久化实际由上方固定的 `keepColumns`（`local: GUI-EditRecords-Table-Columns`）承担，
+  顶层 `keepName` 未接入表格配置，传入不会改变存储键。
 - **`form`（`Omit<FormProps, "data">`，无默认值）**：行编辑表单的配置（`TiForm`），
   `data` 由当前行提供。`form.fields` 给定时直接使用；没给时从生效的 `table.columns`
   （没有则默认 `value` / `text` / `tip`）逐列推断：取列 `name`、`title`、`tip`、`type`，
@@ -113,7 +139,7 @@ status: done
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签已把 JSON 字段内联展开为字面量 Props，与 JSON 逐项相等（`@` 事件监听为外层宿主绑定除外）。
 
 ### 简单记录编辑（`simple`）
 
@@ -208,8 +234,7 @@ status: done
 `TiEditRecords` 适合小体量记录的增删改：默认三列内联编辑 + 内置动作栏，开箱即用。需要
 多列复杂编辑、分页或远程加载时，直接用 `TiTable` 自己组合；需要编辑单个对象（数组里的
 一条）时，用 `TiEditPairs` 或 `TiForm`。行编辑表单由 `form` 配置（`form.fields` 或从
-表格列推断）；`JSON` 按钮用于查看当前工作副本。注意 `keepName` 目前仍未接入表格配置，
-保留备用。
+表格列推断）；`JSON` 按钮用于查看当前工作副本。注意 `keepName` 目前未接入表格配置（列持久化键固定为 `keepColumns`）。
 
 ## 延伸阅读
 

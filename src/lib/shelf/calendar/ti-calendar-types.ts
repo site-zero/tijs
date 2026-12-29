@@ -41,6 +41,14 @@ export type CalendarProps = CommonProps &
     valueType?: "auto" | CalendarValueType;
 
     /**
+     * 严格按 valueType 输出（可选，默认 false 保持 legacy 兼容）
+     *
+     * - false（默认）：默认 valueFormat 为 yyyy-MM-dd 时沿用短路返回未补零 yyyy-M-d 字符串
+     * - true：严格按解析后的 valueType 输出 Date / 毫秒时间戳 / 按 valueFormat 补零格式化的字符串
+     */
+    valueTypeStrict?: boolean;
+
+    /**
      * 如果输入值为 str 时，指定其时区
      * `null|undefined` 默认采用环境变量指定的时区
      *

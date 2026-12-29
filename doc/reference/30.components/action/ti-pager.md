@@ -14,19 +14,25 @@ status: done
 
 提供三种模式，按场景选用：
 
-- `jumper`：长列表底部标准翻页条，带首页 / 上一页 / 当前页码 / 下一页 / 尾页，
-  以及"共 N 页 M 条"摘要；
-- `button`：搜索结果页风格的数字按钮翻页，首尾带上下页按钮；
-- `dotted`：幻灯片风格的圆点指示器，只显示当前位置。
+- `jumper`：紧凑翻页条，渲染首页、上一页两个按钮（`.part.head a.b`）、当前页码按钮
+  （`.part.pages a.is-current`）、下一页、尾页两个按钮（`.part.tail a.b`）以及摘要文字
+  （`brief: true` 时）；**`jumper` 不渲染数字页码列表，也没有 `...` 省略号链接**。
+- `button`：按钮翻页，除首尾/上下页按钮外还渲染 `PageNumberList` 数字页码窗口和首尾
+  `...` 链接（`maxShowPages` 默认 10 控制窗口大小）。
+- `dotted`：圆点指示器，渲染 `PageNumberList` 对应的圆点项及条件出现的 `...` 链接，
+  不显示首尾文字摘要。
 
 使用时需要注意：
 
 - 翻页条是否可用由 `pageCount > 0 && pageNumber > 0 && totalCount > 0` 共同
   决定，任一为 0 都会渲染成禁用态。
-- 页数很多时由 `maxShowPages`（默认 10）控制同时显示的页码数量，两端用 `...`
-  省略号占位，点击省略号会弹出输入框跳页。
-- 点击当前页码（`jumper` 模式）或省略号会弹出 `Prompt` 输入框直接跳页；点击摘要
-  文字或齿轮图标会弹出输入框修改页大小。
+- 页数窗口 `maxShowPages`（默认 10）与可点击的 `...` 链接作用于 `button` / `dotted`
+  的页码区（`TiPager.vue:99-108,134-146`），点击 `...` 弹出 `Prompt` 输入框跳页。
+- `jumper` 点击当前页码按钮、或 `button`/`dotted` 点击当前页码，都会调用 `askPageNumber`
+  弹出 `Prompt` 输入框跳页；`gotoPage` 会把目标页 clamp 到 `[1, pageCount]`，且只在目标页
+  不等于 `props.pageNumber` 时发出事件（`use-pager.ts:93-97`）。点击摘要文字（或 `brief` 关闭
+  后出现的齿轮图标）调用 `askPageSize`；`canAskPageSize: false` 时齿轮不显示且 `askPageSize`
+  内部也直接 return。
 
 源码目录：`src/lib/action/pager/`。
 
@@ -101,10 +107,13 @@ status: done
 
 ### 事件
 
-- **`change-page-number`**：载荷为目标页码（`number`）；点击首页 / 上一页 / 下一
-  页 / 尾页 / 某个页码 / 省略号跳页成功时触发。目标页码与当前相同时不触发。
-- **`change-page-size`**：载荷为新页大小（`number`）；通过输入框修改页大小成功
-  且与当前不同时触发。
+- **`change-page-number`**：载荷为目标页码 `number`（已 clamp 到 `[1, pageCount]`）；
+  点击首页 / 上一页 / 下一页 / 尾页按钮、或 `button` 模式数字页码时经 `gotoPage` 触发。
+  判断条件是 `pn != props.pageNumber`，因此若父级未把 `pageNumber` 更新为新值，连续点击
+  同一非当前页码会重复发出（实测 `pageNumber: 3` 下连点页码 5 两次收到两次 `5`）。
+- **`change-page-size`**：载荷为新页大小 `number`；`Prompt` 输入经 `parseInt` 解析后
+  必须非 `NaN` 且 `>= 1`（非法值弹 `Alert` 警告并 return），且 `pgsz != props.pageSize`
+  才发出（`use-pager.ts:146-160`）；取消 `Prompt` 不发。
 
 > 本组件同时继承 `CommonProps`（`className`、`style`），字段含义见
 > [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。

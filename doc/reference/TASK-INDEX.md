@@ -124,6 +124,7 @@ export const amountFields: FieldRefer[] = [
 - **首选**：日期 + 时刻 [TiInputDatetime](30.components/input/ti-input-datetime.md)、时刻 [TiInputTime](30.components/input/ti-input-time.md)、区间 [TiInputDateRange](30.components/input/ti-input-date-range.md)、月历 [TiCalendar](30.components/shelf/ti-calendar.md)；选一天见最小示例。
 - **最小示例**：[TiInputDate 例子](30.components/input/ti-input-date.md)。
 - **机制**：[use-input-range-api](40.features/range/use-input-range-api.md)、[DateTime](20.core-utils/110-datetime.md)（占位符非 moment / dayjs）。
+- **Calendar 严格返回值（可选）**：默认 change 保持 legacy（字符串月日不强制补零）；需严格按 valueType 返回 str/date/ms 与标准补零时给 [TiCalendar](30.components/shelf/ti-calendar.md) 传 valueTypeStrict: true（关键词：valueTypeStrict、Calendar 补零、valueType 严格返回）。
 - **备选/不要走弯路**：区间不是两个日期框；解析按 `timezone` / `valueTimezone`；清空发 `null`；[TiWeeks](30.components/shelf/ti-weeks.md) / [TiTimeSlots](30.components/shelf/ti-time-slots.md) 为 scaffold 占位。
 ### 3.4 单选、多选、开关与穿梭（选项组）｜别名：单选、多选、开关、穿梭框
 - **首选**：竖排多选 [TiCheckList](30.components/input/ti-check-list.md)；横排 [TiSwitcher](30.components/input/ti-switcher.md)；布尔 [TiToggle](30.components/input/ti-toggle.md) / [TiCheck](30.components/input/ti-check.md)；多选下拉 [TiMultiDroplist](30.components/input/ti-multi-droplist.md)；左右对照 [TiTransfer](30.components/input/ti-transfer.md)；紧凑切换 [TiDropTag](30.components/action/ti-drop-tag.md)；竖排单选见最小示例。

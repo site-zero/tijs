@@ -9,7 +9,7 @@ export default {
     keepSizes: {
       keepAt: 'Ti-Demo-TiLayoutGrid-simple-Sizes',
     },
-    style: {
+    gridStyle: {
       padding: '10px',
     },
     itemStyle: {

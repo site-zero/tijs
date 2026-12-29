@@ -20,7 +20,8 @@ status: done
 - 未勾选的字段会被禁用（`disabled` / `readonly`），编辑不了。
 - 回传的 `change` 载荷只包含勾中的字段；如果一个字段都没勾、且原 `data` 非空，会抛一个空
   对象表示「不做任何更新」。
-- 字段仍用表单的快速语法声明，如 `"#INPUT=name/姓名"`。
+- 字段可写显式 `{ name, title, comType }` 对象；也可用 `"#INPUT=name/姓名"` 快速语法，
+  但后者要求宿主事先执行过 `init_ti_std_fields()`（从 `@site0/tijs` 根导出）。
 
 源码目录：`src/lib/edit/batch-form/`。
 
@@ -30,28 +31,65 @@ status: done
 
 ```json
 {
-  "data": { "age": 23, "name": "xiaobai" },
+  "data": {
+    "age": 23,
+    "name": "xiaobai",
+    "is_admin": false
+  },
   "fields": [
-    "#INPUT=name/Name",
-    "#INPUT-INT=age/Age",
-    "#TOGGLE=is_admin/Is Admin"
+    {
+      "name": "name",
+      "title": "Name",
+      "comType": "TiInput"
+    },
+    {
+      "name": "age",
+      "title": "Age",
+      "comType": "TiInputNum"
+    },
+    {
+      "name": "is_admin",
+      "title": "Is Admin",
+      "comType": "TiToggle"
+    }
   ]
 }
 ```
+
+上面 JSON 是动态渲染 / schema 场景使用的 `comConf`（纯 Props 对象）。
 
 ### Vue 标签调用
 
 ```xml
 <TiBatchForm
-  :data="formData"
+  :data="{
+  age: 23,
+  name: 'xiaobai',
+  is_admin: false,
+}"
   :fields="[
-    '#INPUT=name/Name',
-    '#INPUT-INT=age/Age',
-    '#TOGGLE=is_admin/Is Admin'
-  ]"
-  @change="onBatchChange"
+  {
+    name: 'name',
+    title: 'Name',
+    comType: 'TiInput',
+  },
+  {
+    name: 'age',
+    title: 'Age',
+    comType: 'TiInputNum',
+  },
+  {
+    name: 'is_admin',
+    title: 'Is Admin',
+    comType: 'TiToggle',
+  },
+]"
+  @change="onChange"
 />
 ```
+
+两组写法中的 Props 名称与取值一一对应；Vue 标签上的 `@` 事件监听是外层宿主绑定，不属于 `comConf` Props（事件回写规则见[事件绑定](../../10.concepts/03-event-binding.md)）。
+最小例使用显式字段对象（自带 `comType`），不依赖 `#INPUT` 等预置字段快捷语法；若使用 `#INPUT=...` 快捷字符串，宿主须先调用根导出的 `init_ti_std_fields()` 初始化标准字段集，否则挂载会抛 `Fail to found field ['#INPUT=...']`（实测未初始化时 htmlLen 仅 7、报错抛出）。
 
 ## 控件参数
 
@@ -66,9 +104,16 @@ status: done
 
 ### 行为
 
-- **`changeMode`（`DataChangeMode`，默认 `"all"`）**：对外默认按 `all` 理解；组件内部实际
-  把底层表单设为 `"diff"`，再只挑出勾中的字段合并后抛出。
-- **勾选过滤**：未勾中的字段在视图上被禁用 / 只读，且其值不会进入 `change` 载荷。
+- **`changeMode`（`DataChangeMode`，本组件 `withDefaults` 默认 `"all"`）**：控制对外
+  `change` 载荷形态，但底层内嵌 `TiForm` 固定收到 `changeMode: "diff"`（`TiBatchForm.vue:15-20`
+  先 `omit` 外层 `changeMode` 再写死 `"diff"`）。`use-ti-batch-form-api.ts` 在收到 diff 后：
+  - 外层为 `all`：克隆 `props.data` 并合并本次差异得到完整对象，再按已勾选字段键 `pickBy`；
+  - 外层为 `diff`：只对本次差异 `pickBy` 已勾选键；
+  - 过滤结果为空且 `props.data` 非空时发一次 `{}`（表示本次无勾选字段更新；`props.data` 本身为空
+    时不发）；非空结果经 `!_.isEqual(props.data || {}, d2)` 判等后才发 `change`。
+- **勾选与禁用**：勾选表变化走 `onNameChange` 更新内部勾选表后调用 `onFormChange({})` 重算
+  并尝试发出 `change`（受上面判等约束）；视图层 `overrideVisibility` 设为 `"assign"`，未勾选
+  字段的 `disabled` 与 `readonly` 都是基于勾选态的函数。
 
 ### 外观
 
@@ -77,12 +122,16 @@ status: done
 
 ### 回调
 
-本组件无此组参数（字段勾选交互由标题渲染组件 `BatchFormName` 内置完成）。
+本组件 `BatchFormProps` 不声明回调函数 Props；字段标题勾选组件 `BatchFormName` 的 `name-change` 由内部 `onNameChange` 消费，不直接向外转发为 `name-change`。
 
 ### 嵌套
 
-本组件内部渲染 `TiForm`，字段标题统一由 `BatchFormName`（勾选框 + 标题）接管；不对外
-暴露插槽。
+- 内部渲染单个 `TiForm`，把 `props`（去掉 `defaultFieldTitleBy` 与外层 `changeMode`）
+  连同固定 `changeMode: "diff"`、`disabled` / `readonly` 判定函数和 `defaultFieldTitleBy`
+  （`comType: "BatchFormName"`，`dynamic: true`）一起传入。
+- 内部只监听 `TiForm` 的 `name-change`（勾选变化）与 `change`（表单值变化）；不对外暴露插槽。
+- 组件根节点即内层 `TiForm`，`CommonProps` 的 `style` / `className` 作为 `FormProps` 透传给
+  表单使用（源例 `style.width: "300px"` 生效）。
 
 ### 事件
 
@@ -95,9 +144,13 @@ status: done
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签已把 JSON 字段内联展开为字面量 Props，与 JSON 逐项相等（`@` 事件监听为外层宿主绑定除外）。
 
 ### 批量修改表单（`simple`）
+
+> **前置**：本例字段使用 `"#INPUT=..."` / `"#INPUT-INT=..."` / `"#TOGGLE=..."`
+> 快捷语法，宿主须先执行 `init_ti_std_fields()`（`import { init_ti_std_fields } from '@site0/tijs'`）
+> 再挂载；已实测先调用 `init_ti_std_fields()` 后本例挂载成功（htmlLen 4699、0 错误）。
 
 **JSON 配置**
 

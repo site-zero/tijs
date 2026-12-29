@@ -19,7 +19,11 @@ status: done
 使用时需要注意：
 
 - 条目可以声明 `path`（内部路由）或 `href`（外部链接）；声明了 `href` 时会渲染成
-  `<a>`，并按 `openNewTab` 决定是否在新标签页打开。
+  `<a :href>`，组件顶层 `openNewTab: true` 时再加 `target="_blank"`。但 `<a>` 上始终有
+  `@click.prevent`，浏览器默认跳转被阻止（`prevent` 不阻止冒泡，点击链接文字仍冒泡到
+  `<dt>` 触发一次 `fire`），实际跳转或 `window.open` 必须由调用方在 `fire` 中处理。
+- **禁用不过滤事件**：`disabled` 只影响样式类，禁用条目点击仍发 `fire`，调用方必须检查
+  `payload.disabled`。此外不要给本组件传 `className`（见「外观」），请用原生 `class`。
 - 当前项通过 `isCurrent`（`TiMatch` 表达式）声明，上下文是每个 `SideBarItem` 本身；
   命中的条目会加上 `is-current` 样式类。
 - 可见性 / 禁用有两种范式：A 范式写在每个条目上（`visible` / `enabled` + `vars`），
@@ -35,30 +39,51 @@ status: done
 {
   "items": [
     {
-      "key": "A",
+      "id": "A",
       "path": "/pets",
       "icon": "fas-shield-cat",
       "title": "Pets",
       "items": [
-        { "key": "A-1", "path": "/pets/dog", "icon": "fas-dog", "title": "Dog" }
+        {
+          "id": "A-1",
+          "path": "/pets/dog",
+          "icon": "fas-dog",
+          "title": "Dog"
+        }
       ]
     }
   ]
 }
 ```
 
+上面 JSON 是动态渲染 / schema 场景使用的 `comConf`（纯 Props 对象）。
+
 ### Vue 标签调用
 
 ```xml
 <TiSidebar
   :items="[
-    { key: 'A', path: '/pets', icon: 'fas-shield-cat', title: 'Pets', items: [
-      { key: 'A-1', path: '/pets/dog', icon: 'fas-dog', title: 'Dog' }
-    ] }
-  ]"
+  {
+    id: 'A',
+    path: '/pets',
+    icon: 'fas-shield-cat',
+    title: 'Pets',
+    items: [
+      {
+        id: 'A-1',
+        path: '/pets/dog',
+        icon: 'fas-dog',
+        title: 'Dog',
+      },
+    ],
+  },
+]"
   @fire="onFire"
 />
 ```
+
+两组写法中的 Props 名称与取值一一对应；Vue 标签上的 `@` 事件监听是外层宿主绑定，不属于 `comConf` Props（事件回写规则见[事件绑定](../../10.concepts/03-event-binding.md)）。
+`SideBarItem` 类型的键是 `id`（不是 `key`），显式给 `id` 既符合 TS 类型，又直接决定 `fire` 载荷与 DOM `id`。
 
 ## 控件参数
 
@@ -79,9 +104,11 @@ status: done
 ### 行为
 
 - **`useCapture`（`boolean`，默认 `false`）**：类型中已声明，当前版本视图未消费，
-  保留备用。
-- **`openNewTab`（`boolean`，默认 `false`）**：声明了 `href` 的条目是否在新标签页
-  打开（`<a target="_blank">`）。
+  未接线，不建议依赖。
+- **`openNewTab`（`boolean`，默认 `false`）**：组件顶层属性（写在 `TiSidebar` 上并传给
+  递归的 `TiSidebarItem`，不是 `SideBarItem` 字段——实测只写在条目对象里无效）。为 `true`
+  时 `<a>` 有 `target="_blank"`，但因 `@click.prevent` 浏览器仍不会原生打开新标签页，需要
+  调用方在 `fire` 中自行打开。
 - **`isHidden`（`(item: SideBarItem) => boolean`，无默认值）**：B 范式的隐藏判定
   函数，优先级高于条目自带的 `visible`。
 - **`isDisabled`（`(item: SideBarItem) => boolean`，无默认值）**：B 范式的禁用
@@ -91,7 +118,11 @@ status: done
 
 本组件未暴露颜色 / 字号 / 间距 Props；层级缩进由 `depth` 自动渲染
 `as-indent-block` 占位块，其余样式由 `ti-sidebar.scss` / `ti-sidebar-item.scss`
-内置。需要定制时通过 `className`（Vue 标签层）挂外部类。
+内置。挂外部类请用原生 `class`（Vue 模板 `class` 属性会 fallthrough 合并到根 `<nav>`，
+实测 `class="native-cls"` 得 `ti-sidebar native-cls`）。**不要传 `className` / `class-name`**：
+`SidebarProps` 未继承 `CommonProps`，`className` 不在声明 props 中，落到根元素时会作为
+DOM `className` 属性整体赋值并覆盖内置 `ti-sidebar` 类（实测 `className: 'only-cn'` 后根类
+只剩 `only-cn`）。
 
 ### 回调
 
@@ -104,9 +135,16 @@ status: done
 
 ### 事件
 
-- **`fire`**：载荷为解析后的 `StrictSidebarItem`（含 `id`、`depth`、`current`、
-  `hidden`、`disabled`、`path`、`href`、`icon`、`title`、`items`）；点击任意
-  未禁用条目时触发。
+- **`fire`**：载荷是 `TiSidebarItem` 点击时发出的组件 `props`（基础字段为
+  `id`、`depth`、`current`、`hidden`、`disabled`、`path`、`href`、`icon`、`title`、`items`，
+  实测还包含条目组件自身的 `useCapture`、`openNewTab` 键；`id` 取 `item.id`，未声明时按
+  `D{depth}-I{index}` 生成，源例里的 `key` 字段不参与 `id` 生成也不进入载荷）。点击任意
+  条目都会触发——**包括 `disabled: true` 的条目**（实测点击禁用条目的 `<dt>` 与 `<a>` 各发
+  一次 `fire`）：`TiSidebarItem.vue:34` 无条件 `emit('click-item', props)`，`use-sidebar-item.ts:81-83`
+  无条件转发 `emit('fire', it)`，`ti-sidebar-item.scss` 也没有 `pointer-events: none` 拦截。
+  `isDisabled` / `enabled` 只改变 `disabled` 字段与 `is-disabled` 样式类；默认拦截不关闭、
+  不做源码改动，业务侧必须在 `fire` 处理函数开头自行判断 `if (payload.disabled) return`。
+  条目隐藏时（`hidden` 为真）外层模板不渲染该条目，自然点不到。
 
 ## 更多例子
 

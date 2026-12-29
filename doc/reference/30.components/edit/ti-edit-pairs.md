@@ -38,77 +38,107 @@ status: done
 }
 ```
 
+上面 JSON 是动态渲染 / schema 场景使用的 `comConf`（纯 Props 对象）。
+
 ### Vue 标签调用
 
 ```xml
-<TiEditPairs :value="configObj" @change="onConfigChange" />
+<TiEditPairs
+  :value="{
+  name: 'xiaobai',
+  age: 12,
+  actived: true,
+}"
+  @change="onChange"
+/>
 ```
+
+两组写法中的 Props 名称与取值一一对应；Vue 标签上的 `@` 事件监听是外层宿主绑定，不属于 `comConf` Props（事件回写规则见[事件绑定](../../10.concepts/03-event-binding.md)）。
 
 ## 控件参数
 
 ### 数据
 
-- **`value`（`Vars | string`，无默认值）**：要编辑的对象；传字符串按 JSON5 解析，传对象
-  直接使用。`null` / `undefined` 按空对象处理。
-- **`valueType`（`"obj" | "str" | "auto"`，默认 `"auto"`）**：声明 `value` 的形态；
-  `"auto"` 时按当前传入值自动判断对象还是字符串。
-- **`fieldDepth`（`number`，默认 `0`）**：递归分析对象的层数。`0` 表示无穷递归，所有
-  非叶子键都展平为点路径字段；`1` 表示只把第一层当字段（嵌套对象整体成一个字段）；
-  `2` 以此类推。
-- **`fields`（`Record<string, FieldRefer>`，无默认值）**：按字段名（点路径，如
-  `general.name`）精细指定每个字段用哪个控件配置；支持按路径前缀试退——声明了 `general`
-  则所有 `general.*` 字段默认套用，更细的路径再覆盖。
-- **`defaultFields`（`Partial<Record<FieldValueType, FieldRefer>>`，无默认值）**：按值类型
-  覆盖默认控件映射。内置映射为：布尔 → `TiToggle`、数字 → `TiInputNum`、字符串 →
-  `TiInput`、数组 → `TiInputMultiLines`、时间 → `TiInputDateTime`、普通对象 →
-  `TiCodeEditor`（json 模式）。
-- **`groups`（`EditPairsGroup[]`，无默认值）**：字段分组定义。每组形如
-  `{ text, value, fields }`，`fields` 是字段名列表，支持 `*` 通配、`^` 正则、
-  `---` 分隔标签。通常需要一个 `{ text: "Other", value: "o", fields: ["*"] }` 兜底
-  容纳未归入任何组的字段。
-- **`titles` / `icons` / `tips`（`Record<string, ...>`，无默认值）**：按字段名点路径
-  覆盖字段标题、标题图标、提示信息，优先级高于 `fields` 里的同名配置。
+- **`value`（`Vars | string`，无默认值）**：要编辑的对象；为字符串一律经 `JSON5.parse` 解析
+  （`use-edit-pairs-api.ts:25-32`），传对象直接用，`null`/`undefined` 按 `{}` 处理。
+- **`valueType`（`"obj" | "str" | "auto"`，默认 `"auto"`）**：仅用于算出内部计算属性
+  `api.ValueType`（`"auto"` 时按 `value` 是否为字符串给出 `str`/`obj`），**当前版本没有任何
+  消费方**：`change` 始终抛出底层表单回传的 `data` 对象（`Vars`），不会因为 `value` 是字符串
+  就回传字符串——实测 `valueType: 'obj'` 配字符串 `'{"a":1}'` 仍解析为 `{a:1}` 按对象编辑。
+- **`fieldDepth`（`number`，默认 `0`）**：递归展开普通对象（`_.isPlainObject`）的深度上限，
+  条件是 `maxDepth <= 0 || depth < maxDepth`，其中 `depth = path.length`（`build-obj-form-fields.ts:24-32`）：
+  - `0` 或负数：不限深度，全部非叶子对象递归成点路径字段；
+  - `1`：`depth` 为 0 的顶层普通对象值仍会递归一次，到 `depth` 为 1 的子字段才停止——所以
+    `general` 这个嵌套对象本身**不会**整体成字段。实测 `{ general: { name: 'a', phone: { work: '1', mobile: '2' } }, flag: true }`
+    在 `fieldDepth: 0` 和 `2` 下都得到 `general.name`、`general.phone.work`、`general.phone.mobile`、`flag`；
+    在 `fieldDepth: 1` 下得到 `general.name`、`general.phone`（对象，走 `TiCodeEditor`）、`flag`。
+- **`fields`（`Record<string, FieldRefer>`，无默认值）**：按**完整点路径精确键**查
+  `fields[kpath] || dft_fld`（`gen-obj-form-field.ts:50`），**没有前缀回退**：实测只配
+  `fields: { general: { comType: 'TiLabel' } }` 时，`general.name` 仍是默认 `TiInput`，只有键名恰好
+  为 `general` 的字段才会命中。值可为字段定义字符串快捷引用或字段对象（经 `useObjFields().getFieldBy` 解析）。
+  另外生成字段时标题最终写为 `titles[kpath] || key`（末级键名），会覆盖 `fields[kpath]` 自带的
+  `title`（见下条）。
+- **`defaultFields`（`Partial<Record<FieldValueType, FieldRefer>>`，无默认值）**：按值类型覆盖默认
+  控件映射。内置映射（`dft-obj-fields.ts`）为：`Boolean`→`TiToggle`、`Number`/`Integer`/`Float`→
+  `TiInputNum`（其 `type` 统一为 `"Number"`）、`String`→`TiInput`、`Array`→`TiInputMultiLines`、
+  `AMS`/`Timestamp`→`TiInputDateTime`、`Object`→`TiCodeEditor`（`comConf: { type: "json" }`）、
+  `Raw`→`TiInput`。
+- **`groups`（`EditPairsGroup[]`，无默认值）**：字段分组定义。每组形如 `{ text, value, fields }`，
+  `fields` 是字段名列表，支持 `*` 通配、`^` 正则、`---` 分隔标签（由 `group_obj_fields` 处理）。
+  在 `formMode: "form"` 时作为 `FormConfig.fields` 传给 `TiForm`（嵌套分组字段组）；`formMode`
+  为 `"tabs"` 时建议配 `{ text: "Other", value: "o", fields: ["*"] }` 兜底未分组字段。
+- **`titles` / `icons` / `tips`（`Record<string, ...>`，无默认值）**：同样按**完整点路径精确键**
+  取值（无前缀回退）。`titles[kpath]` 或末级键名（二者都非空时）覆盖 `fld.title`；`icons[kpath]`
+  非空时覆盖 `titleIcon`；`tips[kpath]` 非空时覆盖 `tip`（未给出 `icons`/`tips` 键时保留 `fields[kpath]`
+  自带的 `titleIcon`/`tip`）。
 
 ### 行为
 
-- **`readonly`（`boolean`，无默认值）**：只读模式，透传给底层表单。
-- **`formMode`（`"tabs" | "form"`，默认 `"form"`）**：呈现方式。`"form"` 用 `TiForm`
-  渲染单页表单；`"tabs"` 用 `TiTabsForm` 按 `groups` 分标签页渲染。
-- **`nameEditable`（`boolean`，无默认值）**：类型已声明，当前版本视图未接线，保留备用
-  （用于允许编辑字段名 / 新增键值对）。
-- **`newButton`（`ButtonProps`，无默认值）**：类型已声明，当前版本视图未接线，保留备用
-  （用于声明「新增自定义键」按钮）。
+- **`readonly`（`boolean`，无默认值）**：若放在 `formConf.readonly` 中传给底层表单生效；
+  `EditPairsProps` 顶层类型声明的 `readonly` **不会自动合并进 `FormConfig`**（`gui-edit-pairs-form.ts`
+  只合并默认配置、`props.formConf` 与 `props.tabsConf`），顶层传 `readonly` 不会下发给表单。
+- **`formMode`（`"tabs" | "form"`，默认 `"form"`）**：`"tabs"` 渲染 `TiTabsForm`，否则渲染 `TiForm`
+  （`api.FormMode` 缺省回退 `"simple"`，模板走 `v-else` 的 `TiForm` 分支）。
+- **`nameEditable`（`boolean`，无默认值）**：类型已声明，当前版本视图与字段构建均未接线
+  （代码中无读取点），不支持编辑字段名，调用方不要依赖。
+- **`newButton`（`ButtonProps`，无默认值）**：类型已声明，当前版本视图未接线（无读取点），
+  不提供「新增键值对」按钮，调用方不要依赖。
 
 ### 外观
 
-- **`formConf`（`Omit<FormProps, "data" | "fields">`，无默认值）**：底层 `TiForm` 的
-  补充配置，会覆盖内置的布局默认值（`layoutHint: 1`、`maxFieldNameWidth: 80`、
-  `bodyPartGap: "s"` 等）。
-- **`tabsConf`（`TabsAspect`，无默认值）**：仅 `formMode` 为 `"tabs"` 时生效，单独指定
-  Tabs 的外观配置。
+- **`formConf`（`Omit<FormProps, "data" | "fields">`，无默认值）**：底层 `TiForm` / `TiTabsForm`
+  的补充配置，覆盖内置默认项。默认项实测为：`layoutHint: 1`、`maxFieldNameWidth: 80`、
+  `bodyPartGap: "s"`、`style: { padding: "var(--ti-gap-m)" }`、`changeMode: "all"`、
+  `fields`（构建后字段/分组）、`data`（解析后的 `ValueObj`）。
+- **`tabsConf`（`TabsAspect`，无默认值）**：仅 `FormMode === "tabs"` 时通过 `_.assign(re, props.tabsConf)`
+  **合进同一个 `FormConfig` 对象**（不是单独只给标签条的外观对象，若放入表单字段同名键也会覆盖表单配置）。
+- `className` / `style` 等顶层 `CommonProps` 不在 `FormConfig` 装配中，根为单个 `TiForm` 或
+  `TiTabsForm` 组件节点，`style` 走 fallthrough / 内层样式，请优先用 `formConf.style`。
 
 ### 回调
 
-本组件无此组参数（字段级控件选择通过 `fields` / `defaultFields` 数据配置完成，不接受
-函数注入）。
+本组件不声明回调函数 Props（字段级控件通过 `fields` / `defaultFields` 配置，表单外观通过 `formConf` 配置）。
 
 ### 嵌套
 
-本组件本身不暴露插槽，内部按 `formMode` 渲染 `TiForm` 或 `TiTabsForm`；表单的列、分组、
-字段控件全部由上述数据属性驱动。
+- `formMode === "tabs"` 渲染 `<TiTabsForm v-bind="FormConfig" @change="onFormChange" />`（已修复转发）；
+  否则渲染 `<TiForm v-bind="FormConfig" @change="onFormChange" />`。两者共用同一个 `onFormChange`。
+- 组件自身不暴露插槽，不直接把字段 `change-fields` 等事件向外转发，对外只有 `change`。
 
 ### 事件
 
-- **`change`**：载荷为编辑后的完整对象（`Vars`）；底层表单内容变化时触发。当前模板里
-  仅 `TiForm` 分支显式绑定了 `@change`，`TiTabsForm` 分支未显式接事件，tabs 模式下的
-  事件回写需以实际运行结果为准。
+- **`change`**：载荷为底层表单回传的编辑后数据 `data`（`Vars`）。两种 `formMode` 都已接线转发：
+  - `form`：`TiForm` 的 `change` → `onFormChange(data)` → `emit('change', data)`（默认 `FormConfig.changeMode` 为 `"all"`，载荷为合并后的整份对象，可被 `formConf.changeMode` 改为 `"diff"`）；
+  - `tabs`：修复后模板显式绑定 `@change="onFormChange"` 于内部 `TiTabsForm`。修复前实测 tabs 模式子表单 emit `change` 外层收到 0 次；加上该绑定后实测外层收到 1 次且载荷原样一致。注意内层 [TiTabsForm](../shelf/ti-tabs-form.md) 纯切换页签本身不发 `change`，页内字段改动才发。
 
-> 本组件同时继承 `CommonProps` 与 `TabsAspect`，字段含义见
-> [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
+
+> 类型上继承 `TabsAspect`（`TabsFormProps` 的表单字段集合适用于 `tabsConf`）与表单配置；
+> 顶层 `CommonProps` 字段未并入 `FormConfig`，根样式建议经 `formConf.style` 传入。共享概念见
+> [共享 Props](../../10.concepts/02-common-props.md)。
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签已把 JSON 字段内联展开为字面量 Props，与 JSON 逐项相等（`@` 事件监听为外层宿主绑定除外）。
 
 ### 简单对象（`simple`）
 
@@ -233,7 +263,7 @@ status: done
 
 `TiEditPairs` 适合「结构动态、先跑起来再说」的对象编辑：拿到对象自动生成表单，省去手写
 字段定义。需要固定业务字段、校验规则、复杂布局时，直接用 `TiForm` 更可控；需要编辑一段
-裸 JSON 文本而非结构化对象时，改用 `TiCodeEditor`。注意 `nameEditable`、`newButton`
+裸 JSON 文本而非结构化对象时，改用 `TiCodeEditor`。注意 `readonly` 顶层不会自动透传，`nameEditable`、`newButton`
 当前未接线，不要依赖它们做「新增键值对」交互。
 
 ## 延伸阅读

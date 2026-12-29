@@ -39,25 +39,54 @@ status: done
 
 ```json
 {
-  "data": { "name": "Stripes", "age": 5 },
+  "data": {
+    "name": "Stripes",
+    "age": 5
+  },
   "defaultComType": "TiInput",
   "fields": [
-    { "title": "名称", "name": "name", "required": true },
-    { "title": "年龄", "name": "age", "type": "Integer" }
+    {
+      "title": "名称",
+      "name": "name",
+      "required": true
+    },
+    {
+      "title": "年龄",
+      "name": "age",
+      "type": "Integer"
+    }
   ]
 }
 ```
+
+上面 JSON 是动态渲染 / schema 场景使用的 `comConf`（纯 Props 对象）。
 
 ### Vue 标签调用
 
 ```xml
 <TiGridFields
-  :data="formData"
+  :data="{
+  name: 'Stripes',
+  age: 5,
+}"
   default-com-type="TiInput"
-  :fields="fields"
+  :fields="[
+  {
+    title: '名称',
+    name: 'name',
+    required: true,
+  },
+  {
+    title: '年龄',
+    name: 'age',
+    type: 'Integer',
+  },
+]"
   @change="onChange"
 />
 ```
+
+两组写法中的 Props 名称与取值一一对应；Vue 标签上的 `@` 事件监听是外层宿主绑定，不属于 `comConf` Props（事件回写规则见[事件绑定](../../10.concepts/03-event-binding.md)）。
 
 ## 控件参数
 
@@ -73,19 +102,31 @@ status: done
 - **`title`（`string | TextArm | (ctx) => string`，无默认值）**：表单头部标题，支持 `i18n:`
   前缀、`Tmpl` 模板与按 `data` 动态计算；配 `titleType` 指定为 `text` 还是 `html`。
 - **`tip`（`string | null`，无默认值）**：表单尾部说明文字，`tipType` 指定文本类型。
-- **`emptyRoadblock`（`RoadblockProps`，无默认值）**：`data` 为空时显示的空数据占位块，
-  默认文案为「empty-data」，可整对象覆盖。
+- **`emptyRoadblock`（`RoadblockProps`，无默认值）**：模板条件是
+  `v-if="isEmptyData && props.emptyRoadblock"`（`TiGridFields.vue:229`）——**只有显式传入非空
+  `emptyRoadblock` 且 `data` 为空时才渲染挡路板**；未传时不显示空态占位（默认配置里的
+  `text: 'i18n:empty-data'` 只在传入后做 `_.assign` 兜底）。
 
 ### 行为
 
 - **`changeMode`（`"diff" | "all"`，默认 `"diff"`）**：`change` 事件载荷形态；`diff` 只带
   差异，`all` 带合并后的整条记录。
-- **`allowUndefinedFields`（`boolean`，默认 `true`）**：改动了 `fields` 里没定义的字段时，
-  视为合法放行；置 `false` 则报 `FIELD_UNDEFINED`。
-- **`makeVirtualField`（`true | (change) => field`，默认 `true`）**：遇到未定义字段时是否
-  自动补一个虚拟字段继续处理；传函数可自定义虚拟字段构造。
-- **`blockInvalid`（`boolean`，无默认值）**：校验失败时是否不发 `change`（仍会发
-  `change-validate`）。
+- **`allowUndefinedFields`（`boolean`，`withDefaults` 默认 `true`）** 与
+  **`makeVirtualField`（`true | (change) => field`，`TiGridFields.vue:33-43` **未设默认值**，
+  缺省为 `undefined`）**：两个选项的真实作用范围**不包括主字段 `tidyValueChange` 首段**：
+  - 子控件上报字段改动后，`tidyValueChange`（`use-field-change.ts:307-313`）先 `getField(change.uniqKey)`，
+    查不到字段就**立即** `notifyValidation({ type: 'FIELD_UNDEFINED' })` 并 `return`——位于
+    `verifyFieldChange`（含 `allowUndefinedFields` 放行分支 `:135-140`）与虚拟字段构造之前。
+  - 因此主字段路径上无论这两个选项怎么设，未定义字段改动都发 `change-validate` 且不发 `change`：
+    实测 `allowUndefinedFields: true, makeVirtualField: true` 与两者均 `false` 时，触发 `ghost`
+    字段改动都得到 `change` 0 次、`change-fields` 0 次、`change-validate` 1 次（`type: 'error'`、
+    `uniqKey: 'ghost'`、`name: '-unknown-'`）。
+  - 它们真正生效的位置是 `verifyFieldChange` 内部（`:136`）与 `applyFieldChange` 中 `linkFields`
+    联动产生的附加字段（`:230`）——`linkFields` 返回了字段表外的键时，这两个选项决定是否放行/补字段。
+    不要依赖它们把视图外的未声明字段改动并入 `change`。
+- **`blockInvalid`（`boolean`，无默认值）**：默认 `undefined`（ falsy ）时校验失败只发
+  `change-validate` **仍继续**执行后续 `change` 流程；置 `true` 才在 `tidyValueChange:347-349`
+  提前 return 阻断 `change`（未定义字段的提前 return 不受它影响，始终阻断）。
 - **`linkFields`（`Record<uniqKey, loader>`，无默认值）**：字段联动；指定字段改动后异步
   回调，返回的字段改动会一并合并进本次 `change-fields`。它只改字段值（如清空子字段），
   不负责过滤候选；候选过滤由字段控件的 `optionFilter` 负责，两者可组合使用，选型示例见
@@ -147,12 +188,14 @@ status: done
 
 ### 事件
 
-- **`change`**：载荷为 `Vars`；任一子控件改动并通过校验后触发。载荷形态由 `changeMode`
-  决定（差异 / 整条记录）。
-- **`change-fields`**：载荷为 `FieldChange[]`（`{uniqKey, name, value, oldVal}` 列表）；
-  每次 `change` 同步发出，反映本次改动涉及的全部字段（含联动字段）。
-- **`change-validate`**：载荷为 `{name, uniqKey, type: "error", text}`；字段必填为空、格式
-  非法或未定义时报错；校验通过不发。
+- **`change`**：载荷为 `Vars`；已定义字段改动经校验处理且 `checkEquals` 未把空差异过滤掉时触发
+  （`checkEquals` 为真且 `getDiffData` 为空 diff 时跳过，见 `use-field-change.ts:365-375`）。形态由
+  `changeMode` 决定（默认 `"diff"` 只发差异对象；`"all"` 发合并后的记录）。
+- **`change-fields`**：载荷为 `FieldChange[]`（`{uniqKey, name, value, oldVal}` 列表）；已知字段
+  触发 `change` 时紧接其后同步发出（同一轮改动，含 `linkFields` 联动字段）。
+- **`change-validate`**：载荷 `{name, uniqKey, type: "error", text}`（如未定义字段时实测
+  `name` 为 `"-unknown-"`、`uniqKey` 为原字段键）；必填为空、格式非法或未定义字段时触发，
+  校验通过不向外发 `change-validate`（内部 `OK` 结果不会转成该事件）。
 - **`name-change`**：载荷为 `FieldChange`；字段标题本身可编辑（`defaultFieldTitleBy`）时，
   标题值变化触发。
 - **`dom-ready`**：载荷为 `{el, main}`；组件挂载后立即触发一次，给出根节点与表单体节点。
@@ -164,7 +207,7 @@ status: done
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签已把 JSON 字段内联展开为字面量 Props，与 JSON 逐项相等（`@` 事件监听为外层宿主绑定除外）。
 
 ### 简单栅格（`simple`）
 

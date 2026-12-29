@@ -48,18 +48,16 @@ status: done
 
 ### 数据
 
-- **`value`（`any`，无默认值）**：点击时携带的载荷，会作为参数传给 `action`，或作为
-  `click` 事件的载荷向外发出。
-- **`text`（`string`，默认 `"Button"`）**：按钮上显示的文字；`autoI18n` 开启时支持
-  `i18n:` 前缀。
-- **`icon`（`IconInput`，无默认值）**：显示在文字左侧的图标，传入图标名即可。
+- **`type`（`LogicType`，无默认值）**：按钮状态色类型（如 `primary` / `danger` / `info` /
+  `warn` / `success`）。
+- **`icon` / `text`（`IconInput` / `string`，无默认值）**：图标与按钮文字；`text` 支持 `i18n:`。
+- **`value`（`any`，无默认值）**：随 `click` 或 `action` 抛出的原值载荷（对象、数字均可，
+  原样传入不做序列化）。
 
 ### 行为
 
-- **`autoI18n`（`boolean`，默认 `true`）**：是否对 `text` 做 `i18n:` 前缀解析；关闭后
-  文字按原样显示。
-- **`stopPropagation`（`boolean`，无默认值）**：点击时是否调用原生
-  `Event.stopPropagation()` 拦截冒泡。
+- **`action`（`Callback1<any>`，无默认值）**：声明后点击左键执行 `action(props.value)`
+  替代 `click` 事件；不传 `action` 时发出 `click`。右中键点击不触发。
 
 ### 外观
 
@@ -89,9 +87,12 @@ status: done
 
 ### 事件
 
-- **`click`**：载荷为 `props.value`；点击按钮时触发。若声明了 `action`，本事件不会发出。
+- **`click`**：载荷为 `props.value` 原值（未传 `value` 时载荷为 `undefined`）；根节点监听
+  `@click.left`，鼠标左键点击按钮时触发一次。若声明了 `action`，调用 `action(props.value)`
+  替代本事件，本事件不会发出。最小例中 Vue 的 `@click` 即对应这个事件，JSON `comConf`
+  不含监听器，两组 Props 值一致。
 
-> 本组件同时继承 `CommonProps`（`className`、`style`），字段含义见
+> 本组件根节点合并 `className` 与 `style` 到底层盒样式（已挂载实测生效），共享字段见
 > [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
 
 ## 更多例子
@@ -109,7 +110,8 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiButton />
+<TiButton
+/>
 ```
 
 ### 颜色按钮（`with-color`）

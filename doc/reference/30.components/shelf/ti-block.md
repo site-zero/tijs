@@ -43,11 +43,27 @@ status: done
 }
 ```
 
+上面 JSON 是动态渲染 / schema 场景使用的 `comConf`（纯 Props 对象）。
+
 ### Vue 标签调用
 
 ```xml
-<TiBlock title="MyBlock" name="mine" com-type="TiRoadblock" :com-conf="roadblockConf" />
+<TiBlock
+  class-name="fit-parent"
+  title="MyBlock"
+  name="mine"
+  com-type="TiRoadblock"
+  :com-conf="{
+  className: 'is-warn-r',
+  icon: 'fas-person-digging',
+  text: 'Construction ahead please detour',
+  opacity: 0.4,
+}"
+  @fire="onFire"
+/>
 ```
+
+两组写法中的 Props 名称与取值一一对应；Vue 标签上的 `@` 事件监听是外层宿主绑定，不属于 `comConf` Props（事件回写规则见[事件绑定](../../10.concepts/03-event-binding.md)）。
 
 ## 控件参数
 
@@ -60,21 +76,29 @@ status: done
 
 ### 行为
 
-- **`overflowMode`（`"cover" | "fit" | "auto"`，默认 `"auto"`）**：内容区溢出处理；
-  `cover` 严格限定区域、超出滚动，`auto` 被内容撑开。
-- **`blockFit`（`"fit" | "cover" | "auto"`，无默认值）**：块本身适配区域方式。
-- **`events`（`Record<原生事件, 适配名>`，无默认值）**：子控件事件适配表，命中的事件会被
-  重命名并包进 `happen` 事件向外发。
+- **`overflowMode`（`"cover" | "fit" | "auto"`，默认 `"auto"`）**：在 `TopClass` 拼成根类
+  `overflow-${overflowMode ?? 'auto'}`（如 `overflow-auto`、`overflow-cover`），由样式系统解释。
+- **`blockFit`（`"fit" | "cover" | "auto"`，无默认值）**：**声明未接线**——只在类型中声明，
+  `use-block.ts` 与 `TiBlock.vue` 均未读取（实测传 `blockFit: 'cover'` 根上无 cover 类）。
+  注意它与 `TiLayoutGrid` 布局项 `LayoutItem.blockFit` 不是同一处逻辑（后者由 `layout-support.ts`
+  消费为 `cover-parent` / `fit-parent` 类，见 `ti-layout-grid.md`）。
+- **`events`（`Record<string, boolean | string | EmitAdaptorHandler>`，无默认值）**：传给
+  `useEmitAdaptor` 的内容控件事件适配表。字符串值经 `Tmpl` 适配事件名（上下文含 `{eventName, payload}`，
+  实测 `'renamed:${eventName}'` 得到事件名 `'renamed:change'`）；原始 DOM `Event` 默认被忽略不冒泡。
+  命中的子控件事件包成 `happen` 发出。
 
 ### 外观
 
-- **`icon`（`IconInput`，无默认值）**：标题栏左侧图标；有它或 `title` 才渲染标题栏。
-- **`title`（`string`，无默认值）**：标题栏文字，会做 `i18n:` 解析。
-- **`blockClass` / `headClass` / `headStyle` / `titleStyle`**：根节点、标题栏、标题文字的
-  类与样式。
+- **`icon`（`IconInput`，无默认值）**：标题栏左侧图标。
+- **`title`（`string`，无默认值）**：标题栏文字，经 `I18n.text` 解析。
+- **标题栏显示条件**：`showHeadBar` 为 `icon || title || headClass || headStyle` 任一非空即为真
+  （`use-block.ts:46-49`）——只传 `headClass` 或 `headStyle` 也会渲染 `<header>`，根栅格行模板
+  从 `1fr` 切为 `auto 1fr`。
+- **`blockClass` / `headClass` / `headStyle` / `titleStyle`**：`blockClass` 与 `className` 一起并入根
+  `TopClass`；其余为标题栏与标题文字的类与样式。
 - **`bodyClass` / `bodyStyle`**：内容包裹层类与样式。
 - **`mainClass` / `mainStyle`**：主内容区类与样式。
-- **CssGridItem**：作为布局格子时的 `gridRow` / `gridColumn` 等定位（由父布局下发）。
+- **CssGridItem**：`gridRow` / `gridColumn` 等经 `pickGridItemStyle` 进入根 `TopStyle`（由父布局下发）。
 
 ### 回调
 
@@ -91,13 +115,21 @@ status: done
 
 ### 事件
 
-- **`fire`**：载荷为 `ActionBarEvent`；标题栏动作按钮被触发时由内部 `TiActionBar` 上报。
-- **`happen`**：载荷为 `{eventName, orginName, data, block: {title, name}}`；子控件事件经
-  `events` 适配后汇总到这里，`block` 字段标明来源块。
+- **`fire`**：载荷为 `ActionBarEvent`；标题栏动作按钮（`actions` / `actionBar`）被触发时由内部
+  `TiActionBar` 原样上报。
+- **`happen`**：两类来源：
+  1. 内容控件（`comType` + `comConf`）事件经 `events` 适配后包成 `{eventName, orginName, data, block: {title, name}}`
+     （`orginName` 是源码原始拼写，值为原始事件名；`block` 由 `_.pick(props, 'title', 'name')` 生成，
+     未传时为 `{title: undefined, name: undefined}`）；
+  2. 内容控件若是嵌套布局块并抛出 `_sub_block`，`onBlock` 把该 `BlockEvent` **原样** `emit('happen', event)`，
+     不再附加外层 `block` 字段（`TiBlock.vue:40-42,97`）。
 
-> 本组件同时继承 `CommonProps`（`className`、`style`），共享 Props 见
-> [共享 Props](../../10.concepts/02-common-props.md)。组件通过 `defineExpose` 暴露
-> `getCom()`（取内容控件实例）与 `isMyName(name)`。
+
+> `CommonProps` 落根情况：`className` 合入根 `TopClass` 生效；**`props.style` 不生效**——`TiBlock.vue`
+> 设了 `inheritAttrs: false` 且 `use-block.ts:69-72` 的 `TopStyle` 只合并栅格行模板与 CssGridItem 定位，
+> 不含 `props.style`（实测根内联样式只有 `grid-template-rows` 等），要加内联样式请用 `bodyStyle` / `mainStyle` /
+> `headStyle` 或外层容器。共享字段见 [共享 Props](../../10.concepts/02-common-props.md)。组件通过 `defineExpose`
+> 暴露 `getCom()`（取内容控件实例）与 `isMyName(name)`。
 
 ## 更多例子
 
