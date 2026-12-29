@@ -16,6 +16,15 @@ status: draft
 一组响应式状态（`Yes`、`Text`、`Icon`、`DomClass`……）和一个 `emitToggle` 切换
 函数。`TiToggle` 与 `TiCheck` 直接以它为内部逻辑。
 
+## 适用组件
+
+- **`TiCheck`** —— `CheckProps` 交叉了 `BooleanProps`（`src/lib/input/check/ti-check-types.ts:5`），
+  `TiCheck.vue:30` 调用 `useBooleanInput(props, { emit })`。组件文档见
+  [ti-check](../../30.components/input/ti-check.md)。
+- **`TiToggle`** —— `ToggleProps` 交叉了 `BooleanProps`（`src/lib/input/toggle/ti-toggle-types.ts:11`），
+  `TiToggle.vue:21` 调用 `useBooleanInput(props, { emit })`。组件文档见
+  [ti-toggle](../../30.components/input/ti-toggle.md)。
+
 ## 输入 Props
 
 `BooleanProps`（声明于 `use-boolean-input.ts`），并混入 `ReadonlyProps`（只读判断，
@@ -30,12 +39,8 @@ status: draft
 
 ## 返回值 API
 
-```ts
-const Bool = useBooleanInput(props, { emit });
-```
-
-第二参数 `BooleanOptions` 只需提供 `emit`，切换时发出 `change` 事件。返回一组
-`computed` 状态与函数：
+第二参数 `BooleanOptions` 只需提供 `emit`（`(event: 'change', payload: any) => void` 形态），切换时发出
+`change` 事件。返回一组 `computed` 状态与函数：
 
 - **`rawValue`** —— 直接反射 `props.value`。
 - **`Yes`** —— 当前值是否为真（`isTrue` 或与 `values[1]` 深比较）。
@@ -52,25 +57,44 @@ const Bool = useBooleanInput(props, { emit });
 - **与 `ReadonlyProps`**：只读状态同时拦截切换动作与视图类名。
 - **与图标体系**：`icon` 支持 `IconInput` 任意形态，渲染统一交给 `Icons.fontIconHtml`。
 
-典型调用片段（`TiToggle.vue` 风格）：
+完整可编译调用示例（`TiToggle.vue` 风格的 props/emit 及业务枚举形态）：
 
 ```ts
+import { useBooleanInput } from "@site0/tijs";
+import type { BooleanProps, BooleanEmitter, ReadonlyProps } from "@site0/tijs";
+
+const emitted: unknown[] = [];
+const emit: BooleanEmitter = (event, payload) => {
+  if (event === "change") emitted.push(payload);
+};
+
+// 常规 props 示例
+const props: BooleanProps & ReadonlyProps = {
+  value: "on",
+  values: ["off", "on"],
+  text: ["停用", "启用"],
+};
 const Bool = useBooleanInput(props, { emit });
 
-// 模板里直接用：<span :class="Bool.DomClass"> {{ Bool.Text }} </span>
-// 点击切换：@click="Bool.emitToggle()"
-```
+// 当前为真，emitToggle 把假值写出去：emit('change', 'off')
+Bool.emitToggle();
 
-业务枚举值的用法：
+// 自定义真假值对（数字默认 [0, 1]，布尔默认 [false, true]）
+const numEvents: any[] = [];
+const BoolNum = useBooleanInput(
+  { value: 0 },
+  { emit: (_ev, v) => { numEvents.push(v); } },
+);
+BoolNum.emitToggle();
 
-```ts
-// props: { value: 'on', values: ['off', 'on'], text: ['停用', '启用'] }
-// 点一次 → emit('change', 'off')，再点 → emit('change', 'on')
+if (emitted.length !== 1 || emitted[0] !== "off" || numEvents[0] !== 1) {
+  throw new Error("useBooleanInput example assertion failed");
+}
 ```
 
 ## 注意事项
 
-- **真假值比较用 `_.isEqual`**：对象类值也能正确比较；`emitToggle` 算出的新值与现值相等时不发事件。
+- **真假值比较用 `_.isEqual`**：对象类值也能正确比较；`emitToggle` 算出的新值与现值相等时不发事件（除非 `force = true`）。
 - **数组型 `text/icon/tip` 只取前两位**：长度 1 时所有状态共用那一项；超过 2 位的尾部元素被忽略。
 - **本文件从 `@site0/tijs` 包内导入自身工具**（`useReadonly`、`I18n`、`Icons`），理解实现时注意它消费的是包出口而非相对路径。
 
