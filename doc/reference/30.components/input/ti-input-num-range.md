@@ -69,7 +69,7 @@ export const rangeConf = {
 - **`defaultEditMode`（`'range' | 'value'`，默认 `"range"`）**：初始编辑模式（`core-type-range.ts:203`，初始 `_edit_mode = props.defaultEditMode || 'range'`）。`'range'` 显示 `minValue`/`maxValue` 上下界与包含勾选框；`'value'` 只显示单值字段 `min_max_value`（用于精确值匹配，确认时输出精确值结果）。弹窗内用户可再用 `TiSwitcher` 切换，打开弹窗时 `result.rangeEditMode` 初值取当前模式。
 - **`readonly`（`boolean`（`RangeApiProps` 本地布尔字段），默认 `false`（未设））**：只读时只显示文本 `<span>`，无编辑/删除链接，`editRange` 函数内也拦截弹窗打开。
 - **dialog（声明未消费）**：`core-type-range.ts:208` 虽声明 `dialog`，但弹窗打开逻辑只读取 `setup.editDialog?.()`（`open-range-editor.ts:237`），而数字区间的 `use-inrange-api.ts` 未提供 `editDialog`——传 `dialog`（标题、尺寸等）**当前不生效**。不要把 `dialog` 与 `valueComConf`（子输入框配置）混淆。
-- **isEmpty 的 legacy 误判边界**：区间共享 hook `use-input-range-api.ts:69` 把空判断写成了 `!Info.value.hasMinValue && !Info.value.hasMinValue`（重复判断 `hasMinValue` 两次，非上下界都空）。后果：**只有上界、没有下界**的区间（如 `{hasMinValue: false, hasMaxValue: true, maxValue: 10}` 配 `valueType: 'info'`）会被误判为空：根节点带 `is-empty` 类、显示占位文本、并隐藏 `.for-del` 清空按钮。本任务不改共享 `range` hook（与 DateRange 共用），按现状如实说明。
+- **isEmpty 的 legacy 误判边界（本组件未开启 strictIsEmpty）**：区间共享 hook `src/lib/_features/range/use-input-range-api.ts:73-77` 在 `setup.strictIsEmpty` 为真时按 `!hasMinValue && !hasMaxValue` 判断空区间，未传时为 legacy 的 `!Info.value.hasMinValue && !Info.value.hasMinValue`（重复判断 `hasMinValue` 两次）。本组件经 `use-inrange-api.ts` 调用共享 hook 时**未传 `strictIsEmpty`**（仅 `TiInputDateRange` 经 `use-daterange-api.ts:26` 传入 `true`），因此本组件与独立 hook 默认仍是 legacy 行为：只有上界、没有下界（如 `{hasMinValue: false, hasMaxValue: true, maxValue: 10}` 配 `valueType: 'info'`）会被误判为空——根节点带 `is-empty` 类、显示占位文本并隐藏 `.for-del` 清空按钮。
 - **`autoI18n`（`boolean`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.autoI18n`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
 - **`dialog`（`Omit<AppModalProps, "comType" | "comConf">`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.dialog`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
 
@@ -91,7 +91,7 @@ export const rangeConf = {
 - **`change`**（载荷随 `valueType` 变化：`string | number[] | Vars | RangeInfo | null`）：共有三条触发路径：
   1. **弹窗确认且两个边界都取消勾选/取消**：直接 `emit('change', null)`（不经深比较守卫）。
   2. **弹窗确认普通编辑结果**：经 `tryNotifyChange` 与 `props.value` 深比较不等时发出规范化后的区间值。
-  3. **点击展示态清空按钮 `a.for-del`**：`clearRange()`（`use-input-range-api.ts:198`）**直接发 `null`，不做相等判断**（`.for-del` 只在非空时渲染）。
+  3. **点击展示态清空按钮 `a.for-del`**：`clearRange()`（`use-input-range-api.ts:206`）**直接发 `null`，不做相等判断**（`.for-del` 只在非空时渲染）。
 
 ## 更多例子
 

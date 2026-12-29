@@ -1,6 +1,6 @@
 ---
 title: Num 数值工具
-keywords: [Num, 数值, 数学, gcd, lcm, 区间, scrollIndex, precise, round, floor, ceil, padTo, scopeToLimit, fillSteps]
+keywords: [Num, 数值, gcd, lcm, scrollIndex, precise, round, floor, ceil, padTo, scopeToLimit, fillSteps]
 status: done
 ---
 

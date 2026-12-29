@@ -1,6 +1,6 @@
 ---
 title: Match 条件匹配
-keywords: [Match, TiMatch, 匹配, 条件, by_str, by_regex, 范围, exists, blank, 通配符, findInArray, parse, test]
+keywords: [Match, TiMatch, 匹配, by_str, by_regex, 范围, exists, blank, 通配符, findInArray, parse, test]
 status: draft
 ---
 

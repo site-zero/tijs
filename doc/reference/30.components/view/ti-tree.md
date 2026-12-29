@@ -12,7 +12,7 @@ status: draft
 
 使用时需要注意：
 
-- **输入两种形态**：扁平数组 `Vars[]` 或**单个**嵌套根对象 `Vars`（按 `childrenKey` 默认 `"children"` 读子节点）。传数组一律走扁平分支，不把元素的 `children` 当嵌套展开（勿传「嵌套根对象数组」）。早期嵌套根 `sub_ids` 未初始化抛 `TypeError` 已由 T-FEATURE 修复（当前基线已含），本任务不改 `use-tree-data.ts` 源码。
+- **输入两种形态**：扁平数组 `Vars[]` 或**单个**嵌套根对象 `Vars`（按 `childrenKey` 默认 `"children"` 读子节点）。传数组一律走扁平分支，不把元素的 `children` 当嵌套展开（勿传「嵌套根对象数组」）。嵌套根对象分支的子节点列表已正确初始化，不会抛 `sub_ids` 未初始化 `TypeError`（机制细节见 [use-tree-data](../../40.features/interaction/use-tree-data.md)）。
 - **默认字段回退**：未配置 `getNodeId` 时按 `data.id ?? data.value` 取节点 ID；未配置 `getParntNodeId` 时按 `data.parentId ?? data.pid` 取父 ID。两组都是 `??` 回退（`0` 这样的数字 ID 不会被跳过）。只有父 ID 解析为 `null`/`undefined` 的行才算顶层节点，并非「不传 `getParntNodeId` 就全挂虚拟根」。
 - **展开指示图标是 HTML 字符串**：默认 `rowIndicators` 是 `<i class="zmdi zmdi-chevron-down"></i>` / `chevron-right` 片段，由 `TiList` 用 `v-html` 渲染；若自定义 `rowIndicators` 字符串，请使用可信内容。点击指示图标由组件内部自行切换展开状态，不要求外部维护状态表。
 

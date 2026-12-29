@@ -43,8 +43,8 @@ import TiHtmlFrame from "../../lib/tile/html-frame/TiHtmlFrame.vue";
 export const vnode = h(TiHtmlFrame, { value: "<p>可信内容</p>" });
 ```
 
-- **Vue 全局标签 `<TiHtmlFrame>` 前提**：模板里的 `<TiHtmlFrame>` 以应用已完成该 SFC 的全局注册为前提。宿主手动执行 `app.component("TiHtmlFrame", TiHtmlFrame)`（注册本地导入的 SFC）当前即可工作（已由本页挂载测试覆盖）；通过批量安装入口或 `TiHtmlFrameInfo.install` 注册全局标签，则因 `src/lib/tile/html-frame/ti-html-frame-index.ts` 当前把 Info 元数据对象传给了 `app.component`，需等 **T-INSTALL 修复合并后**才可用。JSON `comConf` 动态渲染/schema 场景（组件 `comType` 为 `"TiHtmlFrame"`）经注册表 `info.com` 解析渲染，不走 `app.component` 全局安装路径，因此不受该安装缺陷影响。
-- **npm 消费态（当前不可照抄包根导入）**：预期安装 npm 包后的包根命名导入形式是 `import { TiHtmlFrame } from "@site0/tijs"`，但它以 **T-PKG 修复包 `exports` 的 ESM 运行时入口并合并验证**为前提——当前 `package.json` 的 `exports["."].import` 指向 `./index.d.ts`（类型声明文件而非运行时代码），在 T-PKG 合并前直接按 npm 包根 `import` 引入会在运行时失败。因此这里只给出预期形式说明，不把该写法放进可照抄的代码块。安装并正确注册组件后使用 `<TiHtmlFrame>` 标签片段，同样以包修复与组件正确安装为前提。
+- **Vue 全局标签 `<TiHtmlFrame>` 前提**：模板里的 `<TiHtmlFrame>` 以应用已完成该 SFC 的全局注册为前提。宿主手动执行 `app.component("TiHtmlFrame", TiHtmlFrame)`（注册本地导入的 SFC）可用（已由本页挂载测试覆盖）；批量安装入口 `installTiComponents(app)`（`src/core/ti-coms.ts:61-66` 内部执行 `app.use(com.install)`）或单独调用 `TiHtmlFrameInfo.install(app)` 同样可用——`src/lib/tile/html-frame/ti-html-frame-index.ts:4,27-28` 已把真实 SFC `TiHtmlFrame` 传给 `app.component(COM_TYPE, TiHtmlFrame)`（`COM_TYPE` 即 `"TiHtmlFrame"`），已修复早期把 Info 元数据当组件注册的缺陷。JSON `comConf` 动态渲染/schema 场景（组件 `comType` 为 `"TiHtmlFrame"`）经注册表 `info.com` 解析渲染，不走 `app.component` 全局安装路径。
+- **npm 消费态（包根 ESM 入口已可用）**：当前 `package.json` 的 `exports["."].import` 已指向 `./dist/tijs.es.js`、`exports["."].types` 与 `types` 字段指向 `./types/index.d.ts`（不再是旧的 `./index.d.ts` 声明文件占位），因此安装**本仓库本地构建并打包的 npm tarball** 后，包根命名导入 `import { TiHtmlFrame } from "@site0/tijs"` 可正常解析到运行时 ESM 产物（已通过仓库 `npm run test:package` 入口与导出闭包断言验证）；包内组件标签可用包根导入的 SFC 局部注册，或通过上述批量/单独 `install` 全局安装。注意公共 npm registry 上尚未发布含该入口修复的新版本（本地 tarball 打包安装步骤见 [快速上手](../../00.start-here/01-getting-started.md)），不要直接把公共 registry 旧包当作本仓库版本。
 
 ## 例子
 
@@ -64,7 +64,7 @@ export const vnode = h(TiHtmlFrame, { value: "<p>可信内容</p>" });
 <TiHtmlFrame value="<h1>Heading</h1><ul><li>item 1</li><li>item 2</li></ul>" />
 ```
 
-两种形态传入的 `value` 字符串完全相同，预期渲染结果也相同；Vue 标签形态以宿主已手动全局注册该 SFC（或局部注册）为前提。
+两种形态传入的 `value` 字符串完全相同，预期渲染结果也相同；Vue 标签形态以宿主已全局注册该 SFC（手动 `app.component` 或 `installTiComponents` 批量安装）或局部注册为前提。
 
 ## 控件参数
 

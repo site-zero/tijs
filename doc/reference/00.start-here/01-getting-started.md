@@ -17,7 +17,7 @@ status: draft
 | `TiForm` / `TiGridFields` 使用标准字段键/元组引用（如 `#INPUT`） | 上面的基础链 + `init_ti_std_fields()`（启动时一次） | 只需 `fields` 引用时不必调 `init_ti_std_columns()` |
 | `TiTable` 的 `columns` 使用标准列键/元组引用（如 `#LABEL`） | 上面的基础链 + `init_ti_std_columns()`（启动时一次） | 只需 `columns` 引用时不必调 `init_ti_std_fields()` |
 
-**不要把公共 npm registry 的 `@site0/tijs` 当作本仓库当前版本。** 2026-12-29 只读执行 `npm view @site0/tijs version` 返回 `1.1.0`（退出码 0），而当前仓库版本是 `1.11.1`；仓库中的 T-PKG 入口修复也只在本地构建打包产物中验证，尚未 `npm publish`。下面示例明确使用**从当前仓库构建并打包的本地 npm tarball** 验证，且均通过 `vue-tsc --noEmit`、只含 `plugins: [vue()]` 的默认 Vite 5 `vite build` 与 DOM 挂载检查。
+**不要把公共 npm registry 的 `@site0/tijs` 当作本仓库当前版本。** 2026-12-29 只读执行 `npm view @site0/tijs version` 返回 `1.1.0`（退出码 0），当前仓库版本以 `package.json` 的 `version` 字段为准；本仓库的包入口修复已在本地构建打包产物中验证，尚未 `npm publish`。下面示例明确使用**从当前仓库构建并打包的本地 npm tarball** 验证，且均通过 `vue-tsc --noEmit`、只含 `plugins: [vue()]` 的默认 Vite 5 `vite build` 与 DOM 挂载检查。
 
 `ti-demo`、`bunya`、`wn-hub` 等本工作区内部工程当前通过 Yarn link 让 `node_modules/@site0/tijs` 指向本地 `tijs` 检出，并 import `@site0/tijs` 包根与 `@site0/tijs/sass/_all.scss`。采用这种 link 方式时，链接目标是哪个检出、该检出是否先跑过 `npm run build` 决定了 `dist/` 与 `types/` 是否存在；修改 `tijs` 源码后必须重新 `npm run build` 再让消费方构建。仓库内部源码自引用则直接走源码模式（`tsconfig.json` 的 `paths` 与 `vite.config.ts` 的精确 alias 指向 `src/index.ts`），不要与消费工程模式混淆。
 
@@ -33,12 +33,13 @@ npm run build
 npm pack --ignore-scripts --pack-destination ../tijs-pack
 ```
 
-产物文件名是 `site0-tijs-<version>.tgz`；当前 `package.json` `version` 为 `1.11.1` 时即 `site0-tijs-1.11.1.tgz`，版本变动后按实际文件名替换。
+产物文件名是 `site0-tijs-<version>.tgz`（`<version>` 取仓库根 `package.json` 的 `version` 字段，由 `npm pack` 自动按当前版本生成）；版本变动后无需改文档，下面用 shell 自动取目录中的 tarball 路径安装（若该目录留有多个历史 tarball，先清理只留本次产物）。
 
 **第 2 步：在消费工程目录安装该 tarball 和 Sass 编译器。** 假设消费工程与 `tijs-pack` 同在上一级目录下（即相对路径 `../tijs-pack/...` 可达）：
 
 ```bash
-npm install ../tijs-pack/site0-tijs-1.11.1.tgz
+TIJS_TGZ=$(ls -1 ../tijs-pack/site0-tijs-*.tgz | head -n 1)
+npm install "$TIJS_TGZ"
 npm install -D sass
 ```
 

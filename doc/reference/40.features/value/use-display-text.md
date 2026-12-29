@@ -30,9 +30,8 @@ status: draft
   传给本 hook，**没有传 `useRawValue`**——所以在 `TiLabel` 上配 `useRawValue` 不会改变本 hook 行为
   （类型继承 ≠ 运行时接线）。`TiLabel` 的有字典链路是先对 `props.value` 过值管道得 `v1`，再查
   `getStdItem(v1)`，命中后把 `item.toOptionItem()` 传给本 hook 挑 `getDisplayText` 字段，未命中/无字典显示
-  `Str.anyToStr(v1)`（`use-label.ts:47-68`）。`ti-label.md` 中对应 `useRawValue`/`getDisplayText` 描述的修正
-  已列入 T-DICT 的组件页移交清单（由 T-TILE 承接），不在本页直接修改组件参考页。组件文档见
-  [ti-label](../../30.components/tile/ti-label.md)。
+  `Str.anyToStr(v1)`（`use-label.ts:47-68`）。`ti-label.md` 已按同一口径写明 `useRawValue` 当前未消费、有字典时先值管道再查字典翻译。
+  组件文档见 [ti-label](../../30.components/tile/ti-label.md)。
 
 ## 输入 Props
 

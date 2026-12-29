@@ -31,7 +31,7 @@ hook 运行时不会校验 `type` 字符串内容（传错字符串运行时会�
   `src/lib/view/table/use-table.ts:130` **直接调用** `useDataLogicType` 计算行类型（结果写到行类型/`row.type`
   供样式使用）。组件文档见 [ti-table](../../30.components/view/ti-table.md)。
 - **`TiList`** —— `ListProps` 声明 `getRowType`，`src/lib/view/list/use-list.ts:61` **直接调用**
-  `useDataLogicType`。组件文档见 [ti-list](../../30.components/view/ti-list.md)（该组件页归 T-TILE 主责）。
+  `useDataLogicType`。组件文档见 [ti-list](../../30.components/view/ti-list.md)。
 - **`TiTreeTable`** —— `TreeTableProps` 经 `Omit<TableProps, 'data'>`（`src/lib/view/tree-table/ti-tree-table-types.ts:4-5`）
   继承了 `getRowType`；`TiTreeTable.vue:104-105` 把 `ListProps`（未 omit `getRowType`）通过
   `<TiTable v-bind="ListProps">` 透传给内部 `TiTable`，最终经 `useTable` **间接生效**。注意
