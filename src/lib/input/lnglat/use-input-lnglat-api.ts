@@ -54,6 +54,9 @@ export function useInputLatLngApi(
   function toLatLngValue(lal: LngLatObj): LbsMapValue {
     let { lat, lng, alt } = lal;
     if ("tuple" == ValueType.value) {
+      if (props.tupleOrder === "lng-lat") {
+        return [lng, lat];
+      }
       return [lat, lng, alt];
     }
     return { lat, lng };

@@ -21,8 +21,16 @@ export type InputLngLatProps = CommonProps & {
    * 在这里可以指定。
    */
   valueType?: "obj" | "tuple";
+
   /**
-   * 修改时，处理值的精度，默认`6`
+   * 元组输出顺序：缺省或 "lat-lng" 保持 legacy 输出 `[lat, lng, alt]`（三元长度），
+   * 与输入解析的 `[lng, lat]` 顺序不同；设为 "lng-lat" 时元组输出规范 `[lng, lat]`。
+   * 只影响元组形态的 change 与全量复制，不影响 obj 输出。
+   */
+  tupleOrder?: "lng-lat" | "lat-lng";
+  /**
+   * 地图选点编辑器的坐标精度，未传时地图内部默认 8 位；
+   * 手打输入当前不做小数位舍入。
    */
   valuePrecision?: number;
   /**

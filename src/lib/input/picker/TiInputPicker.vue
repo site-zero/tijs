@@ -5,7 +5,7 @@
 
   //-----------------------------------------------------
   const emit = defineEmits<{
-    (event: 'change', payload: number): void;
+    (event: 'change', payload: any): void;
   }>();
   //-----------------------------------------------------
   const props = defineProps<InputPickerProps>();
@@ -14,5 +14,5 @@
   //-----------------------------------------------------
 </script>
 <template>
-  <TiInput v-bind="InputProps" />
+  <TiInput v-bind="InputProps" @change="emit('change', $event)" />
 </template>
