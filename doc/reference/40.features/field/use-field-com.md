@@ -15,6 +15,8 @@ status: draft
 
 每处消费这些定义的地方都要重复写"按状态挑控件 + 克隆配置 + 动态解释 + 注入值"这套逻辑。
 `useFieldCom` 把这套选择逻辑收敛成一组取值函数，供 `TiForm` 字段、表格单元格等统一调用。
+**日常配字段时，主入口是字段项（`FieldRefer` / 表单 `fields` 配置）**，见下文「字段项配置」；
+直接调 `useFieldCom` 属于进阶的低层用法。
 
 ## 适用组件
 
@@ -36,7 +38,7 @@ status: draft
 
 ## 输入 Props
 
-```ts
+```text
 useFieldCom(props: FieldComProps, options?: FieldComOptions)
 ```
 
@@ -51,18 +53,16 @@ useFieldCom(props: FieldComProps, options?: FieldComOptions)
     （只读 / 激活态分别解释 `readonlyComConf` / `activatedComConf`），不只是某个选项字段；
     字符串里的 `=字段`、`==` / `!=`、`->`、`=>` 等写法以及函数值都会被求值，详见「配合使用」。
   - **`explainOptions?: ExplainOptions`** —— `dynamic` 解释的附加选项，如 `{ evalFunc: false }`。
-    目前只有 `getComConf` 会把它传给 `explainObj`；只读 / 激活态路径调用 `explainObj` 时未传。
+    只透传给 `getComConf` 的 `explainObj`；只读 / 激活专用路径调用 `explainObj` 时不传。
   - **`autoValue?: string | null`** —— 自动注入当前值的属性名，缺省 `'value'`；设为 `null`
-    则不注入。
+    则不注入（激活路径对 `autoValue` 为 `null` 有单独分支，见源码）。
 - **`options: FieldComOptions`**：
   - **`defaultComType?: string`** —— 缺省控件类型，默认 `'TiLabel'`。
   - **`defaultComConf?: Vars`** —— 缺省配置，默认 `{}`。
 
 ## 返回值 API
 
-```ts
-const fc = useFieldCom(props, options);
-```
+签名形态：`const fc = useFieldCom(props, options)`。
 
 返回 `FieldComFeature`，三组"取值 + 按状态自动选"函数：
 
@@ -74,8 +74,8 @@ const fc = useFieldCom(props, options);
 - **`getActivatedComType()` / `getActivatedComConf(context, val?)`** —— 激活态控件。
 - **`autoGetComType(status)` / `autoGetComConf(status, context, val?)`** —— 按 `FieldMode`
   自动选择：`status = { readonly?, actived? }`。类型看 `readonlyComType` / `activatedComType`
-  是否显式声明，配置看 `readonlyComConf` / `activatedComConf` 是否显式声明；缺省回退默认配置，
-  只读回退分支会给默认配置补 `readonly = true`（只读优先于激活）。
+  是否显式声明，配置看 `readonlyComConf` / `activatedComConf` 是否显式声明；未显式声明对应
+  配置时回退默认 `getComConf`（只读回退分支会在返回配置上补 `readonly = true`；只读优先于激活）。
 - **`autoGetCom(status, context, val?)`** —— 一步到位返回 `{ rawCom, comType, comConf }`
   （`FieldCom`），可直接喂给动态渲染。
 
@@ -96,29 +96,89 @@ const fc = useFieldCom(props, options);
   加上 `$vars` / `$field`。
 - **开启 `dynamic` 时函数值会被立即调用**：`explainObj` 的 `evalFunc` 缺省为 `true`，`comConf`
   里写成函数的属性会被以 `(context, options)` 立即调用并用返回值替换，而不是原样传给控件；
-  要保留函数本身需传 `explainOptions: { evalFunc: false }`（仅默认 `comConf` 路径会透传，
-  见「注意事项」）。字段配置里用函数型 `optionFilter` 时尤其要注意，完整选型与正确写法见
+  要保留函数本身需在默认 `comConf` 路径传 `explainOptions: { evalFunc: false }`。字段配置里用
+  函数型 `optionFilter` 时尤其要注意，完整选型与正确写法见
   [options-cascade](../options/options-cascade.md)。
+- **三条配置路径与 `explainOptions` 透传对照**：
+  - **默认 `comConf` 路径**（直接调 `getComConf`，或 `autoGetComConf` 在**未给**
+    `readonlyComConf` / `activatedComConf` 对象时回退到 `getComConf` 的分支）：把
+    `props.explainOptions` 传给 `Util.explainObj`，`evalFunc: false` 生效。
+  - **显式只读路径**（`getReadonlyComConf`，或 `autoGetComConf` 在给了 `readonlyComConf`
+    对象时走它）：调 `explainObj` **不传** `explainOptions`，函数值会被求值，且末尾强制
+    `readonly = true`。
+  - **显式激活路径**（`getActivatedComConf`，或 `autoGetComConf` 在给了 `activatedComConf`
+    对象且非只读分支时走它）：调 `explainObj` 同样**不传** `explainOptions`，函数值会被求值。
 - **与选项级联**：字段级「按父字段过滤子选项」的标准做法——`dynamic: true` +
   `optionFilter`（或动态字典）+ `linkFields` 清空子字段——见
   [options-cascade](../options/options-cascade.md)；`optionFilter` 机制见
   [use-options-filter](../options/use-options-filter.md)。
 
-典型调用片段：
+### 字段项配置（推荐主入口）
+
+在 `TiForm` / `TiGridFields` 的 `fields` 里写 `FieldRefer` 字段项（或经 `useObjFields().setField`
+注册后引用）。字段需要 `dynamic: true` 才会解释 `comConf`；`comConf` 里含函数属性并希望保留
+函数本身时写 `explainOptions: { evalFunc: false }`；`'=cate0'` 是字符串上下文取值，不受
+`evalFunc` 影响。组件渲染时的消费点在 `GFItField.vue`（内部调 `useFieldCom(props).autoGetCom(...)`）：
 
 ```ts
+import type { FieldRefer } from '@site0/tijs';
+
+// 字段项先交给 TiForm / TiGridFields；dynamic: true 才会解释 comConf
+// explainOptions.evalFunc: false 用来保住 comConf 内部的函数属性不被立即调用
+const optionFilterFn = (ctx: Record<string, unknown>) => ({ type: String(ctx.cate0 ?? '') });
+const formFields: FieldRefer[] = [
+  {
+    name: 'cate1',
+    title: '二级分类',
+    comType: 'TiDroplist',
+    dynamic: true,
+    explainOptions: { evalFunc: false },
+    comConf: {
+      optionFilter: optionFilterFn,
+      dictVars: { root: '=cate0' },
+    },
+  },
+];
+void formFields;
+```
+
+注意：上例的 `explainOptions` 保护的是**默认 `comConf`**。若同一个函数放进了显式提供的
+`readonlyComConf` / `activatedComConf` 里，这两条专用路径仍会立即求值它（见「注意事项」）。
+宿主组件配置手册见 [TiGridFields](../../30.components/shelf/ti-grid-fields.md) 与
+[TiForm](../../30.components/shelf/ti-form.md)。
+
+### 低层 hook 直接调用（进阶）
+
+不经过表单字段项、直接在代码里调 `useFieldCom` 时，各 `get*ComType` 会经 `tiCheckComponent`
+校验组件注册表，未注册的 `comType` 会同步抛错（应用里组件须先由引导或模块导入完成注册）。
+下面示例声明 `editable` 与 `editing` 变量，`status` 分别为只读与激活的非默认组合时回退到默认
+`comType` / `comConf`：
+
+```ts
+import { useFieldCom } from '@site0/tijs';
+import type { FieldComProps } from '@site0/tijs';
+
+const field: FieldComProps = { comType: 'TiInput', comConf: { placeholder: '请输入' } };
 const fc = useFieldCom(field, { defaultComType: 'TiLabel' });
 
-// 表格单元格：可编辑且激活时用输入框，否则用只读标签
+const rowData = { name: 'Tom' };
+const editable = true;
+const editing = false;
 const status = { readonly: !editable, actived: editing };
-const { comType, comConf } = fc.autoGetCom(status, rowData, cellValue);
+const { comType, comConf } = fc.autoGetCom(status, rowData, 'Tom');
+void comType;
+void comConf;
 ```
+
+上例 `status = { readonly: false, actived: false }`，`autoGetCom` 走默认 `comType`（`TiInput`）
+与默认 `getComConf`，`comConf` 为 `{ placeholder: '请输入', value: 'Tom' }`（`autoValue` 缺省补 `value`）。
 
 ## 注意事项
 
 - **`comConf` 不是函数时每次都被 `jsonClone` 克隆**；写成函数时直接调用取返回值，不保证克隆。
   不要在返回的配置上直接改对象再复用同一字段定义。
-- **`readonlyComConf` 会被强制 `readonly = true`**，即便你在配置里显式写了别的值。
+- **`readonlyComConf` 会被强制 `readonly = true`**，即便你在配置里显式写了别的值；只读回退
+  分支也会把 `getComConf` 结果的 `readonly` 设为 `true`。
 - **`autoValue` 只在目标属性未声明时写入**：`getComConf` / `getReadonlyComConf` 检查的是
   `autoValue` 指定属性（默认 `value`），`getActivatedComConf` 检查的是 `value` 属性；已显式
   给值属性的配置不会被覆盖。
@@ -127,12 +187,13 @@ const { comType, comConf } = fc.autoGetCom(status, rowData, cellValue);
 - **`comConf` 函数不受 `evalFunc` 约束**：`props.comConf` / `readonlyComConf` / `activatedComConf`
   本身是函数时，本 hook 会先直接调用它；`dynamic` 只解释调用结果里的内容，
   `explainOptions.evalFunc` 控制的是配置对象内部的函数值。
-- **`explainOptions` 只在默认 `getComConf` 路径生效**：`getReadonlyComConf` /
-  `getActivatedComConf` 调 `explainObj` 时没有传 `props.explainOptions`；依赖
-  `evalFunc: false` 等选项时，目前只对默认 `comConf` 路径可靠。
+- **`explainOptions` 只在走默认 `getComConf` 时透传**：直接调 `getReadonlyComConf` /
+  `getActivatedComConf`（以及 `autoGetComConf` 命中显式 `readonlyComConf` / `activatedComConf`
+  对象的分支）调 `explainObj` 时没有传 `props.explainOptions`；依赖 `evalFunc: false` 等选项时，
+  只对默认 `comConf` 及其回退路径可靠。
 - **`activatedComType` 的缺省值以源码为准**：类型注释写 `@default TiLabel`，实现里
   `getActivatedComType()` 回退的是 `"TiInput"`；`autoGetComType` 只在显式声明
-  `activatedComType` 时才走激活态分支。
+  `activatedComType` 时才走激活态分支，未声明时即使 `status.actived` 为真也走 `getComType()`。
 
 ## 延伸阅读
 
