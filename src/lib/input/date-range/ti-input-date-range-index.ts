@@ -101,7 +101,7 @@ const TiInputDateRangeInfo: TiComInfo = {
   },
   com: TiInputDateRange,
   install: (app: App) => {
-    app.component(COM_TYPE, TiInputDateRangeInfo);
+    app.component(COM_TYPE, TiInputDateRange);
   },
   defaultProps: "simple",
   exampleProps: [

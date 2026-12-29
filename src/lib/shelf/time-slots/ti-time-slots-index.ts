@@ -25,7 +25,7 @@ const TiTimeSlotsInfo: TiComInfo = {
   },
   com: TiTimeSlots,
   install: (app: App) => {
-    app.component(COM_TYPE, TiTimeSlotsInfo);
+    app.component(COM_TYPE, TiTimeSlots);
   },
   defaultProps: "",
   exampleProps: [],
