@@ -8,92 +8,95 @@ status: draft
 
 ## 解决什么问题
 
-`TiAppModal` 会按一段"应用模型"配置动态渲染一个子控件，并把模型里的字段同时作为子控件的
-Props 传入、把它的事件回写到模型结果。绑定关系有多种写法（字段名、键值对映射、事件路径…），
-把这套"配置 → Props 对象 / 事件监听器表"的换算写在组件里会很绕。
+`makeAppModelDataProps`、`makeAppModelEventListeners` 与 `getAppModelListenEvents` 把弹窗（`TiAppModal`）的「模型双向绑定描述」编译成两组配置：一组是传给内部业务组件的 props 映射，一组是把内部组件事件写回结果对象的监听器表（`src/lib/_features/use-app-model-binding.ts:18-190`）。由此弹窗内部块组件只需正常发事件、带数据 props，弹窗统一维护 `_result` 与 `ModalApi`。
 
-`use-app-model-binding` 模块把这两段换算抽成纯函数：`makeAppModelDataProps` 按绑定描述把
-结果对象拆成一组 Props；`makeAppModelEventListeners` 按事件绑定描述生成一张可直接挂到
-`v-on` 的监听器表；`getAppModelListenEvents` 取出绑定涉及的事件名清单。
+> **关键限制（先读，`T04-F01` 3.2 降为 P2 的事实核心）**：`makeAppModelEventListeners` 为字符串/数组/映射规则生成的 handler 签名是 `async (_api, payload) => ...`（**两个参数**，`AppModelActionHandler`，见 `core-types.ts:1301-1304` 与源码 `:18-190`）。在真实 `TiAppModal` 链路里由 `onBlockEvent` 调用 `handler(ModalApi.value, data)` 注入 `api`（`src/lib/_modal/TiAppModal.vue:167-173`），没有问题；**但如果你把这个返回表直接 `<子组件 v-on="listeners">`（或解构 `onSelect` 直接绑定），Vue 只会传 1 个事件载荷参数**——载荷会落进 `_api`，真正的 `payload` 变成 `undefined`，导致结果写入失败或 `setResult(undefined)`。直接用 `v-on` 时必须写包装函数 `(ev) => handler(api, ev)`。
 
-> 现状说明：`src/lib/_features/index.ts` 在导出本模块时留了注释「没看到哪里可复用」——
-> 当前仓库内唯一消费方是 `TiAppModal.vue`，属于应用弹层专属工具，尚不具备通用复用度。
+## 适用组件
+
+- **唯一直接内部消费组件**：`src/lib/_modal/TiAppModal.vue`。其内部绑定链路为：
+  - 默认 `model` 为 `{ event: 'change', data: 'value' }`（`TiAppModal.vue:48-51`）；
+  - `BodyComConf` 在 `:62-73` 把 `makeAppModelDataProps(model.data, () => _result.value)` 浅合并进内部组件 `comConf`（`:66-71`）；
+  - `Listeners` computed（`:135-165`）调 `makeAppModelEventListeners` 并 `_.assign(modListeners, props.handleBlocks)`（`:159-161`，**同名时 `handleBlocks` 会覆盖模型监听器**，且其键也会加入转发）；
+  - `BlockEmitAdaptors`（`:176-188`）把 `getAppModelListenEvents(model.event)` 的所有事件名与 `handleBlocks` 键映射给 `<TiBlock :events="BlockEmitAdaptors" @happen="onBlockEvent">`（`:366-370`）；`TiBlock` 触发 `happen` 时载荷是 `BlockEvent`（`{ eventName, data, ... }` 形态，见 `src/lib/shelf/block/TiBlock.vue:29-38` 与 `ti-block-types.ts:10-12`），`onBlockEvent` 解构出 `{ eventName, data }` 后调用 `handler(ModalApi.value, data)`（`:167-173`）。
+- **公开 Props 边界**：这三个函数本身是纯函数/工具导出，**不是组件 `XxxProps` 上的 props 名**。弹窗使用者通过 `TiAppModal` 的 `model`、`handleBlocks`、`convertor`、`asyncConvertor` 等公开配置间接使用它们；若在自己的自定义弹窗/表单容器里直接复用这三个函数，则按纯函数契约调用。
 
 ## 输入 Props
 
-本模块导出的是三个独立纯函数，均不消费组件 Props：
-
-- **`makeAppModelDataProps(bindingData: AppModelBindingData, getResult: () => any)`**
-- **`makeAppModelEventListeners(options: MakeAppModelEventListenerOption)`**，其中
-  `options` 字段为：
-  - **`COM_TYPE: string`** —— 仅用于调试日志，标明是哪个组件。
-  - **`convertResult?: (result: any) => Promise<any>`** —— 事件载荷的前置转换。
-  - **`setResult: (result: any) => Promise<void>`** —— 单值回写。
-  - **`assignResult: (meta: any) => Promise<void>`** —— 多键值回写。
-  - **`bindingEvent?: AppModelBindingEvent`** —— 事件绑定描述。
-- **`getAppModelListenEvents(bindingEvent?: AppModelBindingEvent): string[]`**
+1. `makeAppModelDataProps(bindingData: AppModelBindingData, getResult: () => any)`（`src/lib/_features/use-app-model-binding.ts:18-52`）：
+   - `bindingData` 为 falsy（如 `undefined`/`null`）→ 返回 `{}`；
+   - 字符串如 `'value'` → `{ [bindingData]: _.cloneDeep(getResult()) }`（注意字符串分支做了 `cloneDeep`）；
+   - 数组如 `['label', 'checkedIds']` → 逐键 `{ [key]: _.get(result, key) }`（`_.get` 取值，不做深拷贝）；
+   - 映射对象如 `{ label: 'title' }` → 把结果里的 `fromKey` 映射为组件 prop `toKey`（`_.get(result, fromKey)`）。
+2. `makeAppModelEventListeners(options)`（`src/lib/_features/use-app-model-binding.ts:54-60,70-163`）：
+   - `options.COM_TYPE: string`：组件类型标识（日志追踪用）；
+   - `options.bindingEvent?: AppModelBindingEvent`：
+     - 字符串无点 `'change'` → 监听 `change`，`convertResult` 后整个结果传给 `setResult`；
+     - 字符串带点 `'select.checkedIds'`（首个 `.` 下标 `pos > 0`）→ 事件名为点前的 `select`，路径为点后的 `checkedIds`；**先对整个 payload 执行 `convertResult`**，再 `_.get(re, path)` 取子值传给 `setResult`；
+     - 映射对象：`{ evt: (api, payload) => ... }` 自定义函数原样作为 handler；`{ evt: ['a', 'b'] }` 对转换后数据 `_.pick` 出指定键调 `assignResult`；`{ evt: { a: 'x' } }` 按键映射（源支持 `_.get` 路径、目标用 `_.set` 支持嵌套路径）构造 `meta` 调 `assignResult`；
+     - falsy（未传）→ 返回 `{}`。
+   - `options.convertResult?: (result: any) => Promise<any>`：可选异步转换器；在 `TiAppModal` 内部由 `props.convertor` 与 `await props.asyncConvertor` 组合（`TiAppModal.vue:140-149`，先同步后异步）。
+   - `options.setResult: (result: any) => Promise<void>`：整体写回（`TiAppModal` 中为 `_result.value = result`，`:150-152`）。
+   - `options.assignResult: (meta: any) => Promise<void>`：部分合并写回（`TiAppModal` 中为 `_.assign(_result.value, meta)`，`:153-155`）。
+3. `getAppModelListenEvents(bindingEvent?)`（`:171-190`）：falsy → `[]`；字符串取首个 `.` 之前（或无点原串）返回单元素数组；对象返回 `_.keys(bindingEvent)`。
 
 ## 返回值 API
 
-**`makeAppModelDataProps`** 返回 `Record<string, any>`，按 `bindingData` 形态分流：
-
-- `null` → 返回空对象 `{}`；
-- 字符串 `"value"` → `props["value"] = cloneDeep(result)`；
-- 字符串数组 `["a","b"]` → `props[key] = _.get(result, key)`；
-- 对象映射 `{a: "x"}` → `props["x"] = _.get(result, "a")`。
-
-**`makeAppModelEventListeners`** 返回 `Record<string, AppModelActionHandler>`，可直接绑到
-`v-on`，按 `bindingEvent` 形态分流：
-
-- `null` → 空表。
-- 字符串 `"change"` → 监听 `change`，载荷经 `convertResult` 后 `setResult(re)`；
-  字符串带点号 `"select.checkedIds"` → 监听 `select`，再 `_.get(re, "checkedIds")`
-  后 `setResult`。
-- 对象映射按键展开：
-  - 值是函数 `(api, payload) => …` → 直接作为监听器；
-  - 值是字符串数组 `["a","b"]` → `_.pick(re, "a","b")` 后 `assignResult(meta)`；
-  - 值是映射对象 `{a: "x"}` → 把 `re.a` 写到 `result.x`，`assignResult`。
-
-**`getAppModelListenEvents`** 返回事件名数组：字符串取其事件名部分（去掉点号路径），
-对象取其键；`null` 返回 `[]`。
+- `makeAppModelDataProps` 返回普通 props 对象 `Record<string, any>`。
+- `makeAppModelEventListeners` 返回 `Record<string, AppModelActionHandler>`；键为事件名（如 `'select'`、`'change'`），值为 `async (_api, payload) => ...`（或你提供的自定义函数）。`TiAppModal` 的 `ModalApi`（`TiAppModal.vue:75-92`）包含 `result`（响应式 ref）、`getComConf`/`assignComConf`/`mergeComConf`、`onClose(callback)`、`close()`，供自定义函数 handler 的第 1 参使用。
+- `getAppModelListenEvents` 返回去重后按规则提取的事件名字符串数组（字符串分支只含一个事件名）。
 
 ## 配合使用
 
+下面示例按真实 modal 链路的参数形态显式传入 `api` 调用 `listeners['select'](api, { checkedIds: ['x', 'y'] })`，演示 `'select.checkedIds'` 把事件载荷的 `checkedIds` 路径写入 `state.checkedIds`，返回 `{ labelProp: '初始', checkedAfter: ['x', 'y'], eventNames: ['select'] }`：
+
 ```ts
-// TiAppModal setup 内：组装动态子控件的 Props 与事件
-const comProps = computed(() =>
-  _.assign({}, comConf, makeAppModelDataProps(model.data, () => _result.value))
-);
+import { ref } from 'vue';
+import {
+  makeAppModelDataProps,
+  makeAppModelEventListeners,
+  getAppModelListenEvents,
+  type AppModelApi,
+} from '@site0/tijs';
 
-const Listeners = computed(() =>
-  makeAppModelEventListeners({
-    COM_TYPE: "TiAppModal",
-    bindingEvent: model?.event,
-    setResult: async (v) => { _result.value = v; },
-    assignResult: async (meta) => _.assign(_result.value, meta),
-  })
-);
+// api 为 ModalApi.value；Listeners 的处理函数必须显式注入 api，不能直接把单个事件载荷传给第 1 参
+export async function demoAppModelBinding(api: AppModelApi) {
+  const state = ref<{ checkedIds: string[]; label: string }>({ checkedIds: [], label: '初始' });
 
-const eventNames = getAppModelListenEvents(model.event); // 供 EmitAdaptor 查表
+  const dataProps = makeAppModelDataProps(['label'], () => state.value);
+  const listeners = makeAppModelEventListeners({
+    COM_TYPE: 'DemoModal',
+    bindingEvent: 'select.checkedIds',
+    setResult: async (v) => { state.value.checkedIds = v as string[]; },
+    assignResult: async (meta) => { Object.assign(state.value, meta); },
+  });
+
+  // 真实 modal 链路：TiBlock @happen -> handler(ModalApi.value, data)；直接 v-on 需写包装函数：
+  await listeners['select']?.(api, { checkedIds: ['x', 'y'] });
+
+  return {
+    labelProp: dataProps['label'],
+    checkedAfter: state.value.checkedIds,
+    eventNames: getAppModelListenEvents('select.checkedIds'),
+  };
+}
 ```
 
-```xml
-<!-- 动态渲染子控件 -->
-<component :is="comType" v-bind="comProps" v-on="Listeners" />
-```
+若脱离 `TiAppModal` 把监听器绑到普通 Vue 组件上，请写包装绑定（文字说明）：模板中不写 `v-on="listeners"`，而写 `:onSelect`（或 `v-on="{ select: ev => listeners.select?.(myApi, ev) }"`）显式把 `myApi` 补到第 1 参。
 
 ## 注意事项
 
-- **本模块无独立状态**：三个函数都是纯换算，调用方在 `computed` 里调用以保持响应性。
-- **「没看到哪里可复用」是源码里的现状标注**：除 `TiAppModal.vue` 外没有其他消费方；
-  新业务场景不要默认把它当通用绑定层，先确认是否就是应用弹层需求。
-- **`debug` 常量为 `false`**：打开后会打印绑定换算过程，排障时临时改源码开启。
+- `convertResult` 在路径提取之前执行：配 `'select.checkedIds'` 时，`convertResult` 收到的是整个 `payload`，必须返回含 `checkedIds` 的对象（或能 `_.get` 出该路径的对象），不要只返回内层数组。
+- `string` 分支 `makeAppModelDataProps` 返回的是 `_.cloneDeep` 后的副本；数组/映射分支是 `_.get` 引用。若结果含大对象或函数引用，注意两者差异。
+- 自定义 `handleBlocks` 在 `TiAppModal.vue:160` 后合并进 `modListeners`，键名与 `model.event` 相同时会覆盖自动生成的写回 handler；同时这些 handler 也会经 `onBlockEvent` 以 `(api, data)` 调用，因此写 `handleBlocks` 函数时应按 `(api, payload)` 两个参数声明。
+- `TiBlock` 只负责把子块事件通过适配转发成 `happen`；未列入 `BlockEmitAdaptors` 的事件名不会出现在 `@happen` 里（见 `use-emit-adaptor.md` 与 `TiAppModal.vue:176-188`）。
+- 所有内置异步 handler 都不吞异常：`convertResult`/`setResult`/`assignResult` 抛错会使返回的 Promise reject，由调用链处理。
 
 ## 延伸阅读
 
 - **源码入口**
-  - `src/lib/_features/use-app-model-binding.ts` —— 本模块三个函数。
-  - `src/lib/_modal/TiAppModal.vue` —— 当前唯一消费方。
+  - `src/lib/_features/use-app-model-binding.ts`
+  - `src/lib/_modal/TiAppModal.vue`
 - **相关文档**
-  - 组件事件如何回写：[事件绑定](../../10.concepts/03-event-binding.md)。
-  - 应用级消息总线：[`use-app-bus`](use-app-bus.md)。
+  - [事件绑定](../../10.concepts/03-event-binding.md)
+  - [use-app-bus 应用级消息总线](use-app-bus.md)

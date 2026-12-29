@@ -907,12 +907,12 @@ export function useTreeData(
       // 保存节点信息
       re.nodes.set(hie.id, _.omit(meta, _children_key));
 
-      let sub_ids: TableRowID[] | undefined = undefined;
+      let sub_ids: TableRowID[] = [];
       // 递归子节点
       let children = _.get(meta, _children_key) as Vars[];
       _.forEach(children, (childData, index) => {
         let child = _build_node(index, childData, depth + 1, hie.id);
-        sub_ids!.push(child.id);
+        sub_ids.push(child.id);
       });
 
       // 准备本次构建的层级
