@@ -146,7 +146,7 @@ status: done
 - [TiProgressBar 进度条](tile/ti-progress-bar.md) —— 纯展示进度条。
 - [TiTextSnippet 文本片段](tile/ti-text-snippet.md) —— 一行可模板替换的文字。
 - [TiHtmlSnippet HTML 片段](tile/ti-html-snippet.md) —— 当前文档内 v-html 片段。
-- [TiHtmlFrame HTML 框架](tile/ti-html-frame.md) —— iframe 沙箱样式隔离展示。
+- [TiHtmlFrame HTML 框架](tile/ti-html-frame.md) —— 同源 iframe 独立文档与样式隔离展示（仅可信 HTML，非安全隔离）。
 - [TiUploadBar 上传状态条](tile/ti-upload-bar.md) —— 横向上传位外壳。
 - [TiUploadTile 上传卡片](tile/ti-upload-tile.md) —— 卡片式大缩略图上传位。
 
