@@ -36,42 +36,61 @@ status: done
 }
 ```
 
+上面 JSON 是动态渲染 / schema 场景使用的 `comConf`（纯 Props 对象）。
+
 ### Vue 标签调用
 
 ```xml
 <TiCodeEditor
   type="json"
-  :value="codeText"
+  :value="'{&quot;name&quot;: &quot;xiaobai&quot;}'"
   format="JSON"
-  @change="onCodeChange"
+  @change="onChange"
 />
 ```
+
+两组写法中的 Props 名称与取值一一对应；Vue 标签上的 `@` 事件监听是外层宿主绑定，不属于 `comConf` Props（事件回写规则见[事件绑定](../../10.concepts/03-event-binding.md)）。
+`value` 中的字符串即 JSON 文本 `'{"name": "xiaobai"}'`，`codeText` 之类外部变量不再需要；宿主仍需在页面加载全局 `ace` 脚本。
 
 ## 控件参数
 
 ### 数据
 
-- **`value`（`any`，无默认值）**：编辑器内容；传对象会被序列化为两格缩进的 JSON 字符串。
-  `value` 为 `undefined` 时内部视为加载中。
-- **`type`（`string`，无默认值）**：按文件后缀名提示编辑器语法模式，如 `js`、`css`、
-  `html`、`json`、`md`；未命中映射时退化为纯文本。与 `mime` 同时给出时优先匹配 `mime`。
-- **`mime`（`string`，无默认值）**：按 MIME 类型提示语法模式，如 `text/html`、
-  `application/json`、`text/markdown`；优先级高于 `type`。
-- **`editorStatus`（`ObjDataStatus`，默认 `"ready"`）**：编辑器的外围状态，驱动覆盖层：
-  `"loading"` 显示加载遮罩、`"saving"` 显示保存中遮罩、`"empty"` 显示空值挡路板并把编辑器
-  本身隐藏；`"ready"` 正常显示。
+- **`value`（`any`，无默认值）**：编辑器内容；非空非字符串经 `JSON.stringify(val, null, "  ")`
+  转两格缩进字符串；空值或 `undefined` 转为 `""`。外部 `value` 变化经 watch 调 `updateEditorValue`
+  同步进编辑器（先记光标位置、不同才 `setValue`、再恢复光标）。
+- **`type`（`string`，无默认值）** 与 **`mime`（`string`，无默认值）**：共同决定 Ace 模式，顺序为
+  `MODE_MAPPING[mime] || MODE_MAPPING[type] || type || "text"`（`use-code-ace.ts:70-80`），最终
+  `session.setMode("ace/mode/" + 结果)`：
+  - 先查 `mime` 映射：`text/json`→`json`、`text/json5`→`json5`、`text/html`→`html`、
+    `text/css`→`css`、`text/xml`→`xml`、`text/markdown`→`markdown`、`application/json`→`json`；
+  - 再查 `type` 映射：`txt`→`text`、`md`→`markdown`、`js`→`javascript`、`htm`/`html`→`html`、
+    `json`→`json`、`json5`→`json5`、`xml`→`xml`、`css`→`css`；
+  - **未命中映射的 `type` 原样使用**，不立即退回 `text`：实测 `type: "unknown-lang"` 得到
+    `ace/mode/unknown-lang`；`type: "weird"` 配 `mime: "application/json"` 得到 `ace/mode/json`；
+    两者都不给才是 `ace/mode/text`。Ace 若未加载该 mode 模块会自行回退其默认行为。
+- **`editorStatus`（`ObjDataStatus`，默认 `"ready"`）**：只控制外围遮罩与画布 `display`：
+  `"loading"` 渲染 1 个 `TiLoading`（`mode=cover, layout=A, size=m, opacity=0.4`）；`"saving"`
+  渲染带 `class-name="is-info"` 与 `text="i18n:saving"` 的 `TiLoading`；`"empty"` 给 `<main>`
+  加 `display:none` 并渲染 `TiRoadblock`；`"ready"`（含 `value: undefined`）不渲染 `TiLoading`、
+  画布正常显示（均经挂载实测）。
 
 ### 行为
 
-- **`readonly`（`boolean`，无默认值）**：开启后调用 Ace 的 `setReadOnly(true)`，编辑器不可
-  编辑，也不再监听内容变化、不抛出 `change`。
-- **`debounce`（`number`，默认 `1000`）**：用户键入后多少毫秒（毫秒）无新变化才抛出一次
-  `change`；编辑器失焦时会立即补抛一次。
-- **`format`（`"JSON" | "JSON5" | (str: string) => string`，无默认值）**：显示前对内容做
-  规整。`"JSON"` 用 JSON5 解析后重新序列化为标准 JSON；`"JSON5"` 序列化为 JSON5；传函数则
-  自定义格式化。仅作用于显示，不改变抛给 `change` 的原文。
-- **`theme`（`WindowTheme | "auto"`，默认 `"auto"`）**：选择深浅主题；`"auto"` 跟随宿主
-  根元素的主题类（`Dom.RootThemeClass`），`"light"` / `"dark"` 则强制指定。
+- **`readonly`（`boolean`，无默认值）**：挂载初始化时若为真调用 `setReadOnly(true)`，且**不注册**
+  `session.on("change")` 与 `editor.on("blur")`（实测两者注册数均为 0），因此只读模式不发 `change`。
+  组件**没有 `readonly` 的 watch**，挂载后动态切换 `readonly` 不会重新调用 `setReadOnly` 或补挂事件。
+- **`debounce`（`number`，默认 `1000`）**：键入经 lodash 防抖（`leading: false, trailing: true`）
+  等待停顿后调用 `tryNotifyChange`。**失焦立即调 `tryNotifyChange`，但不会取消尚未到期的防抖
+  定时器**：若定时器触发时文本仍不同于 `EditorInputValue`（即父级未把回写值更新进 `value`），
+  会再发一次——实测改为 `hello world` 后 500ms 触发 blur 收到 1 次，再推进 1500ms 共收到
+  `['hello world', 'hello world']` 两次。
+- **`format`（`"JSON" | "JSON5" | (str: string) => string`，无默认值）**：只作用于显示字符串
+  `EditorInputValue`（`"JSON"` 用 JSON5 解析后 `JSON.stringify(..., null, '  ')`，`"JSON5"` 用
+  `JSON5.stringify` 序列化），因此格式化后的文本若被 `change` 抛出，抛出的是编辑器当前字符串，
+  不是原始对象。判重比较的是 `tryNotifyChange` 中编辑器文本与 `EditorInputValue`。
+- **`theme`（`WindowTheme | "auto"`，默认 `"auto"`）**：`"light"` / `"dark"` 强制指定，`"auto"`
+  跟随 `Dom.RootThemeClass`；主题切换经 `watch` 调 `setTheme("ace/theme/" + EditorTheme)`。
 
 ### 外观
 
@@ -80,13 +99,16 @@ status: done
 - **`editorOptions`（`Vars`，默认 `{ useSoftTabs: true, tabSize: 2 }`）**：透传给
   `editor.setOptions` 的 Ace 选项。
 - **`editorTheme`（`Record<WindowTheme, string>`，默认 `{ light: "tomorrow", dark: "tomorrow_night_bright" }`）**：
-  浅色 / 深色各自对应的 Ace 主题名（不带 `ace/theme/` 前缀）。
+  浅色 / 深色各自对应的 Ace 主题名（不带 `ace/theme/` 前缀）；默认浅色实际调 `setTheme("ace/theme/tomorrow")`，
+  `theme: "dark"` 时调 `ace/theme/tomorrow_night_bright`。`use-code-ace.ts:58-64` 的
+  `_.assign({ light: "chrome", dark: "terminal" }, props.editorTheme)` 让 `props.editorTheme` 后写覆盖前兜底，
+  因此只有显式传入缺少 `light` / `dark` 键的对象（如 `editorTheme: {}`）时才回退 `chrome` / `terminal`（均已挂载实测）。
 - **`emptyRoadblock`（`RoadblockProps`，无默认值）**：`editorStatus` 为 `"empty"` 时挡路板的
   覆盖配置；默认带一个按 `type` / `mime` 推断的文件图标与「无内容」文案。
 
 ### 回调
 
-本组件无此组参数。
+本组件无用户注入回调函数 Prop（事件通知统一走下方 `change`）。
 
 ### 嵌套
 
@@ -94,15 +116,18 @@ status: done
 
 ### 事件
 
-- **`change`**：载荷为编辑器当前全文本字符串；键入停止超过 `debounce` 毫秒、或编辑器失焦时
-  触发。`readonly` 模式下不会触发。
+- **`change`**：载荷为编辑器当前全文字符串 `str`（`_editor.getValue() || ""`）。`readonly` 为真时因未注册
+  事件监听不会触发；非只读时键入停止超过 `debounce` 毫秒触发防抖通知，失焦立即触发一次。
+  每次发出前用宽松不等 `EditorInputValue != str` 判等（显示串与编辑器串相同时不发），组件本身
+  不回写 `props.value`，是否再次发出取决于父级回写（见「行为」的防抖与失焦叠加示例）。
+
 
 > 本组件同时继承 `CommonProps`（`className`、`style`），字段含义见
 > [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签已把 JSON 字段内联展开为字面量 Props，与 JSON 逐项相等（`@` 事件监听为外层宿主绑定除外）。
 
 ### 简单文本（`simple`）
 
@@ -199,6 +224,8 @@ status: done
 ```
 
 ### Markdown（`markdown`）
+
+`type: "md"` 经 `MODE_MAPPING.md` 映射为 `markdown`，最终 Ace mode 为 `ace/mode/markdown`。
 
 **JSON 配置**
 

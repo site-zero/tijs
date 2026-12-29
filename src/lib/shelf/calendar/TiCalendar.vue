@@ -17,6 +17,7 @@
   const emit = defineEmits<CalendarEmitter>();
   const props = withDefaults(defineProps<CalendarProps>(), {
     valueType: "auto",
+    valueTypeStrict: false,
     weekBegin: 0,
     weekCount: 6,
   });

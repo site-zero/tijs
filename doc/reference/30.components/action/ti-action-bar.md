@@ -23,7 +23,8 @@ status: done
 使用时需要注意：
 
 - 条目通过 `action` 字段声明行为，可以是字符串事件名、`ActionEventInfo`、`Invoke`
-  描述，或一个回调函数；最终都会汇聚到 `fire` 事件向外抛出。
+  描述，或一个回调函数；它们分走组件 `fire`、bus 事件、`Invoke`、函数回调四个出口，
+  **并非都会发出组件 `fire`**（详见「回调」与「事件」）。
 - 浮层展开后会自动罩一层点击遮罩，点击遮罩或窗口尺寸变化时收起所有分组。
 - `V` 模式常用于上下文菜单 / 侧边竖排工具；`topItemAspectMode: "button"` 会把顶级
   条目渲染成按钮样式。
@@ -94,14 +95,44 @@ status: done
 
 ### 回调
 
-动作条本身不暴露用户回调函数；条目的行为由每个 `ActionBarItem` 的 `action` 字段
-声明，取值为 `ActionBarAction`：
+动作条本身不暴露用户回调函数 Prop；条目行为由 `ActionBarItem.action`（类型 `ActionBarAction`）声明。
+四类 `action` 有**四个不同出口**（`build-action-bar-items.ts:50-149`）：
 
-- **字符串**：直接作为事件名 `fire` 出去，载荷为该条目的 `value`；
-- **`ActionEventInfo` / `Invoke`**：带 `bus`、`name`、`payload` 的事件描述，由
-  事件绑定机制分发；
-- **`(value, vars, bus) => void`**：直接调用的回调，第一参数为条目 `value`（缺省为
-  条目的 `uniqKey`），第二参数为 `props.vars`。
+- **字符串**：作为 `fire` 的事件名发出，`payload` 为 `item.value ?? uniqKey`（`ItemAsAction.vue:19-20`
+  把首参 `val` 传给回调，字符串闭包的第一个形参收到的就是 `val`；实测 `value: 42` 得到
+  `{ name: 'save', payload: 42 }`，未设 `value` 得到 `{ name: 'close', payload: 'BAR_1' }`）。
+  字符串 `"bus:> ..."` 在本组件内仍只是普通字符串事件名，本身只发 `fire`，不直接发总线。
+- **普通 `ActionEventInfo`（`bus` 非真值）**：发组件 `fire`，载荷 `{ name: action.name, payload }`。
+  `payload` 规则（`build-action-bar-items.ts:69-85`）：显式给了非 nil `payload` 时使用该值
+  （`dynamic: true` 时经 `Util.explainObj({ value, vars }, payload, { evalFunc: false })` 解释）；
+  未给 `payload` 时回退为 `value`，`value` 为空才用 `vars`——从 `ItemAsAction` 进来时 `value` 已兜底
+  为 `item.value ?? uniqKey`（实测无 `payload` 的 `{ name: 'doNil' }` 得到 `payload: 'BAR_2'`）。
+- **总线 `ActionEventInfo`（`bus: true`）**：**不发组件 `fire`**，改为 `bus.emit(eventName, payload)`
+  （`payload` 规则同上，实测 `value: 'v-bus'` 未给 `payload` 时总线收到 `['busAct2', 'v-bus']`）。总线
+  来自 `BUS_KEY` 注入；未注入总线时 `console.warn`（文案含既有拼写 `need bug to notify [...]`）并直接
+  返回，`fire` 与总线都不发。
+- **`Invoke`**：**不发组件 `fire`**，执行 `Util.genInvokingBy` 解析出的函数（从 `globalThis` 或 GUI
+  explain 上下文按 `name` 点路径查函数，找不到时默认抛 `Error("fail to parse: ...")`）。**必须同时带
+  `name`、`args`、`partial` 三个键**（如 `"partial": "left"`）才被 `isInvoke` 判为 Invoke
+  （`src/_type/core-types.ts:698-716` 对 2 键对象也检查 `keys[2] === 'partial'`）：只有 `name`、`args`
+  两键会落入字符串分支，发出 `name` 为该 action 对象的 `fire`（实测）。`args` 字符串项经
+  `Str.toJsValue(..., { context: item.value ?? uniqKey, autoVar: true })` 转换：上下文路径字符串如
+  `"ctxA"` 取上下文字段（实测 `value: { ctxA: 'C1' }`、`args: ['ctxA']` 时函数收到 `'C1'`），`".."`
+  取整个上下文；`partial` 包装在 `fn()` 无额外入参调用下主要起通过三键检查的作用。
+- **函数回调 `(value, vars, bus) => void`**：直接调用该函数，**不发组件 `fire`**。普通 `action`
+  条目点击调用参数为 `(item.value ?? uniqKey, props.vars ?? {}, bus)`（实测三参原样传入，`bus` 为注入
+  的 `BUS_KEY`）。
+
+补充三条执行入口差异：
+
+- `customized` 条目（`ItemAsCustomized.vue:36-45`）不靠点击触发，而是监听子控件的
+  `changeEventName ?? "change"` 事件后调用包装后的 `props.action(val, ItemContext, bus)`：`val` 是子
+  控件抛出的事件值，`ItemContext` 是 `state.vars` 与条目 `vars` 合并后的上下文；后续仍按上面四类闭包分流。
+- 普通 `action` 按钮在 `BarItemTmpl.vue:81-88` 对 `hidden` 或 `disabled` 条目直接拦截点击，禁用条目
+  不会进入上述四类动作（这一点与 `TiSidebar` 禁用仍发不同）。
+- `action` 闭包默认经 `makeItemActionWithDebounce` 包一层 **300ms 前沿防抖**（lodash
+  `leading: true, trailing: false`），条目 `debounce: 0` 关闭；外层 `useAsyncFire` 在异步动作未完成
+  期间丢弃重复调用。
 
 ### 嵌套
 
@@ -115,8 +146,12 @@ status: done
 
 ### 事件
 
-- **`fire`**：载荷为 `ActionBarEvent`，形如 `{ name: string, payload?: any }`；
-  任意 `action` 条目被点击时触发，`group` 展开、`sep` 分隔不会触发。
+- **`fire`**：载荷为 `ActionBarEvent`，形如 `{ name: string, payload?: any }`；只在动作
+  走本地组件事件出口时触发——即「字符串 `action`」与「`bus` 非真值的 `ActionEventInfo`」（含
+  `action` 类条目与 `combin` 内子项，以及 `customized` 条目在这两类配置下的回调出口）。
+  `bus: true` 走总线、`Invoke` 执行函数、函数 `action` 直接调回调，这三类都**不发 `fire`**；
+  `group` 展开、`sep` 分隔以及 `disabled` 条目点击也不会触发。需要统一收集总线动作时，
+  请监听对应总线事件，不要只监听 `@fire`。
 
 > 本组件同时继承 `CommonProps`（`className`、`style`），字段含义见
 > [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
@@ -433,7 +468,7 @@ status: done
     引用展开。
   - `src/lib/action/actionbar/use-action-bar.ts` —— 可见性、禁用与展开状态计算。
   - `src/lib/action/actionbar/ItemAsAction.vue` / `ItemAsGroup.vue` /
-    `ItemAsCombin.vue` / `ItemAsCustomized.vue` / `ItemAsGroup.vue` —— 各类条目
+    `ItemAsCombin.vue` / `ItemAsCustomized.vue` —— 各类条目
     的子视图。
 - **相关文档**
   - 单按钮：[ti-button](ti-button.md)。

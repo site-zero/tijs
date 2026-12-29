@@ -75,6 +75,7 @@
   function on_select_item(payload: ListSelectEmitInfo) {
     api.setOptionsStatus("hide");
     api.setCurrentItem(payload.current);
+    api.tryNotifyChange();
   }
   //-----------------------------------------------------
   watch(
