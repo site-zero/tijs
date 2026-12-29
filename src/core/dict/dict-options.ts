@@ -21,7 +21,7 @@ export function _gen_item_loader(input: any): LoadDictItem<any, any> {
       let re: any;
       for (let li of list) {
         if (am.test(li)) {
-          re = li;
+          resolve(li);
           return;
         }
       }
