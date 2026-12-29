@@ -19,7 +19,9 @@ npm install @site0/tijs
 yarn add @site0/tijs
 ```
 
-注意 `vue` 是外部依赖，不会被打进产物；你的工程里需要已经装好 Vue `3.5`。
+注意：构建产物里不内联 Vue 运行时（构建 external 为 `["vue"]`），同时包 `package.json` 的
+`dependencies` 固定声明了 `vue: "3.5.21"`（不是 `peerDependencies`）。你的工程里需要装好 Vue `3.5`
+（与 `3.5.21` 对齐，并共用同一份 Vue 实例）。
 
 ## 引导入口（`main.ts`）
 
@@ -89,6 +91,9 @@ app.mount("#app");
 
 `_all.scss` 提供全套变量与 mixin（颜色、尺度、`SZ()` 等），`app.scss` 提供组件运行所需的
 基础样式。样式变量体系与亮暗主题切换，见 [样式体系](../10.concepts/05-style-system.md)。
+
+这两个子路径及其 SCSS 依赖文件已完整随 npm 包发布（映射到包内 `dist/sass/`），并经干净
+tarball 安装的 Vite 构建与 Sass 编译实测验证；组件预编译样式也可通过 `@site0/tijs/style.css` 引入。
 
 ## 第一个组件：`TiLabel`
 

@@ -21,28 +21,73 @@
   ],
   "type": "module",
   "main": "./dist/tijs.umd.cjs",
-  "module": "./dist/tijs.js",
+  "module": "./dist/tijs.es.js",
+  "types": "./types/index.d.ts",
   "files": [
-    "index.d.ts",
+    "types",
     "dist",
     "assets"
   ],
   "exports": {
     ".": {
+      "types": "./types/index.d.ts",
       "__import": "./dist/tijs.es.js",
-      "import": "./index.d.ts",
-      "require": "./dist/tijs.umd.js",
-      "types": "./index.d.ts"
+      "import": "./dist/tijs.es.js",
+      "require": "./dist/tijs.umd.cjs",
+      "default": "./dist/tijs.es.js"
     },
+    "./package.json": "./package.json",
+    "./index.d.ts": "./types/index.d.ts",
     "./style.css": "./dist/style.css",
-    "./style.scss": "./srsc/style.scss",
-    "./sass/_all.scss": "./src/assets/style/_all.scss",
-    "./sass/app.scss": "./src/assets/style/app.scss"
+    "./style.scss": {
+      "sass": "./dist/sass/style.scss",
+      "style": "./dist/sass/style.scss",
+      "default": "./dist/sass/style.scss"
+    },
+    "./scss": {
+      "sass": "./dist/sass/_all.scss",
+      "style": "./dist/sass/_all.scss",
+      "default": "./dist/sass/_all.scss"
+    },
+    "./sass/_all.scss": {
+      "sass": "./dist/sass/_all.scss",
+      "style": "./dist/sass/_all.scss",
+      "default": "./dist/sass/_all.scss"
+    },
+    "./sass/app.scss": {
+      "sass": "./dist/sass/app.scss",
+      "style": "./dist/sass/app.scss",
+      "default": "./dist/sass/app.scss"
+    },
+    "./sass/*": {
+      "sass": "./dist/sass/*",
+      "style": "./dist/sass/*",
+      "default": "./dist/sass/*"
+    },
+    "./src/assets/style/*": {
+      "sass": "./dist/sass/*",
+      "style": "./dist/sass/*",
+      "default": "./dist/sass/*"
+    },
+    "./dist/tijs.es.js": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/tijs.es.js",
+      "default": "./dist/tijs.es.js"
+    },
+    "./dist/tijs.js": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/tijs.es.js",
+      "default": "./dist/tijs.es.js"
+    },
+    "./dist/*": "./dist/*",
+    "./types/*.d.ts": "./types/*.d.ts",
+    "./types/*": "./types/*.d.ts"
   },
   "scripts": {
-    "build": "vue-tsc && vite build && tsc --emitDeclarationOnly",
+    "build": "vue-tsc --noEmit && vite build && node -e \"require('fs').rmSync('types',{recursive:true,force:true})\" && vue-tsc -p tsconfig.build.json && node scripts/finalize-dist.mjs",
     "preview": "vite preview",
-    "test": "vitest --silent=false"
+    "test": "vitest --silent=false",
+    "test:package": "node scripts/verify-package.mjs"
   },
   "dependencies": {
     "@types/crypto-js": "^4.1.2",

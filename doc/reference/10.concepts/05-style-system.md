@@ -27,6 +27,10 @@ TiJS 的样式体系把**颜色、尺度、布局**抽成 CSS 变量与 SCSS mix
 - `app.scss` 依次 `@use` 颜色主题、尺度档位与功能类，在 `:root` 上装配默认的
   **亮色 + 宽松（comfy）** 变量，并定义全局基础排版、滚动条、链接、表单控件等规则。
 
+这两个公开子路径在 `package.json` 中映射到包内 `dist/sass/_all.scss` 与 `dist/sass/app.scss`。
+构建会把 `src/assets/style/` 的全部 11 个 `.scss` 原样镜像到 `dist/sass/`，因此颜色、尺度、
+功能类等内部相对 `@use` 依赖在 npm 安装包内完整闭合。
+
 ### 分层结构
 
 ```text
@@ -111,6 +115,13 @@ Playground 演示区的额外尺寸/样式来自注册表 `TiComInfo.liveStyle`�
 - **组件 Props 里的 `boxFontSize / boxPadding / boxRadius`** 等分级属性，最终映射到
   对应 `--ti-fontsz-* / --ti-box-pad-* / --ti-measure-r-*` 变量（见按钮组件范本）。
 - **不要在组件样式里硬编码色值**；需要新颜色时先判断能否复用现有状态色变量。
+- **可用的兼容样式子路径**：
+  - `@use "@site0/tijs/style.scss";` → `dist/sass/style.scss`（组合 `_all.scss` + `app.scss`）。
+    该键早期曾因笔误指向不存在的 `./srsc/style.scss`，现已修复到真实可编译文件。
+  - `@use "@site0/tijs/scss" as *;` → `dist/sass/_all.scss`（历史子路径，已恢复）。
+  - 单个主题或尺度子文件可用 `@site0/tijs/sass/...` 通配路径，如
+    `@site0/tijs/sass/color/dark.scss`；旧 `@site0/tijs/src/assets/style/...` 样式子路径同样映射到
+    `dist/sass/` 下对应文件。
 
 ## 主要代码入口
 
@@ -120,6 +131,8 @@ Playground 演示区的额外尺寸/样式来自注册表 `TiComInfo.liveStyle`�
 - `src/assets/style/measure/comfy.scss`、`measure/tight.scss` —— 两套尺度档位。
 - `src/assets/style/feature/` —— 通用功能类。
 - `src/core/web/web-css-utils.ts` —— JS 侧 `CssUtils` 类名/样式合并工具。
+- 发布产物对照：上述 `src/assets/style/` 子树构建后原样发布在 `dist/sass/`，另加组合入口
+  `dist/sass/style.scss`；源码开发改样式仍改 `src/assets/style/`，不要改生成目录 `dist/`。
 
 ## 延伸阅读
 

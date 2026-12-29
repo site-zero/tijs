@@ -1,13 +1,13 @@
 node_modules/
 
-test/
-tests/
+/test/
+/tests/
 *.test.ts
 *.test.tsx
 *.spec.ts
 *.spec.tsx
-__tests__/
-coverage/
+/__tests__/
+/coverage/
 *.config.js
 *.config.ts
 vite.config.ts
