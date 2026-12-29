@@ -10,7 +10,8 @@ status: draft
 
 - **`build`**：执行完整类型检查、Vite 库构建、自包含声明树生成与 `dist/` 收尾。
 - **`test`**：执行 `vitest --silent=false`（watch 模式）。发布前自动化验收请直接用非 watch 的 `vitest run --silent=false`，避免挂住终端。
-- **`test:package`**：执行 `node scripts/verify-package.mjs`，做 `npm pack --dry-run` 文件、导出、声明与 JS chunk 引用闭包断言。
+- **`test:package`**：执行 `node scripts/verify-package.mjs`，先跑安全删除回归测试，再做 `npm pack --dry-run` 文件、导出、声明与 JS chunk 引用闭包断言。
+- **`test:safe-fs`**：执行 `node scripts/test-safe-fs.mjs`，在独立临时沙箱验证删除函数不穿透符号链接/junction。
 - **`preview`**：执行 `vite preview`，本地预览构建结果。
 
 ## `npm run build` 的步骤
@@ -18,10 +19,11 @@ status: draft
 `build` 脚本原样为：
 
 ```bash
-vue-tsc --noEmit && vite build && node -e "require('fs').rmSync('types',{recursive:true,force:true})" && vue-tsc -p tsconfig.build.json && node scripts/finalize-dist.mjs
+vue-tsc --noEmit && vite build && node scripts/safe-fs.mjs remove types && vue-tsc -p tsconfig.build.json && node scripts/finalize-dist.mjs
 ```
 
-用 `&&` 串联，任一步非零退出即中断，不带病出包。
+用 `&&` 串联，任一步非零退出即中断，不带病出包。所有清理统一走 `scripts/safe-fs.mjs` 的 `removeDirSafe`：
+先 `lstatSync` 判断类型，遇到符号链接/junction 只删除链接自身、绝不进入目标目录，不使用会穿透链接的原生递归删除接口。
 
 **1. `vue-tsc --noEmit`** —— 对 `.ts` 与 `.vue` 做全量类型检查（含模板类型）。
 `tsconfig.json` 通过 `paths` 把本地 `@site0/tijs` 绑定到 `./src/index.ts`，因此全新 checkout
@@ -49,7 +51,8 @@ build: {
 - `resolve.alias` 用精确正则把源码内的 `@site0/tijs` 与相对自引用 `'../../..'` 绑定到 `src/index.ts`，把 `@site0/tijs/sass` 绑定到 `src/assets/style`，避免把旧 `dist` 拉进新构建或产生模块双实例。
 - `assetsDir: "./assert"` 为既有资源配置，保持原样。
 
-**3. 清理 `types/` 并执行 `vue-tsc -p tsconfig.build.json`** —— 每次先删旧 `types/` 防止幽灵声明残留，
+**3. 清理 `types/` 并执行 `vue-tsc -p tsconfig.build.json`** —— 每次先通过 `node scripts/safe-fs.mjs remove types`
+安全删旧 `types/`（若它意外是指向别处的链接，只解除链接不动目标）防止幽灵声明残留，
 再按 `tsconfig.build.json`（`rootDir: "src"`、`outDir: "./types"`、`emitDeclarationOnly: true`）生成自包含声明树：
 
 - 输出约 886 个 `.d.ts`，其中包含全部 94 个 `*.vue.d.ts`（SFC 的 Props 类型真实保留，不要求消费方写 `*.vue` shim）。
@@ -60,7 +63,7 @@ build: {
 
 - 把 `dist/tijs.umd.js` 原样复制为 `dist/tijs.umd.cjs`。包根是 `"type": "module"`，`.cjs` 后缀让 Node `require()` 按 CommonJS 加载；`dist/tijs.umd.js` 物理保留供旧文件深路径引用。
 - 写入 `dist/tijs.js`（内容 `export * from "./tijs.es.js";`），作为历史 `module` 文件名兼容壳，与 `tijs.es.js` 共享同一 ESM 模块实例。
-- 清空并重建 `dist/sass/`：把 `src/assets/style/` 的 11 个 `.scss` 完整镜像复制过去，再写组合入口 `dist/sass/style.scss`（组合 `_all.scss` 与 `app.scss`），共 12 个 SCSS 文件。
+- 清空并重建 `dist/sass/`（同样调用 `removeDirSafe` 安全清理）：把 `src/assets/style/` 的 11 个 `.scss` 完整镜像复制过去，再写组合入口 `dist/sass/style.scss`（组合 `_all.scss` 与 `app.scss`），共 12 个 SCSS 文件。
 
 ## package.json 的产物字段
 
@@ -152,5 +155,5 @@ node scripts/verify-package.mjs --e2e-dir /abs/path/tmp-tijs-pkg-e2e
 
 ## 延伸阅读
 
-- **源码入口**：`package.json`（`scripts` / `main` / `module` / `types` / `exports` / `files`）、`vite.config.ts`、`tsconfig.json`、`tsconfig.build.json`、`index.d.ts`、`src/index.ts`、`src/assets/style/`、`scripts/finalize-dist.mjs`、`scripts/verify-package.mjs`
+- **源码入口**：`package.json`（`scripts` / `main` / `module` / `types` / `exports` / `files`）、`vite.config.ts`、`tsconfig.json`、`tsconfig.build.json`、`index.d.ts`、`src/index.ts`、`src/assets/style/`、`scripts/finalize-dist.mjs`、`scripts/verify-package.mjs`、`scripts/safe-fs.mjs`
 - **相关文档**：[测试约定](03-testing.md)（测试写法与运行约定）、[仓库源码布局](01-source-layout.md)、[样式体系](../10.concepts/05-style-system.md)（SCSS 入口与变量体系）

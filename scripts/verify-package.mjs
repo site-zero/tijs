@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { removeDirSafe } from "./safe-fs.mjs";
 
 const require = createRequire(import.meta.url);
 const ts = require("typescript");
@@ -129,6 +130,12 @@ function moduleSpecifiersOf(text, scriptKind) {
 }
 
 function runPackAssertions(baselineFile) {
+  // 先跑隔离沙箱安全删除回归（junction 不穿透目标、不存在路径、并发竞态与原生递归接口禁用静态断言）。
+  mustPass(
+    run(process.execPath, [path.join(repoRoot, "scripts/test-safe-fs.mjs")], repoRoot, "test-safe-fs 安全删除回归"),
+    "test-safe-fs 安全删除回归",
+  );
+
   const info = readPackDryRun();
   const P = new Set(info.files.map((f) => f.path.replace(/\\/g, "/")));
   const has = (rel) => P.has(rel);
@@ -198,6 +205,7 @@ function runPackAssertions(baselineFile) {
   const scssFiles = [...P].filter((f) => f.startsWith("dist/sass/") && f.endsWith(".scss"));
   assert.equal(scssFiles.length, 12, `dist/sass .scss 数量应为 12，实际 ${scssFiles.length}`);
   assert.equal([...P].filter((f) => f.startsWith("src/")).length, 0, "包内不应包含 src/");
+  assert.equal([...P].filter((f) => f.startsWith("scripts/")).length, 0, "scripts/ 工具目录不应进入发布包");
   assert.ok(![...P].some((f) => f.startsWith("dist/src/")), "包内不应包含 dist/src/");
   assert.ok(![...P].some((f) => f.startsWith("types/test/")), "包内不应包含顶层测试声明 types/test/");
   assert.ok(![...P].some((f) => f.endsWith(".tgz") || f.endsWith(".tsbuildinfo")), "包内不应包含 tgz/tsbuildinfo");
@@ -721,18 +729,6 @@ function extractTarGzToPackageDir(tgzPath, pkgDir) {
       fs.writeFileSync(outAbs, body);
     }
   }
-}
-
-// 基于 lstat 的删除：遇到任何符号链接/junction 只 unlink 自身，绝不递归进目标目录。
-function removeDirSafe(target) {
-  if (!fs.existsSync(target)) return;
-  const st = fs.lstatSync(target);
-  if (st.isSymbolicLink() || !st.isDirectory()) {
-    fs.unlinkSync(target);
-    return;
-  }
-  for (const name of fs.readdirSync(target)) removeDirSafe(path.join(target, name));
-  fs.rmdirSync(target);
 }
 
 function assertNoSymlinksInside(rootDir) {

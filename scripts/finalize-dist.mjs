@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { removeDirSafe } from "./safe-fs.mjs";
 
 // 以仓库根为基准，不依赖调用者当前工作目录。
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,7 +27,7 @@ fs.writeFileSync(path.join(distDir, "tijs.js"), 'export * from "./tijs.es.js";\n
 
 // 发布完整 Sass 依赖子树（src/assets/style 11 个 .scss），并生成 legacy style.scss 入口。
 const sassOutDir = path.join(distDir, "sass");
-fs.rmSync(sassOutDir, { recursive: true, force: true });
+removeDirSafe(sassOutDir);
 fs.cpSync(path.join(repoRoot, "src/assets/style"), sassOutDir, { recursive: true });
 
 function countScss(dir) {

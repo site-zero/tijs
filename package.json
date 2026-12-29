@@ -84,10 +84,11 @@
     "./types/*": "./types/*.d.ts"
   },
   "scripts": {
-    "build": "vue-tsc --noEmit && vite build && node -e \"require('fs').rmSync('types',{recursive:true,force:true})\" && vue-tsc -p tsconfig.build.json && node scripts/finalize-dist.mjs",
+    "build": "vue-tsc --noEmit && vite build && node scripts/safe-fs.mjs remove types && vue-tsc -p tsconfig.build.json && node scripts/finalize-dist.mjs",
     "preview": "vite preview",
     "test": "vitest --silent=false",
-    "test:package": "node scripts/verify-package.mjs"
+    "test:package": "node scripts/verify-package.mjs",
+    "test:safe-fs": "node scripts/test-safe-fs.mjs"
   },
   "dependencies": {
     "@types/crypto-js": "^4.1.2",
