@@ -129,7 +129,7 @@ export const amountFields: FieldRefer[] = [
 - **首选**：竖排多选 [TiCheckList](30.components/input/ti-check-list.md)；横排 [TiSwitcher](30.components/input/ti-switcher.md)；布尔 [TiToggle](30.components/input/ti-toggle.md) / [TiCheck](30.components/input/ti-check.md)；多选下拉 [TiMultiDroplist](30.components/input/ti-multi-droplist.md)；左右对照 [TiTransfer](30.components/input/ti-transfer.md)；紧凑切换 [TiDropTag](30.components/action/ti-drop-tag.md)；竖排单选见最小示例。
 - **最小示例**：[TiRadioList 例子](30.components/input/ti-radio-list.md)。
 - **机制**：[use-boolean-input](40.features/value/use-boolean-input.md)。
-- **备选/不要走弯路**：`TiCheck` / `TiToggle` 的 `values` = `[假值, 真值]`；`TiMultiDroplist` 收起 / 清除时才 `change`；`TiTransfer` 立即 `change`；[TiInputPicker](30.components/input/ti-input-picker.md) 为薄包装 / scaffold。
+- **备选/不要走弯路**：`TiCheck` / `TiToggle` 的 `values` = `[假值, 真值]`；`TiMultiDroplist` 遮罩提交暂存、清除在值非 `null` 时发 `null`、取消只回滚不 `change`；`TiTransfer` 非只读立即 `change`（只读已全入口防守）；[TiInputPicker](30.components/input/ti-input-picker.md) 为薄包装 / scaffold（`change` 已显式转发，`dialog` 仍未接线）。
 ### 3.5 表单校验、必填与错误提示｜别名：表单校验、必填、校验规则
 **按校验时机选链**：字段值变更时校验与提交前数据校验是两条不同执行链，`minLen/maxLen` 只在 `useDataValidate` 链执行。
 

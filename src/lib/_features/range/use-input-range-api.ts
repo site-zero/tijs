@@ -44,6 +44,11 @@ export type InputRangeApiSetup<T> = {
    * 编辑对话框的细节配置
    */
   editDialog?: () => AppModalProps;
+  /**
+   * 为 true 时 isEmpty 同时判断上下界（!hasMinValue && !hasMaxValue）；
+   * 缺省 false 保持旧实现（只重复判断 hasMinValue）。
+   */
+  strictIsEmpty?: boolean;
 };
 
 export function useInputRangeApi<T, C extends Vars, V extends Vars>(
@@ -66,6 +71,9 @@ export function useInputRangeApi<T, C extends Vars, V extends Vars>(
   const Placeholder = computed(() => usePlaceholder(props));
   //-----------------------------------------------------
   const isEmpty = computed(() => {
+    if (setup.strictIsEmpty) {
+      return !Info.value.hasMinValue && !Info.value.hasMaxValue;
+    }
     return !Info.value.hasMinValue && !Info.value.hasMinValue;
   });
   //-----------------------------------------------------

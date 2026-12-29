@@ -19,8 +19,7 @@ status: done
 
 - 子控件类型默认都是 `TiInput`，可通过 `defaultComType` / `defaultComConf` 改默认，或在
   每个 `fields` 项里单独指定。
-- `changeMode: "all"`（默认）时，任意子控件变更都会把旧值与变更合并后整体发出；开启
-  `ignoreNil` 后自动过滤掉空键值。
+- `changeMode: "all"`（默认）时，任意子控件变更都会把旧值与变更合并后整体发出；`changeMode: "diff"` 只发出本次变更的 delta。`ignoreNil` 在**两种模式下都生效**，在发出前过滤 `null` 与 `undefined`（保留空字符串 `''`）。
 - 字段名默认会作为子输入框的 placeholder（`fieldTitleAs: "dft-placeholder"`）。
 
 源码目录：`src/lib/input/group/`。
@@ -76,8 +75,8 @@ status: done
 
 ### 行为
 
-- **`changeMode`（`"all"`，默认 `"all"`）**：子控件变更后与旧值合并整体发出。
-- **`ignoreNil`（`boolean`，默认 `false`）**：`changeMode: "all"` 时是否自动过滤空键值。
+- **`changeMode`（`"diff" | "all"`，默认 `"all"`）**：类型来自 `GridFieldsProps` 的 `DataChangeMode`（`use-field-change.ts` 联合只有 `'diff' | 'all'`，注释提及的 `'pair'` 不在联合类型中）。`'all'` 用 `_.assign(_.cloneDeep(props.value), _.cloneDeep(change))` 合并旧值与本次变更；`'diff'` 只用 `_.cloneDeep(change)` 作为载荷。
+- **`ignoreNil`（`boolean`，默认 `false`）**：在 `changeMode` 分支**之外**对最终载荷过滤，两种模式均适用。用 `_.isNil` 只滤掉 `null` 和 `undefined`（`''` 会保留），逐项 `_.set` 写入新对象；因此在 `'all'` 模式下，旧 `props.value` 里原有的 `null` 键也会被一并滤掉。
 - **`fieldTitleAs`（`"dft-placeholder" | "placeholder" | "sep" | "title"`，默认
   `"dft-placeholder"`）**：字段名如何展示——`dft-placeholder` 作默认 placeholder、
   `placeholder` 强制作 placeholder、`sep` 作分隔符（默认 `-`，首个控件不显示）、
@@ -106,7 +105,7 @@ status: done
 
 ### 事件
 
-- **`change`**：载荷为 `Vars`（合并后的整组值）；任意子控件变更后触发。
+- **`change`**：载荷为 `Vars`；`changeMode: "all"` 时为与 `props.value` 合并后的对象，`changeMode: "diff"` 时为仅含本次上报变更键的 delta 对象；两种模式都在 `ignoreNil: true` 时再滤除 `null` / `undefined`。
 
 > 本组件同时继承 `CommonProps`，并从 `GridFieldsProps` 挑选布局 / 字段相关字段，含义见
 > [共享 Props](../../10.concepts/02-common-props.md)。
@@ -155,9 +154,46 @@ status: done
 
 ## 总结
 
+## 模式对照
+
+**`changeMode: "diff"` + `ignoreNil` 对照**
+
+```json
+{
+  "value": { "a": 1, "b": 2, "z": null },
+  "changeMode": "diff",
+  "ignoreNil": true,
+  "fields": [
+    { "name": "a", "emptyAs": null },
+    { "name": "b", "emptyAs": null }
+  ]
+}
+```
+
+```xml
+<TiInputGroup
+  :value="{ a: 1, b: 2, z: null }"
+  change-mode="diff"
+  :ignore-nil="true"
+  :fields="[
+    { name: 'a', emptyAs: null },
+    { name: 'b', emptyAs: null }
+  ]"
+  @change="onChange"
+/>
+```
+
+以初始 `value: { a: 1, b: 2, z: null }`、子控件上报 `{ a: 10, c: null, d: undefined, e: '' }` 为例，四种组合的精确 `change` 载荷：
+
+- `all` + `ignoreNil: false`：`{ a: 10, b: 2, z: null, c: null, d: undefined, e: '' }`（合并旧键）。
+- `diff` + `ignoreNil: false`：`{ a: 10, c: null, d: undefined, e: '' }`（仅 delta，不合并 `b`）。
+- `all` + `ignoreNil: true`：`{ a: 10, b: 2, e: '' }`（合并后连旧 `z: null` 一起被过滤）。
+- `diff` + `ignoreNil: true`：`{ a: 10, e: '' }`。
+
+## 总结
+
 `TiInputGroup` 适合「多字段捆绑成一行」的复合录入；字段多到需要标签列、校验与整体提交流
-程时，改用 `TiGridFields` / `TiForm`。它的 `change` 始终是整组值对象，注意配合
-`ignoreNil` 控制空键是否落库。
+程时，改用 `TiGridFields` / `TiForm`。它的 `change` 载荷在 `changeMode: "all"` 下是合并后的整组对象，在 `changeMode: "diff"` 下只是变更 delta；接收方若把载荷直接整体覆盖状态对象，需选 `"all"` 或自行合并，并按 `ignoreNil` 控制 nil 键是否落库。
 
 ## 延伸阅读
 

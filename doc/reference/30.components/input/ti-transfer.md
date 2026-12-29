@@ -66,8 +66,11 @@ status: done
 
 ### 行为
 
-- **`readonly`（来自 `ReadonlyProps`，无默认值）**：只读时不可搬运；其余字段见
-  [共享 Props](../../10.concepts/02-common-props.md)。
+- **`readonly`（来自 `ReadonlyProps`，无默认值）**：只读时所有改值入口统一拦截（handler 级真值守卫，动态切换立即生效）：
+  - 中间两个搬运按钮：`AssignButtonClass` / `RemoveButtonClass` 在只读时固定带 `is-disabled` 且不带 `is-enabled`（只改视觉样式，真正的防守在 handler），点击 `doAssign` / `doRemove` 直接 return。
+  - 勾选暂存与双击：`onCanSelect` / `onSelSelect`（列表 `select`）、`onCanOpen` / `onSelOpen`（列表双击 `open` 搬入/搬出）首行都有 `if (props.readonly) return`，既不更新 `_stat` 暂存勾选也不搬运。
+  - 右栏操作条 action：`use-transfer.ts` 的 `getSelMenuItems()` 中上移、下移、清空三个 `action` 闭包首行同样检查 `props.readonly`，只读时不 emit。
+  - 左栏顶部的本地过滤输入框只做候选显示过滤，不改动 `value`。共享只读配置见 [共享 Props](../../10.concepts/02-common-props.md)。
 
 ### 外观
 
@@ -85,8 +88,7 @@ status: done
 
 ### 事件
 
-- **`change`**：载荷为 `TableRowID[]`；搬入、搬出、上移 / 下移排序、清空后触发，始终是
-  最新的完整已选数组。
+- **`change`**：载荷为 `TableRowID[]`（`TransferEmitter` 定义在 `use-transfer.ts`），始终是完整的已选 id 数组——**清空时发 `[]` 空数组，不是 `null`**。搬入、搬出、上移 / 下移排序、清空后立即触发（搬入按 `_.concat(props.value || [], can_checked_ids)` 拼接，双击条目先把该项并入暂存再搬；排序基于当前 `props.value` 计算）。非只读正常路径行为未改；`readonly` 为 `true` 时上述所有入口均不触发本事件。
 
 > 本组件同时继承 `CommonProps`、`ReadonlyProps`、`OptionsProps`、`StdListItemProps`，
 > 字段含义见 [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
@@ -126,23 +128,36 @@ status: done
 **JSON 配置**
 
 ```json
-{}
+{
+  "value": ["cow"],
+  "options": [
+    { "value": "hippo", "text": "Hippo", "icon": "fas-hippo", "tip": "River horse" },
+    { "value": "cow", "text": "Cow", "icon": "fas-cow", "tip": "Domestic animal" },
+    { "value": "spider", "text": "Spider", "icon": "fas-spider", "tip": "Eight legs" }
+  ]
+}
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTransfer />
+<TiTransfer
+  :value="['cow']"
+  :options="[
+    { value: 'hippo', text: 'Hippo', icon: 'fas-hippo', tip: 'River horse' },
+    { value: 'cow', text: 'Cow', icon: 'fas-cow', tip: 'Domestic animal' },
+    { value: 'spider', text: 'Spider', icon: 'fas-spider', tip: 'Eight legs' }
+  ]"
+/>
 ```
 
-> 该示例配置为空对象，实际展示的候选数据来自组件默认上下文（字典 / 全局选项），与
-> `simple` 示例的差异在于是否走字典图标与备注。
+该示例显式给出 `value: ['cow']` 和 3 条带 `icon` / `tip` 的候选：左栏渲染 `Hippo`、`Spider` 两个未选候选，右栏渲染已选的 `Cow`，图标与备注分别由 `StdListItemProps` 默认的 `getIcon` / `getTip` 读取（无需函数 getter）。组件本身没有「默认上下文 / 全局字典」兜底——不传 `options` 时 `useOptions` 不建立 dict，候选列表就是空的。
 
 ## 总结
 
 `TiTransfer` 适合「候选多、已选顺序重要、有大块版面」的选配场景；候选只有几项、或希望
 在单行表单里完成多选时，用 `TiMultiDroplist`；只选一个值时用 `TiDroplist`。它的代价是
-占地面积与一次性搬运的交互成本，不要把它当成紧凑多选下拉的替代品。
+占地面积与一次性搬运的交互成本。注意它每次操作立即发 `change`（数组，`clear` 为 `[]`）而非浮层确认；只读界面传 `readonly: true` 即可同时锁住按钮、勾选、双击和操作条 action。
 
 ## 延伸阅读
 

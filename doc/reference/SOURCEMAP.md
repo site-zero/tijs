@@ -197,12 +197,12 @@ status: done
 | `src/lib/input/code/TiInputCode.vue`、`src/lib/input/code/ti-input-code-index.ts`、`src/lib/input/code/ti-input-code-types.ts` | [TiInputCode 编号输入](30.components/input/ti-input-code.md) |
 | `src/lib/input/color/TiInputColor.vue`、`src/lib/input/color/ti-input-color-index.ts`、`src/lib/input/color/ti-input-color-types.ts` | [TiInputColor 颜色框](30.components/input/ti-input-color.md) |
 | `src/lib/input/combo/TiInputCombo.vue`、`src/lib/input/combo/input-combo-types.ts`、`src/lib/input/combo/support/` | [TiInputCombo 复合输入框](30.components/input/ti-input-combo.md) |
-| `src/lib/_features/range/use-input-range-api.ts`、`src/lib/input/date-range/TiInputDateRange.vue`、`src/lib/input/date-range/daterange-types.ts` | [TiInputDateRange 日期范围](30.components/input/ti-input-date-range.md) |
+| `src/lib/_features/range/use-input-range-api.ts`、`src/lib/input/date-range/TiInputDateRange.vue`、`src/lib/input/date-range/daterange-types.ts`、`src/lib/input/date-range/use-daterange-api.ts` | [TiInputDateRange 日期范围](30.components/input/ti-input-date-range.md) |
 | `src/lib/input/date/TiInputDate.vue`、`src/lib/input/date/ti-input-date-index.ts`、`src/lib/input/datetime/ti-input-datetime-types.ts` | [TiInputDate 日期选择](30.components/input/ti-input-date.md) |
 | `src/lib/input/datetime/TiInputDatetime.vue`、`src/lib/input/datetime/ti-input-datetime-index.ts`、`src/lib/input/datetime/ti-input-datetime-types.ts` | [TiInputDatetime 日期时间框](30.components/input/ti-input-datetime.md) |
 | `src/lib/input/group/TiInputGroup.vue`、`src/lib/input/group/ti-input-group-api.ts`、`src/lib/input/group/ti-input-group-index.ts` | [TiInputGroup 输入控件组](30.components/input/ti-input-group.md) |
 | `src/lib/input/icon/TiInputIcon.vue`、`src/lib/input/icon/ti-input-icon-index.ts`、`src/lib/input/icon/ti-input-icon-types.ts` | [TiInputIcon 选择图标](30.components/input/ti-input-icon.md) |
-| `src/lib/input/lnglat/TiInputLngLat.vue`、`src/lib/input/lnglat/ti-input-lnglat-index.ts`、`src/lib/input/lnglat/ti-input-lnglat-types.ts` | [TiInputLngLat 经纬度](30.components/input/ti-input-lnglat.md) |
+| `src/lib/input/lnglat/TiInputLngLat.vue`、`src/lib/input/lnglat/ti-input-lnglat-index.ts`、`src/lib/input/lnglat/ti-input-lnglat-types.ts`、`src/lib/input/lnglat/use-input-lnglat-api.ts` | [TiInputLngLat 经纬度](30.components/input/ti-input-lnglat.md) |
 | `src/lib/input/multi-lines/TiInputMultiLines.vue`、`src/lib/input/multi-lines/ti-input-multi-lines-index.ts`、`src/lib/input/multi-lines/ti-input-multi-lines-types.ts` | [TiInputMultiLines 多行标签输入](30.components/input/ti-input-multi-lines.md) |
 | `src/lib/_features/range/use-input-range-api.ts`、`src/lib/input/num-range/TiInputNumRange.vue`、`src/lib/input/num-range/inrange-types.ts` | [TiInputNumRange 数字区间](30.components/input/ti-input-num-range.md) |
 | `src/lib/input/num-unit/TiInputNumUnit.vue`、`src/lib/input/num-unit/ti-input-num-unit-index.ts`、`src/lib/input/num-unit/ti-input-num-unit-types.ts` | [TiInputNumUnit 带单位数字](30.components/input/ti-input-num-unit.md) |
@@ -214,10 +214,10 @@ status: done
 | `src/lib/input/box3/TiInputBox3.vue`、`src/lib/input/box3/_fea/`、`src/lib/input/box3/ti-input-box3-index.ts` | [TiInput 输入框](30.components/input/ti-input.md) |
 | `src/lib/input/multi-droplist/TiMultiDroplist.vue`、`src/lib/input/multi-droplist/ti-multi-droplist-index.ts`、`src/lib/input/multi-droplist/ti-multi-droplist-types.ts` | [TiMultiDroplist 多选下拉框](30.components/input/ti-multi-droplist.md) |
 | `src/lib/input/radiolist/TiRadioList.vue`、`src/lib/input/radiolist/ti-radio-list-index.ts`、`src/lib/input/radiolist/ti-radio-list-types.ts` | [TiRadioList 单选列表](30.components/input/ti-radio-list.md) |
-| `src/lib/input/score/TiScore.vue`、`src/lib/input/score/ti-score-index.ts`、`src/lib/input/score/ti-score-types.ts` | [TiScore 评分条](30.components/input/ti-score.md) |
+| `src/lib/input/score/TiScore.vue`、`src/lib/input/score/ti-score-index.ts`、`src/lib/input/score/ti-score-types.ts`、`src/lib/input/score/use-score-api.ts` | [TiScore 评分条](30.components/input/ti-score.md) |
 | `src/lib/input/switcher/TiSwitcher.vue`、`src/lib/input/switcher/ti-switcher-index.ts`、`src/lib/input/switcher/ti-switcher-types.ts` | [TiSwitcher 开关组](30.components/input/ti-switcher.md) |
 | `src/lib/_features/use-boolean-input.ts`、`src/lib/input/toggle/TiToggle.vue`、`src/lib/input/toggle/ti-toggle-index.ts` | [TiToggle 拨动开关](30.components/input/ti-toggle.md) |
-| `src/lib/input/transfer/TiTransfer.vue`、`src/lib/input/transfer/ti-transfer-index.ts`、`src/lib/input/transfer/ti-transfer-types.ts` | [TiTransfer 穿梭框](30.components/input/ti-transfer.md) |
+| `src/lib/input/transfer/TiTransfer.vue`、`src/lib/input/transfer/ti-transfer-index.ts`、`src/lib/input/transfer/ti-transfer-types.ts`、`src/lib/input/transfer/use-transfer.ts` | [TiTransfer 穿梭框](30.components/input/ti-transfer.md) |
 
 ## src/lib 组件 · shelf/
 

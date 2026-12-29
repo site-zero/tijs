@@ -55,20 +55,26 @@
   );
   //-----------------------------------------------------
   const AssignButtonClass = computed(() => ({
-    "is-enabled": ActionStatus.value.hasCanChecked,
-    "is-disabled": !ActionStatus.value.hasCanChecked,
+    "is-enabled": !props.readonly && ActionStatus.value.hasCanChecked,
+    "is-disabled": props.readonly || !ActionStatus.value.hasCanChecked,
   }));
   //-----------------------------------------------------
   const RemoveButtonClass = computed(() => ({
-    "is-enabled": ActionStatus.value.hasSelChecked,
-    "is-disabled": !ActionStatus.value.hasSelChecked,
+    "is-enabled": !props.readonly && ActionStatus.value.hasSelChecked,
+    "is-disabled": props.readonly || !ActionStatus.value.hasSelChecked,
   }));
   //-----------------------------------------------------
   function onCanSelect(payload: ListSelectEmitInfo) {
+    if (props.readonly) {
+      return;
+    }
     _stat.can_checked_ids = Util.anyToTruthyKeys(payload.checkedIds);
   }
   //-----------------------------------------------------
   function onCanOpen(it: ListItem) {
+    if (props.readonly) {
+      return;
+    }
     let ids = _.clone(_stat.can_checked_ids || []);
     ids.push(it.value);
     _stat.can_checked_ids = _.uniq(ids);
@@ -76,10 +82,16 @@
   }
   //-----------------------------------------------------
   function onSelSelect(payload: ListSelectEmitInfo) {
+    if (props.readonly) {
+      return;
+    }
     _stat.sel_checked_ids = Util.anyToTruthyKeys(payload.checkedIds);
   }
   //-----------------------------------------------------
   function onSelOpen(it: ListItem) {
+    if (props.readonly) {
+      return;
+    }
     let ids = _.clone(_stat.sel_checked_ids || []);
     ids.push(it.value);
     _stat.sel_checked_ids = _.uniq(ids);
@@ -87,6 +99,9 @@
   }
   //-----------------------------------------------------
   function doAssign() {
+    if (props.readonly) {
+      return;
+    }
     if (ActionStatus.value.hasCanChecked) {
       let vals = _.concat(props.value || [], _stat.can_checked_ids);
       _stat.can_checked_ids = [];
@@ -95,6 +110,9 @@
   }
   //-----------------------------------------------------
   function doRemove() {
+    if (props.readonly) {
+      return;
+    }
     if (ActionStatus.value.hasSelChecked) {
       let selMap = Util.arrayToMap(_stat.sel_checked_ids);
       _stat.sel_checked_ids = [];
