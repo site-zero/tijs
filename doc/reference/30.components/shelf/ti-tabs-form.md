@@ -176,7 +176,7 @@ status: done
 
 ## 更多例子
 
-以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签已把 JSON 字段内联展开为字面量 Props，与 JSON 逐项相等（`@` 事件监听为外层宿主绑定除外）。
+以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签把 JSON 字段展开为字面量 Props（其余字段与 JSON 逐项相等，`@` 事件监听为外层宿主绑定除外），唯一例外是源例含 `keepAt` 的示例：JSON 原样保留源字段 `keepAt` 而 Vue 标签给出修正后可运行的 `keep-tab`，详见该示例下方引用块。
 
 ### 普通标签表单（`tabs`）
 

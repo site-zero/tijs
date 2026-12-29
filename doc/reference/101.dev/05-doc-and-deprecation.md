@@ -50,8 +50,9 @@ feature 篇反向按同一口径核对：「适用组件」以 `XxxProps` 实际
 新增、删除篇目，或修订导致标题、分区归属、源码入口、任务入口变化时，按 `write-tijs-doc.skill.md` 第 8 节同步；只调整正文措辞或示例且 `title` / `keywords` / 归属 / 首源码入口不变时，不必机械修改索引：
 
 1. **`doc/reference/INDEX.md`** —— 在对应分区增删或更新一行：
-   `` - `相对路径.md` — 标题 — 模块：源码模块 — 关键词：关键词 ``。`模块` 取本篇「延伸阅读」的首个源码入口（组件篇为 `src/lib/<类>/<组件>`），`关键词` 逐字照抄本篇 front-matter `keywords`；一句话说明放在分区 `README.md`，不在索引行重复写。已知历史存量行关键词未全量照抄由治理任务统一现扫，新改行不要新增漂移。
-2. **`doc/reference/SOURCEMAP.md`** —— 按本篇「延伸阅读 · 源码入口」增删或更新「源码路径 ↔ 文档」映射，使从改动过的源码文件能反查到对应文档。
+1. **`doc/reference/INDEX.md`** —— 全量篇目索引，收录 `doc/reference/` 下**除 `INDEX.md`、`SOURCEMAP.md` 自身外**的全部 `.md`（含 `TASK-INDEX.md` 与全部 7 个 `README.md`）：每个应收录路径恰一行、INDEX 每条路径存在且无重复：
+   `` - `相对路径.md` — 标题 — 模块：源码模块 — 关键词：关键词 ``。`标题` 取 front-matter `title` 原文，`模块` 非空（既有行惯例：组件篇取源码目录 `src/lib/<类>/<组件>`，其余多取「延伸阅读」首个源码入口），`关键词` 按 front-matter `keywords` 数组顺序以 `, ` 连接逐字**全量照抄**（不加省略号、不只列前 8 个）；一句话说明放在分区 `README.md`，不在索引行重复写。
+2. **`doc/reference/SOURCEMAP.md`** —— 按表格行维护「源码路径 ↔ 文档」映射：左列反引号源码路径（含同格简写相对前项解析）与右列 `.md` 链接全部真实存在、无完全重复行；凡「延伸阅读」列出 `src/` 源码入口的文档（`INDEX.md`/`SOURCEMAP.md` 自身除外，含带源码入口的 README）都至少在 SOURCEMAP 被回链一次；及时清理冲突的孤立错映射行。提交前跑 `npm run docs:check` 验证以上全部规则。
 3. **所属分区的 `README.md` 索引** —— 新增、删除、改名或分组计数变化时，同步计数与「标题链接 + 一句话说明」列表（人类阅读入口）。
 4. **`doc/reference/TASK-INDEX.md`** —— 人工策划的任务导航（按「场景域 → 任务（带同义词）→ 首选 / 备选 / 误区」组织，不是第二份 INDEX）：
    - 新增或修改组件、hook、能力型 Props 时检查是否有合理任务入口：有对应场景就补/改 L2 任务条目的首选/备选与误区，链接必须真实存在；
@@ -63,11 +64,11 @@ feature 篇反向按同一口径核对：「适用组件」以 `XxxProps` 实际
 
 - **跨库纯文本路径唯一格式**（用于 TiJS 与 ti-walnut 文档互引时写纯文本路径、不用跨仓库相对链接）：ti-walnut 引用 TiJS 写 `` `tijs/doc/reference/<相对路径>.md` ``，TiJS 引用 ti-walnut 写 `` `ti-walnut/doc/reference/<相对路径>.md` ``。两者都相对 `site-zero` 工作区根、**不带 `./` 或 `../` 前缀**、整体包在反引号里；同行可括注中文标题，但路径字符串本身保持该格式。正例（真实存在的导航文件）：`ti-walnut/doc/reference/README.md`。反例：`../ti-walnut/doc/...`、只写「见 Walnut 字典文档」而不给可定位路径。
 - 仓库内部文件路径写反引号包裹的仓库相对路径（如 `` `src/core/ti-coms.ts` ``），或写指向本仓库文件的真实相对 Markdown 链接；`ti-demo` 源码文件等外部工程路径用反引号路径（如 `` `ti-demo/src/main.ts` ``）并在文字中说明是外部演示工程文件，不写跨仓 `../../../../` Markdown 链接。
-- front-matter `keywords` 允许 **5～12 个**，同时覆盖三类抓手：
+- front-matter 三键（`title` / `keywords` / `status`）与 `keywords` **5～12 个**规则适用于 `doc/reference/` 下**每一篇** `.md`（含 `INDEX.md`、`SOURCEMAP.md`、`TASK-INDEX.md` 与各 `README.md`，无导航豁免）；`keywords` 各项非空、不重复且单个词不含英文逗号，同时覆盖三类抓手：
   - **API / 组件名**：组件名、hook 名、Prop 名或工具函数名；
   - **用户任务同义词**：级联、联动、动态选项、清空子字段等真实用户说法，按主题选不堆砌；
   - **中文俗称与英文俗名**：帮助中英文与近义检索。
-  `INDEX.md` 按规则逐字照抄最终 `keywords`；`TASK-INDEX.md` 则按任务组织入口，两者不混用。
+`INDEX.md` 按数组顺序以 `, ` 连接逐字全量照抄最终 `keywords`（含导航 README 页在内逐篇双向核对），`TASK-INDEX.md` 则按任务组织入口，两者不混用。
 
 ## 版本与构建纪律（改文档时也要知道）
 

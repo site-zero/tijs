@@ -1,6 +1,6 @@
 {
   "name": "@site0/tijs",
-  "version": "1.11.7",
+  "version": "1.11.8",
   "description": "Web UI Libraray base on Vue",
   "repository": {
     "type": "git",
@@ -88,7 +88,8 @@
     "preview": "vite preview",
     "test": "vitest --silent=false",
     "test:package": "node scripts/verify-package.mjs",
-    "test:safe-fs": "node scripts/test-safe-fs.mjs"
+    "test:safe-fs": "node scripts/test-safe-fs.mjs",
+    "docs:check": "node scripts/check-docs.mjs"
   },
   "dependencies": {
     "@types/crypto-js": "^4.1.2",

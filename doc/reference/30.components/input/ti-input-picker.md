@@ -99,7 +99,7 @@ status: done
 
 - **`change`**：由模板 `@change="emit('change', $event)"` **显式转发**内部 `TiInput` 的 `change`，每次内部值变化提交时触发一次；emit 载荷声明已从 `number` **拓宽为 `any`**（匹配 box3 `InputBoxEmitter` 的 `(event: 'change', value: any): void`，既有 `(v: number) => void` 监听代码也仍可编译）。实测输入 `'xyz'`、`''`、`'42'` 依次原样回写这 3 个载荷（字符串 `'42'` 不会自动转成数字，`''` 在这条手打 change 路径上就是 `''`），同时 `onValueChange` 回调也照常各执行一次，互不吞掉。
 - **`click:prefix-icon` / `click:suffix-icon`**：组件自身未声明这两个事件，监听作为 fallthrough 落到内部 `TiInput` 的同名 emit 上；当 `prefixIconFor` / `suffixIconFor` 设为 `'click'` 时点击对应图标触发，**无载荷参数**（回调收到 0 个参数）。
-- **`focus` / `blur` / `click`（当前基线未触发，勿依赖）**：同样未在 Picker 声明，fallthrough 到内部 `TiInput` 的同名 emit 监听而非根 div 原生 DOM 监听；box3 已声明这三个事件但当前基线未发出它们，实测对内部输入框派发 focus/blur、根节点派发 click 时外层 `onFocus` / `onBlur` / `onClick` 均为 0 次。若后续 box3 接线（见 T-INPUT-A 范围），以 [ti-input](ti-input.md) 最新说明为准。
+- **`focus` / `blur` / `click`（当前基线未触发，勿依赖）**：同样未在 Picker 声明，fallthrough 到内部 `TiInput` 的同名 emit 监听而非根 div 原生 DOM 监听；box3 已声明这三个事件但当前基线未发出它们，实测对内部输入框派发 focus/blur、根节点派发 click 时外层 `onFocus` / `onBlur` / `onClick` 均为 0 次。box3 未发出这三事件时，本节与 [ti-input](ti-input.md) 均按当前不发射记录；后续若源码接线需同步更新两页。
 
 > 本组件参数主体继承自 `InputBoxProps`（即 box3 输入框基类），共享字段含义见
 > [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。

@@ -71,7 +71,7 @@ status: draft
   minValueIncluded/maxValueIncluded`）。
 - **`InfoText`** —— 当 `isEmpty` 为真时直接返回占位文案 `Placeholder.value`；否则按
   `get_range_info_msg_key` 的消息键拼 `i18n:<kebabCase(msgPrefix)>-info-<msgKey>` 展示文案。
-- **`isEmpty`** —— 当前是否为空区间（源码现状是重复判断 `hasMinValue`，见「注意事项」）。
+- **`isEmpty`** —— 当前是否为空区间（默认 `strictIsEmpty` falsy 时保持重复判断 `hasMinValue` 的旧行为；传 `setup.strictIsEmpty: true` 时按 `!hasMinValue && !hasMaxValue`，见「注意事项」）。
 - **`setEditMode(mode: RangeEditMode): void`** —— 修改内部 `_edit_mode`；切到 `'value'` 时
   会基于调用时的 `Info` 快照尝试把两端值对齐（具体行为与两次 `change` 见下方专节）；切到 `'range'`
   只改模式 ref，不发值通知。
@@ -175,11 +175,12 @@ void emitted;
   `clearRange()` 不做这个比较，始终发 `null`。
 - **两端都清空（或编辑确认时两端 `has` 均为假）会回写 `null`**，而不是空串；接收方要把 `null`
   当作"未设区间"。
-- **`isEmpty` 当前实现为 `!Info.value.hasMinValue && !Info.value.hasMinValue`**（源码内两次判断
-  `hasMinValue`，漏写了 `hasMaxValue`，按源码现状记录）：这意味着只要**没有下界**（即使上界有值，
-  例如 `'(,10]'`），`isEmpty` 就为 `true`。连带后果是 `InfoText` 在 `isEmpty` 为真时直接返回
-  占位文案 `Placeholder.value`——只有上界、没有下界时会显示占位文案（如配 `placeholder: '...'`
-  时显示该占位串），而不是区间文案。此处只如实描述现状，源码未改。
+- **`isEmpty` 默认路径（未传 `strictIsEmpty`）仍为 `!Info.value.hasMinValue && !Info.value.hasMinValue`**：
+  独立 hook 与 `TiInputNumRange` 未传该开关，因此它们只要**没有下界**（即使上界有值，例如 `'(,10]'`）
+  就把 `isEmpty` 判为 `true`，`InfoText` 返回占位文案 `Placeholder.value`。
+- **`setup.strictIsEmpty` 是 T-INPUT-B 新增的可选参数（缺省 falsy 保持上述 legacy）**：传 `true` 时
+  `isEmpty` 改为 `!Info.value.hasMinValue && !Info.value.hasMaxValue`；消费组件 `TiInputDateRange`
+  已传入 `strictIsEmpty: true`，所以它的 max-only 区间按非空处理并显示清除按钮。
 
 ## 延伸阅读
 

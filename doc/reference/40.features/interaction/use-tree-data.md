@@ -16,7 +16,7 @@ status: draft
 
 - **`TiTree`**：`src/lib/view/tree/TiTree.vue:59` 直接调用 `useTreeData`；`TreeProps` 公开继承 `TreeDataProps`（`ti-tree-types.ts:17`）。在 `TiTree` 上可传 `childrenKey` 等 `TreeDataProps` 公开字段（以 `TreeProps` 声明为准）。
 - **`TiTreeTable`**：`src/lib/view/tree-table/TiTreeTable.vue:57` 在 `computed` 中直接调用 `useTreeData`；`TreeTableProps` 继承 `TreeDataProps`（`ti-tree-table-types.ts:9`）。
-  - 组件层说明：`TiTreeTable` 向用户展示「扁平数组按 `parentId`/`pid` 组织」与「嵌套 `children`」的取舍，公开契约由 `TreeDataProps` 与 `useTreeData` 决定；组件参考页（`ti-tree.md`/`ti-tree-table.md`）由 `T-VIEW` 主责维护，本页只写 `useTreeData` 机制事实并建议组件页链接本页而不复制第二套规则。
+  - 组件层说明：`TiTreeTable` 向用户展示「扁平数组按 `parentId`/`pid` 组织」与「嵌套 `children`」的取舍，公开契约由 `TreeDataProps` 与 `useTreeData` 决定；组件用法见 [ti-tree](../../30.components/view/ti-tree.md) 与 [ti-tree-table](../../30.components/view/ti-tree-table.md)，机制事实以本页为准。
   - `TiTreeTable` **不消费 `useRowIndent`**（行缩进 hook 只在 `TiList.vue:56` 调用，`TableProps` 不含 `RowIndentProps`），树形展开状态由 `nodeStatus` 驱动，不要与 `rowStauts` 混淆——尽管 `useTreeData` 支持把外部同一个 `Map` 传进来共享状态（见下）。
 - 也可在任何非组件代码（Store、数据预处理函数、纯 Node 脚本）里直接调用 `useTreeData`；示例 B21/B22 就在纯函数里用 `reactive(new Map())` 驱动。
 
