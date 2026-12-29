@@ -81,7 +81,8 @@ app.mount("#app");
 | 命令 | 脚本（见 `package.json`） | 说明 |
 | --- | --- | --- |
 | `yarn install` | — | 安装依赖 |
-| `yarn build` | `vue-tsc && vite build && tsc --emitDeclarationOnly` | 类型检查、打包到 `dist/`，生成类型声明 |
+| `yarn build` / `npm run build` | `vue-tsc --noEmit && vite build && node scripts/safe-fs.mjs remove types && vue-tsc -p tsconfig.build.json && node scripts/finalize-dist.mjs` | 类型检查、打包到 `dist/`、安全清理并生成自包含 `types/` 声明树、收尾兼容产物与 `dist/sass/` |
+| `npm run test:package` | `node scripts/verify-package.mjs` | 校验打包文件清单、exports 覆盖与声明/JS 引用闭包（可选 `--e2e-dir` 跑干净 tarball 消费验证） |
 | `yarn test` | `vitest --silent=false` | 运行 core 工具层单元测试 |
 | `yarn preview` | `vite preview` | 本地预览构建产物 |
 

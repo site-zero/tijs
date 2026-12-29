@@ -275,5 +275,5 @@ status: done
 | `src/index.ts`、`src/lib/action/button/`、`src/lib/index.ts` | [仓库源码布局](101.dev/01-source-layout.md) |
 | `src/lib/action/button/ti-button-index.ts`、`src/lib/input/all-input.ts`、`src/lib/input/text/ti-input-text-index.ts` | [新增一个组件](101.dev/02-add-component.md) |
 | `src/test/core/num.test.ts`、`src/test/setup.ts` | [Vitest 测试约定](101.dev/03-testing.md) |
-| — | [构建与发布](101.dev/04-build-and-release.md) |
+| `package.json`、`vite.config.ts`、`tsconfig.json`、`tsconfig.build.json`、`src/index.ts`、`src/assets/style/` | [构建与发布](101.dev/04-build-and-release.md) |
 | `src/lib/lib-com-types.ts` | [文档与弃用规则](101.dev/05-doc-and-deprecation.md) |
