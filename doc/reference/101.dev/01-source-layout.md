@@ -6,109 +6,96 @@ status: draft
 
 # 仓库源码布局
 
-接手一个组件库，最先要回答的问题是：**某段代码该放在哪个目录、某个功能去哪找**。
-TiJS 的源码按「类型契约 → 工具层 → 组件层 → 测试」分层组织，下面先给一张目录树，
-再逐层说明职责。
+接手一个组件库，最先要回答的是：**某段代码放哪、改完会影响哪条出口**。TiJS 源码按「共享类型 → core 工具与注册表 → lib 组件层 → 测试」分层，但有两个容易误读的历史边界要先说在前面：**`core/` 当前含有 Vue 依赖**，而 **`lib-com-types.ts` 只是旧字符串常量表、不是运行时注册表**。
 
 ## 目录树
 
 ```text
 tijs/
-├── index.d.ts              # 包入口声明：re-export ./src
-├── package.json            # scripts / main / module / exports / files
-├── vite.config.ts          # 库模式构建 + vitest 配置
-├── tsconfig.json
-├── doc/                    # 文档体系（reference / skill / note）
+├── index.d.ts              # 本地源码开发用声明转发（export * from './src'）；发布包不依赖它
+├── package.json            # version / scripts / main / module / types / exports / dependencies
+├── vite.config.ts          # Vite 库构建 + Vitest 配置（test.alias 指向 dist/tijs.es.js）
+├── tsconfig.json           # 本地 TS 配置（paths 把 @site0/tijs 指向 ./src/index.ts）
+├── tsconfig.build.json     # 构建声明树用（rootDir: src、outDir: ./types、emitDeclarationOnly）
+├── doc/                    # reference / skill / note（note 不发布站点）
 └── src/
-    ├── index.ts            # 源码总出口：re-export _type / core / lib，附带 en_us / zh_cn
-    ├── style.scss
-    ├── assets/             # 全局样式源（sass 变量、mixins、主题）
-    ├── _type/              # 全库共享类型：TiComInfo / TiComRace / 共享 Props / 字典与表格类型
-    ├── core/               # 工具层（无 Vue 依赖的命名空间集合）
-    │   ├── _top/ alg/ dict/ fuse/ g2d/ match/ net/ num/
-    │   ├── storage/ text/ time/ tmpl/ util/ web/
-    │   ├── ti-coms.ts      # 组件注册与查找 API（installTiComponents / tiGetComponent…）
-    │   └── ti-exports.ts   # 工具命名空间汇总导出
-    ├── i18n/               # 核心语言包 en-us.ts / zh-cn.ts，match/ 子目录
-    ├── lib/                # 组件库本体
-    │   ├── index.ts        # 导出全部类注册表，并向 globalThis.Ti 挂全局对象
-    │   ├── lib-com-types.ts# COM_TYPES：组件类型字符串常量集中登记
-    │   ├── _features/       # 可复用 composable hook（use-value-input 等）
-    │   ├── _modal/ _toast/ _tipbox/ _vue/   # 横切能力与 Vue 辅助
-    │   ├── action/ edit/ input/ shelf/ tile/ view/   # 六类组件
-    │   └── <类>/all-*.ts   # 每类一份 TiComSet 注册表（见下表）
+    ├── index.ts            # 源码总出口：re-export _type / core / lib，并命名导出 en_us / zh_cn
+    ├── style.scss          # 全局样式源入口（@use _all + @use app；源码入口里默认未在 index.ts 引入）
+    ├── assets/style/       # 全局样式源：_all、_mixins、app、color、measure、feature
+    ├── _type/              # 共享类型契约：TiComInfo / TiComRace / 共享 Props / ComRef / 字段与列类型
+    ├── core/               # 通用工具与组件注册表（部分模块耦合 Vue）
+    │   ├── _top/           # 顶级 API：TiComImpl、环境变量 _ENV、Bus、随机数、矩形等
+    │   ├── alg/ dict/ fuse/ g2d/ match/ net/ num/ storage/ text/ time/ tmpl/ util/ web/
+    │   ├── ti-coms.ts      # 组件运行时注册表 ALL_TI_COMS 与安装/查询/核心 i18n 安装函数
+    │   └── ti-exports.ts   # 工具命名空间聚合导出（Str / I18n / Num / Match / Dicts 等）
+    ├── i18n/               # 核心语言包 zh-cn.ts / en-us.ts 与 match/ 子包
+    ├── lib/                # 组件层本体
+    │   ├── index.ts        # 再导出 _features、_modal、_toast、_vue、六类 all-*.ts，并挂 globalThis.Ti 部分 API
+    │   ├── lib-com-types.ts# 旧 COM_TYPES 字符串常量表（新组件不在这里登记）
+    │   ├── _features/      # 可复用 composable hooks（含 field/ 标准字段与标准列初始化）
+    │   ├── _modal/ _toast/ _tipbox/ _vue/   # 弹窗、轻提示、提示框与 Vue 辅助
+    │   ├── action/ edit/ input/ shelf/ tile/ view/   # 六类组件目录与 all-*.ts
+    │   └── <类>/all-*.ts   # 每类一份默认 TiComSet 映射 + 组件命名再导出
     └── test/
-        ├── setup.ts         # vitest 全局 setup
-        └── core/           # core 工具层用例
+        ├── setup.ts        # Vitest 全局 setup：beforeAll 安装 en-us 核心语言包
+        └── action/ core/ features/ input/ tile/ validate/   # 六个测试领域目录
 ```
 
-## 各层职责
+## 各层职责与真实耦合边界
 
-- **`src/_type/`**：只放类型，不放实现。`TiComInfo`、`TiComRace`、共享 Props
-  （`CommonProps`、`ReadonlyProps`、`PlaceholderProps`…）、字典与表格列字段等契约都
-  在这里。组件 `types.ts` 从这里取基类交叉组合，不要在组件目录里重复定义共享类型。
-- **`src/core/`**：工具层，按命名空间组织（`Str`、`Num`、`DateTime`、`Dicts`、`Net`…），
-  对应参考手册 `20.core-utils/`。这是目前唯一有单测覆盖的层。
-- **`src/lib/`**：组件层本体。六个业务分类目录加四个下划线前缀的横切目录；
-  每类一份 `all-*.ts` 注册表，见下表。
-- **`src/i18n/`**：核心包语言包；组件局部文案在各自组件目录内维护（见下）。
-- **`src/test/`**：Vitest 工程，详见 [测试约定](03-testing.md)。
-- **`doc/`**：文档体系；`doc/reference/` 是本手册，`doc/skill/` 是写作与开发技能文档。
+- **`src/_type/`**：共享类型契约为主（个别文件含校验或解析小函数，如 `isEventInfo`、`makeFieldUniqKey` 等，不要把「目录叫 _type」等同于每个文件只有 `type` 声明、没有运行时代码）。组件 `types.ts` 从这里取 `CommonProps` 等基类交叉组合，不重复定义共享字段。
+- **`src/core/`**：按命名空间组织工具与核心机制，但**不是脱离 Vue 的纯 TypeScript 包**：
+  - `src/core/util/util-lang.ts:2` 从 `vue` 导入 `isProxy, isRef, toRaw`；
+  - `src/core/web/web-dom.ts:2` 从 `vue` 导入 `ref`；
+  - `src/core/ti-coms.ts:2,13-18` 导入 `vue` 的 `App` 类型并 import 六类 `all-*.ts` 组件汇总成注册表；
+  - 另外 `ti-env.ts` 用 `import * as PKG from "../../../package.json"` 把包 `version` 读进运行时常量（因此 bump `version` 后必须重新 `npm run build` 才会刷新产物内嵌版本）。若要把某段工具抽到无 Vue 项目复用，只能限定到核实过不经过 Vue 依赖链的具体模块，不能笼统说整个 `core` 框架无关。
+- **`src/lib/`**：组件与 feature 层。`src/lib/index.ts` 把六类 `all-*.ts` 命名再导出，`src/index.ts` 再 re-export `./lib`，所以加进 `all-*.ts` 的组件 `export *` 会自动到包根导出；**`src/lib/lib-com-types.ts` 没有被根桶文件再导出，也不是注册表数据源**（`ALL_TI_COMS` 来自六个 `all-*.ts` 的默认映射）。
+- **`src/i18n/`**：核心语言包；组件局部文案放在各自组件目录（内联在 index 或拆 `i18n/` 子目录）。
+- **`src/test/`**：Vitest 工程，按领域分目录（详见 [测试约定](03-testing.md)）。
+- **根 `index.d.ts` vs 包 `types` 字段**：仓库根 `index.d.ts` 保持 `export * from './src'`，供本地源码开发和源码内 5 处 `'../../..'` 相对自引用解析；发布包对外 `package.json` 的 `types` 与 `exports["."] .types` 指向 `./types/index.d.ts`（由 `tsconfig.build.json` 生成），对外 `./index.d.ts` 导出键也映射到 `./types/index.d.ts`。不要把新组件写到根 `index.d.ts` 手工清单里，也不要把包 `types` 改回 `./index.d.ts`。构建入口是 `vite.config.ts` 的 `lib.entry = src/index.ts`，同样不要写回 `index.d.ts`。
 
 ## 六个类注册表
 
-| 分类目录 | 注册表文件 | 导出形态 |
+六个 `all-*.ts` 默认导出 `TiComSet` 对象（当前合计 76 个键，运行时 `ti-coms.ts` 按对象属性键 kebab 化后装入 `ALL_TI_COMS`）：
+
+| 分类目录 | 注册表文件 | 当前默认映射键数 | 导出形态 |
+| --- | --- | --- | --- |
+| `action/` | `action/all-actions.ts` | 6 | 默认 `TiComSet` 映射 + 每个组件 index 命名导出 |
+| `edit/` | `edit/all-edit.ts` | 8 | 同上 |
+| `input/` | `input/all-input.ts` | 27 | 同上 |
+| `shelf/` | `shelf/all-shelf.ts` | 9 | 同上 |
+| `tile/` | `tile/all-tiles.ts` | 13 | 同上 |
+| `view/` | `view/all-views.ts` | 13 | 同上 |
+
+数字为当前源码现扫值（`6 + 8 + 27 + 9 + 13 + 13 = 76`；变更后用 `tiAllComponents().size` 或脚本现扫核对）。每份 `all-*.ts` 里：
+
+- 默认 `export default { TiXxx: TiXxxInfo, ... } as TiComSet` 决定 `ALL_TI_COMS` 的查找键（经 `_.kebabCase`）以及 `installTiComponents` 的批量遍历范围；对象属性键是 Map 键的来源。
+- 底部 `export * from "./<dir>/<name>-index"` 决定该组件的 `Info`、SFC、Props 类型是否经 `src/lib/index.ts` 进入包根导出。默认映射里有键但没有 `export *`（或反过来）会造成运行时与类型/模块导出面不一致，新增时两处都要加。
+
+另外存在未进入默认映射的独立组件导出（如按需的 `TiRichTinyMCEditor`）：`COM_TYPES` 中有字符串常量或文件存在于 `src/lib/` 都不代表它在 `installTiComponents` 的 76 项里。组件文档统计 72 篇常规组件篇、3 个弃用组件不建教程、加 1 个 `BatchFormName` 不单独成篇，与 76 键正好对应。
+
+## 单个组件目录的组成（按复杂度拆分）
+
+现行结构规范以 `doc/skill/write-tijs-com.skill.md` 为准：**`index` / `types` / 视图 SFC 是最低必需三项，其它目录按需生成，不建空壳**。以现有源码对照：
+
+| 文件 / 目录 | 现实例 | 职责与命名提示 |
 | --- | --- | --- |
-| `action/` | `action/all-actions.ts` | 默认 `TiComSet` 映射 + 每个组件命名导出 |
-| `edit/` | `edit/all-edit.ts` | 同上 |
-| `input/` | `input/all-input.ts` | 同上 |
-| `shelf/` | `shelf/all-shelf.ts` | 同上 |
-| `tile/` | `tile/all-tiles.ts` | 同上 |
-| `view/` | `view/all-views.ts` | 同上 |
+| `<name>-index.ts` | `ti-input-text-index.ts`、`ti-button-index.ts` | `TiComInfo`、局部 `COM_TYPE`、i18n 与示例引用、组件/类型统一导出 |
+| `<name>-types.ts` | `ti-input-text-types.ts`、`ti-button-types.ts` | `XxxProps`、`XxxEmitter`，按需 `XxxApi` 与事件载荷类型 |
+| 视图 `.vue` | `TiInputText.vue`、`TiButton.vue` | Props / emits 声明与默认值、模板与事件接线、watch 生命周期接线 |
+| API 文件（可选） | `ti-input-text-api.ts`（历史命名） | `useXxxApi` 集中内部计算与动作；新组件优先用 skill 的 `use-<name>-api.ts` 命名 |
+| `example/`（可选） | `input/text/example/` | 示例较多时拆 `ex-*.ts` + `index.ts`；少量示例内联 `exampleProps` 即可 |
+| `support/`（可选） | `input/text/support/` | 多关注点内部辅助模块，按交互职责分文件并考虑 `support/index.ts` |
+| SCSS（可选） | `ti-input-text.scss` 或组件 `style/` 子目录 | 私有样式（注意：SFC `<style>` 由 Vite 抽取进预编译 CSS，不进入发布的 `dist/sass/` 源码树） |
+| `i18n/`（可选） | 语言包较大的组件目录 | 拆分时由 `i18n/index.ts` 汇总四个语言组 |
 
-每份 `all-*.ts` 做两件事：把本类所有组件的 `TiXxxInfo` 收进一个
-`export default { ... } as TiComSet` 映射，再 `export *` 每个组件目录的 index，
-让 `src/lib/index.ts` 一句话 re-export 整类。
+注意源码中存在 `use-input-combo-api.ts`、`input-combo-types.ts`、`ti-input-text-api.ts` 等历史命名差异：**修改旧控件与相邻文件保持一致，新建控件按 `write-tijs-com.skill.md` 的 `my-com-*` 模式**。
 
-## 单个组件目录的固定组成
+### 本地 `COM_TYPE` 的现行写法
 
-以 `src/lib/input/text/`（`TiInputText`）为范本，动作类最简范本是
-`src/lib/action/button/`（`TiButton`，无 `api/`、`support/`、`example/` 子目录，
-示例直接内联在 index 里）：
-
-| 文件/目录 | 范本实例 | 职责 |
-| --- | --- | --- |
-| `ti-xxx-index.ts` | `ti-input-text-index.ts` | 导出 `TiXxxInfo: TiComInfo`：icon / race / name / text / i18n / com / install / defaultProps / exampleProps |
-| `ti-xxx-types.ts` | `ti-input-text-types.ts` | `XxxProps`、`XxxEmitter`、`XxxApi` |
-| `TiXxx.vue` | `TiInputText.vue` | 视图模板与状态接线 |
-| `ti-xxx-api.ts`（可选） | `ti-input-text-api.ts` | `useXxxApi`：组件内部计算与操作 |
-| `example/`（可选） | `example/ex-*.ts` + `index.ts` | `ComPropExample` 演示配置，供 `exampleProps` 引用 |
-| `support/`（可选） | `support/gen-text-action-bar-config.ts` | 内部辅助逻辑 |
-| 局部样式（可选） | 根级 `ti-input-text.scss`；或 `style/` 子目录（如 `action/actionbar/style/`、`view/table/style/`） | 组件私有样式 |
-| 局部 i18n（可选） | 多数组件内联在 `TiComInfo.i18n`；语言包较大时拆 `i18n/` 子目录（如 `action/sidebar/i18n/`、`view/table/i18n/`） | 组件局部文案 |
-
-**固定组成是最低集合，不是强制全建**：`TiButton` 只有 index / types / vue 三个文件，
-示例内联在 `TiComInfo.exampleProps` 数组里；`TiInputText` 才带 `api.ts`、`example/`、
-`support/`。按需取舍，不要为了凑齐全套而建空目录。
-
-`TiComInfo` 的字段以现有源码为准，实际出现的有：
-
-```ts
-const TiInputTextInfo: TiComInfo = {
-  icon: 'fas-message',                    // 设计器里展示的图标
-  race: TiComRace.INPUT,                   // 分类，与注册表 all-*.ts 对应
-  name: COM_TYPE,                          // = COM_TYPES.InputText = 'TiInputText'
-  text: 'i18n:ti-input-text-com-name',     // 显示名（i18n 键）
-  i18n: { en_us, en_uk, zh_cn, zh_hk },    // 组件局部语言包
-  com: TiInputText,                        // 组件实现
-  liveStyle: { width: '80%', /* … */ },    // 可选：设计器实时预览尺寸
-  install: (app) => app.component(COM_TYPE, TiInputText),
-  defaultProps: 'simple',                  // 可选：默认选中的示例名
-  exampleProps: [example.simple, /* … */], // 演示配置清单
-};
-```
+新组件在 index 文件内直接声明 `const COM_TYPE = "TiXxx"`，不再去 `lib-com-types.ts` 增加 `COM_TYPES.Xxx`；只有仍依赖旧常量的历史控件继续读写 `COM_TYPES`。本地字符串类型字符串、`all-*.ts` 键与 `app.component` 名的完整可编译骨架见 [新增一个组件](02-add-component.md)。一个已核对的旧常量对照事实：`src/lib/input/box3/ti-input-box3-index.ts:6` 直接使用本地 `const COM_TYPE = "TiInput";`，目录名虽为 `box3`，公开类型名与全局标签是 `TiInput`（不要臆造 `<TiInputBox3>` 全局别名）。
 
 ## 延伸阅读
 
-- **源码入口**：`src/index.ts`、`src/lib/index.ts`、`src/lib/input/text/`、`src/lib/action/button/`、`src/lib/lib-com-types.ts`
-- **相关文档**：[核心概念 · 组件模型](../10.concepts/01-component-model.md)（`TiComInfo` 如何被注册与查找）、[新增一个组件](02-add-component.md)（按本目录组成落地一个新组件）、写作规范 `../../skill/write-tijs-doc.skill.md` 第 5 节
+- **源码入口**：`src/index.ts`、`src/lib/index.ts`、`src/core/ti-coms.ts`、`src/lib/input/all-input.ts`、`src/lib/lib-com-types.ts`（旧常量表对照）
+- **相关文档**：[新增一个组件](02-add-component.md)（按现行 skill 与 `init-vue` 落地）、[测试约定](03-testing.md)（`src/test/` 六个领域目录）、[组件模型](../10.concepts/01-component-model.md)（Map 键、`info.name` 与 Vue 全局名的区别）、[构建与发布](04-build-and-release.md)（`index.d.ts`、`dist` 与 `types` 的关系）

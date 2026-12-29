@@ -218,7 +218,7 @@ status: done
 
 - `101.dev/README.md` — 开发者参考手册 — 模块：src/index.ts — 关键词：开发规范, 源码布局, 新增组件, 测试, 构建发布, 文档同步, 弃用组件
 - `101.dev/01-source-layout.md` — 仓库源码布局 — 模块：src/index.ts — 关键词：源码布局, 目录结构, src, core, lib, _type, i18n, test
-- `101.dev/02-add-component.md` — 新增一个组件 — 模块：src/lib/lib-com-types.ts — 关键词：新增组件, 开发流程, TiComInfo, Props, Emitter, 注册表, exampleProps
+- `101.dev/02-add-component.md` — 新增一个组件 — 模块：src/lib/input/all-input.ts — 关键词：新增组件, 开发流程, TiComInfo, Props, Emitter, 注册表, exampleProps
 - `101.dev/03-testing.md` — Vitest 测试约定 — 模块：src/test/setup.ts — 关键词：测试, vitest, test, core, setup.ts, 断言, yarn test
 - `101.dev/04-build-and-release.md` — 构建与发布 — 模块：101.dev — 关键词：构建, build, vite, vue-tsc, tsc, dist, 产物, external
 - `101.dev/05-doc-and-deprecation.md` — 文档与弃用规则 — 模块：src/lib/lib-com-types.ts — 关键词：文档同步, SOURCEMAP, INDEX, TASK-INDEX, 任务索引, 弃用, deprecated, TiFilter, 文档规范

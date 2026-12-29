@@ -8,143 +8,207 @@ status: draft
 
 ## 要解决的问题
 
-TiJS 并不是一堆彼此独立的 Vue 组件。表单 schema、Playground、动态渲染器都需要
-在运行时**只凭一个类型名字符串**（例如 `"TiButton"` 或 `"ti-button"`）回答下面这些问题：
+TiJS 除了把组件挂到 Vue 应用上，还要让表单字段、动态配置器和演示区**只凭一个类型名字符串**（如 `"TiButton"` 或 `"ti-button"`）回答这些问题：
 
-- 这个组件属于哪一类（输入框、按钮、表格……）？
-- 它的中文名、图标、局部语言包是什么？
-- 它默认展示哪个示例配置？内置了哪些演示用的 `comConf`？
-- 它会向外发出哪些事件？演示时事件触发后应该把结果回写到配置的哪个字段？
-- 在演示区给它预留多大尺寸、什么样式？
+- 这个组件属于哪一类、展示名和图标是什么、局部语言包有哪些文案？
+- 默认展示哪份 `comConf`，内置了哪些示例？示例找不到时如何处理？
+- 组件声明了哪些运行时 `emits`，演示时收到事件要把值写回配置哪里？
+- 演示容器需要多大尺寸（`liveStyle`）？
 
-**普通的 Vue `app.component(...)` 注册只保存组件实现本身，回答不了这些问题。** 因此 TiJS
-在 Vue 注册之上，再加了一层"组件描述 + 全局注册表"。
+**Vue 的 `app.component(name, component)` 只保存组件实现，保存不了这些元数据。** 因此 TiJS 在 Vue 全局组件注册之外，再维护一层「`TiComInfo` 静态描述 → `TiComImpl` 运行时包装 → `ALL_TI_COMS` Map」的注册表。
 
 ## 解决思路
 
-### 两层结构
+### 三层结构与三条名字
 
 ```text
-┌────────────────────────────────────────────────────────────┐
-│ TiComInfo（静态描述，写在每个组件的 ti-xxx-index.ts 里）      │
-│  race / name / text / icon / i18n / install / com /          │
-│  defaultProps / exampleProps / exampleModel / liveStyle …    │
-└───────────────────────┬────────────────────────────────────┘
-                        │ 构造
-                        ▼
-┌────────────────────────────────────────────────────────────┐
-│ TiComImpl（运行时包装，src/core/_top/ti-com.ts）              │
-│  补齐默认值、从 com.emits 收集事件清单、提供 getProps/checkProps │
-└───────────────────────┬────────────────────────────────────┘
-                        │ 以 kebab-case 类型名为键存入全局 Map
-                        ▼
-┌────────────────────────────────────────────────────────────┐
-│ ALL_TI_COMS: Map<string, TiCom>（src/core/ti-coms.ts）       │
-│  installTiComponents / tiGetComponent / tiFindComponents …      │
-└────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│ TiComInfo（每个组件 ti-xxx-index.ts 里的描述对象）                 │
+│  name / race / icon / text / i18n / com / install /               │
+│  defaultProps / exampleProps / exampleModel / liveStyle …         │
+└──────────────────────────────┬──────────────────────────────────┘
+                               │ new TiComImpl(info)
+                               ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ TiComImpl（src/core/_top/ti-com.ts）                              │
+│  补默认字段、cloneDeep exampleProps、从 com.emits 收集 events     │
+└──────────────────────────────┬──────────────────────────────────┘
+                               │ 以 _.kebabCase(集合对象键) 为 Map key
+                               ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ ALL_TI_COMS: Map<string, TiCom>（src/core/ti-coms.ts）            │
+│  模块加载时先装入六个 all-*.ts；tiPutComponents 可继续追加/覆盖     │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-### 启动时注册
+读源码时最容易混淆的是三条名字，它们多数组件相同，但**源码不强制三者相等**：
 
-内置六类组件先由各自 `all-*.ts` 汇总成 `TiComSet`，在 `ti-coms.ts` 模块加载时逐一
-包装进全局 Map；`installTiComponents(app)` 遍历注册表，调用每个描述对象自带的
-`install(app)` 方法，完成真正的 Vue 组件注册：
+1. **Map 查找键**：`ti-coms.ts` 的 `_put_com_set(coms)` 用对象属性的键 `key` 做 `_.kebabCase(key)` 存入 `ALL_TI_COMS`，不是用 `info.name` 生成键。例如 `src/lib/edit/all-edit.ts` 写的是 `TiEditRich: TiEditRichProseInfo`，所以 Map 键是 `ti-edit-rich`；`tiPutComponents({ MyKey: info })` 同理由 `MyKey` 决定查找键。
+2. **`TiCom.name`**：直接取 `info.name`。例如 `TiEditRichProseInfo.name` 是 `"TiEditRichProse"`；`TiComImpl.toString()` 也用它做展示标识。
+3. **Vue 全局组件名**：由各组件自己的 `install` 闭包里 `app.component(COM_TYPE, SFC)` 的 `COM_TYPE` 决定。对 `TiEditRichProse` 来说它同样是 `"TiEditRichProse"`——于是出现「`tiGetComponent("TiEditRich")` 查得到，`tiGetComponent("TiEditRichProse")` 默认查不到，而模板写 `<TiEditRichProse />` 有效」的真实组合。
+
+新增组件时应让 `all-*.ts` 的映射键、`info.name` 与 `install` 注册名保持一致，避免读者踩这三条名字分叉的历史案例；消费现有组件时按实际 `tiGetComponent` 键与全局名区分。
+
+### 模块加载与 `installTiComponents(app)`
+
+`ti-coms.ts` 模块求值时就调用 `_put_com_set` 装入六类 `all-*.ts` 的默认映射，**不需要先调用任何 init 函数，注册表就有 76 个键**。当前 76 键对应 72 个有参考文档的常规组件、3 个标记待删除组件（`TiFilter`、`TiComboFilter`、`TiFilterBar`）和 1 个不单独成篇的 `BatchFormName`。另外源码内部还有两种「内部」标记，口径不同不要混：
+
+- `asInner === true` 的条目当前 2 个：`batch-form-name`（`BatchFormName`）与 `ti-block`（`TiBlock`）；
+- `race === TiComRace.INNER` 的条目当前 2 个：`batch-form-name` 与 `ti-grid-fields`（`TiGridFields`）。
+
+`installTiComponents(app)` 只做一件事：遍历 `ALL_TI_COMS.values()`，对每个 `TiCom` 调 `app.use(com.install)`。`com.install` 来自 `info.install`，Vue 的 `app.use(fn)` 会把函数插件以 `fn(app)` 执行，从而走到各组件的 `app.component(COM_TYPE, SFC)`。因此：
+
+- 它注册的是注册表当前全部 76 项（含 3 个待删除组件和内部子控件），不是只注册 72 个文档组件；当前实测产生 76 个互不重复的全局组件名。
+- `TiRichTinyMCEditor` 不在六个 `all-*.ts` 默认映射里（未进这 76 键），如需使用要按它的描述对象单独 `info.install(app)` 或 `app.use(...)`；这与 `lib-com-types.ts` 中存在 `RichTinyMCEditor` 常量是两回事——**`COM_TYPES` 常量存在不等于进了运行时注册表**。
+
+下面是仓库内核对过的查询与自定义组件注册示例（可直接编译运行）：
 
 ```ts
-// 业务应用 main.ts 中的典型顺序
-import { installTiComponents, tiPutComponents } from "@site0/tijs";
+import { tiGetComponent, tiPutComponents, tiAllComponents } from "@site0/tijs";
+import type { App } from "vue";
+import type { TiComInfo } from "@site0/tijs";
 
-// 1. 自定义组件必须在 installTiComponents 之前放入注册表
-tiPutComponents({ MyCustomBox: MyCustomBoxInfo });
+const probeMapSize = tiAllComponents().size;
+if (probeMapSize < 76) {
+  throw new Error(`注册表键数异常：${probeMapSize}`);
+}
 
-// 2. 把注册表内全部组件安装到 Vue 应用
-installTiComponents(app);
+// tiGetComponent 的 key 经 Str.toComType -> _.kebabCase 归一化
+const btnA = tiGetComponent("TiButton");
+const btnB = tiGetComponent("ti-button");
+if (btnA !== btnB || !btnA) {
+  throw new Error("TiButton 与 ti-button 应指向同一 TiCom");
+}
+
+// tiPutComponents 放入后立即进 ALL_TI_COMS；键由对象属性名决定
+const customInfo: TiComInfo = {
+  race: btnA.race,
+  name: "DemoCustomBox",
+  com: btnA.com,
+  install: (app: App) => {
+    app.component("DemoCustomBox", btnA.com);
+  },
+};
+tiPutComponents({ MyCustomBox: customInfo });
+if (tiGetComponent("my-custom-box")?.name !== "DemoCustomBox") {
+  throw new Error("tiPutComponents 后应立即能按 kebab 键查到");
+}
 ```
+
+`tiPutComponents` 只是把 `TiComInfo` 包装进 `ALL_TI_COMS`（相同 kebab 键会覆盖 Map 项），**不会自动改 Vue app 上已注册的组件**。若要在 Vue 模板里用自定义全局标签，可单独调用该 `info.install(app)`，或在应用启动早期 `tiPutComponents` 之后再执行一次批量安装流程；若希望 `installTiComponents(app)` 这一次批量循环包含自定义组件，就须在调用它之前 `tiPutComponents`。
 
 ### 组件分类：`TiComRace`
 
-`race` 是组件在界面生态中的角色，决定 Playground 演示区的排布方式，也是文档分目录的
-依据：
+`race` 表示组件在界面中的角色，也用于组件篇分类目录：
 
-| race | 含义 | 典型组件 |
-| --- | --- | --- |
-| `INPUT` | 产出单一简单数据的输入控件 | TiInput、TiSwitcher、TiCheck |
-| `EDIT` | 产出较复杂数据的编辑控件 | TiEditPairs、TiEditRecords |
-| `SHELF` | 组合子控件的布局容器 | TiForm、TiLayoutGrid、TiTabsForm |
-| `ACTION` | 执行命令的动作控件 | TiButton、TiTabs、TiPager |
-| `TILE` | 小面积信息展示 | TiLabel、TiIcon、TiTags、TiThumb |
-| `PLAY` | 多媒体内容展示 | （预留分类） |
-| `VIEW` | 大面积复杂数据视图 | TiTable、TiList、TiTree、TiWall |
-| `INNER` | 内部使用，不建议直接调用 | 内部辅助组件 |
+- `INPUT`：产出单一简单数据的输入控件（如 `TiInput`、`TiSwitcher`）。
+- `EDIT`：编辑较复杂数据的控件（如 `TiEditPairs`、`TiEditRecords`）。
+- `SHELF`：组合子控件/字段的布局容器（如 `TiForm`、`TiGridFields`、`TiLayoutGrid`）。
+- `ACTION`：执行命令的动作控件（如 `TiButton`、`TiTabs`）。
+- `TILE`：小面积信息展示（如 `TiLabel`、`TiIcon`、`TiTags`）。
+- `VIEW`：大面积复杂数据视图（如 `TiTable`、`TiTree`、`TiList`）。
+- `INNER`：枚举保留的内部角色（当前如 `TiGridFields` 使用该枚举值，但仍可从包根导入并按需使用）。
+- `PLAY`：枚举预留分类（当前默认映射没有以它为标签的独立文档分类）。
 
-### `TiComInfo` 字段
+### `TiComInfo` 字段与 `TiComImpl` 默认值
 
-每个组件目录的 `ti-xxx-index.ts` 导出一个 `TiComInfo` 对象，字段含义如下：
+`TiComInfo` 的核心字段：
 
-- **`race: TiComRace`** —— 组件分类，必填。
-- **`name: string`** —— 组件类型名，与 `install` 里 `app.component` 注册名保持一致。
-- **`com: DefineComponent`** —— Vue 组件实现。
-- **`install(app)`** —— 真正执行 Vue 注册的函数；注册表安装时统一回调它。
-- **`icon?: string`** —— 列表/选择器里展示的图标标识，缺省为 `fas-question`。
-- **`text?: string`** —— 展示名，支持 `i18n:` 前缀；缺省回退到 `name`。
-- **`i18n?: I18nSet`** —— 组件局部语言包，按 `en_us / en_uk / zh_cn / zh_hk` 分组。
-- **`tags?: string[]`** —— 检索标签，供 `tiFindComponents` 过滤。
-- **`asInner?: boolean`** —— 标记为内部组件，缺省 `false`。
-- **`defaultProps?: string`** —— 默认示例名；未指定时为 `_auto_`。
-- **`exampleProps?: ComPropExample[]`** —— 演示用配置集合，详见下文。
-- **`exampleModel?`** —— 事件回写规则，详见 [事件绑定](03-event-binding.md)。
-- **`liveStyle?: Vars`** —— Playground 演示区施加在组件容器上的默认样式。
+- `race: TiComRace`、`name: string`、`com`：分类、描述名与 Vue 组件实现。
+- `install(app)`：执行 `app.component(...)` 的注册函数（类型上为必填；运行时包装直接保存引用，未传会在 `installTiComponents` 调 `app.use(com.install)` 时报错，不要省略）。
+- `icon?: string`：列表/设计器图标，缺省补 `"fas-question"`。
+- `text?: string`：展示名（支持 `i18n:` 前缀），`TiComImpl` 中缺省回退到 `info.name`。
+- `i18n?: I18nSet`：组件局部语言包，缺省补四个语言键各为 `{}` 的对象。
+- `tags?: string[]`：检索标签，缺省 `[]`；`asInner?: boolean` 缺省 `false`。
+- `liveStyle?: Vars`：演示区容器样式，缺省 `{}`。
+- `defaultProps?: string`：默认示例名，缺省 `"_auto_"`。
+- `exampleProps?: ComPropExample[]`：示例集合，构造时 `_.cloneDeep` 后存入包装对象；每项 `name` 是示例名，`text?` 是展示文本，`expectWidth?` 是演示宽度提示，`comConf` 是 `Vars | (() => Vars)`。
+- `exampleModel?`：事件回写配置，缺省 `{ change: "value" }`；详见 [事件绑定](03-event-binding.md)。
 
-### 示例配置：`exampleProps`
+`TiComImpl.getProps(name?)` 在未传 `name` 时读 `this.defaultProps`，用 `==` 找 `exampleProps` 中 `it.name` 匹配的项：若 `comConf` 是函数则执行 `comConf()` 返回结果，否则 `_.cloneDeep(it?.comConf)`；找不到示例时返回 `undefined`。`checkProps(name?)` 调用 `getProps`，当结果为假值时抛 `Error`，消息为 `Fail to found props: <name或undefined>`——它检查的是「取到的配置是否真值」，不是专门验证 schema。
 
-`exampleProps` 是一组 `ComPropExample`，Playground 据此生成示例切换器：
+### 注册表查询与管理 API
 
-- **`name`** —— 示例在控件内的唯一标识，路由参数与 `defaultProps` 都用它。
-- **`text?`** —— 示例显示文本，支持 `i18n:` 前缀。
-- **`expectWidth?`** —— 演示区期望最小宽度；空间不足时 Playground 会折叠配置面板。
-- **`comConf: Vars | (() => Vars)`** —— 示例配置对象；可以是静态对象，也可以是返回
-  配置的函数（动态生成）。
+- **`tiGetComponent(key: string, dft: string = "TiUnknown"): TiCom | undefined`** —— 先用 `Str.toComType(key)`（即 `_.kebabCase(key)`）归一化待查 `key` 查 `ALL_TI_COMS.get(comType)`；查不到且 `dft` 为真值时，执行 `ALL_TI_COMS.get(dft)`，**`dft` 不做 kebab 归一化**。
+- **`tiCheckComponent(key: string): TiCom`** —— 调 `tiGetComponent(key)`（带着默认 `dft = "TiUnknown"`），结果为空时抛出一个**字符串** `` `Ti: Component Undefined : '${key}'` ``（不是 `Error` 实例）。
+- **`tiAllComponents()`** —— 直接返回模块级 `ALL_TI_COMS` Map 引用（不是副本）。
+- **`tiFindComponents(filter?)`** —— 遍历 Map values，返回满足 `filter(info)` 的 `TiCom[]`；不传 filter 返回全部 76 项数组。
 
-`TiComImpl.getProps(name?)` 按示例名取出 `comConf`（函数会先执行、对象会深拷贝）；
-`checkProps(name?)` 在找不到示例时直接抛错。
+下面这段代码已在构建产物上运行核对，精确演示 `dft` 直查与默认 `TiUnknown` 未注册的现状：
 
-### 注册表查询 API
+```ts
+import { tiGetComponent, tiCheckComponent } from "@site0/tijs";
 
-`src/core/ti-coms.ts` 对外提供的查询与管理函数：
+const labelByKebabDft = tiGetComponent("not-exists", "ti-label");
+const labelByPascalDft = tiGetComponent("not-exists", "TiLabel");
+const defaultDft = tiGetComponent("not-exists");
 
-- **`tiGetComponent(key, dft?)`** —— 按类型名查 `TiCom`；名字会先归一化为 kebab-case；
-  找不到时回退到 `dft`（默认 `TiUnknown`）。
-- **`tiCheckComponent(key)`** —— 同上，找不到直接抛错。
-- **`tiAllComponents()`** —— 返回完整注册表 `Map`。
-- **`tiFindComponents(filter?)`** —— 按过滤函数遍历，返回 `TiCom[]`。
-- **`tiPutComponents(coms)`** —— 追加一批自定义组件描述，必须在 `installTiComponents`
-  之前调用。
-- **`tiGetDefaultComPropValue(comType, propName, dft?)` / `tiSetDefaultComPropValue(...)`**
-  —— 按"组件 + 属性"覆盖全局默认值，底层走环境变量存储。
+if (labelByKebabDft?.name !== "TiLabel") {
+  throw new Error("已注册的 kebab dft（ti-label）应能直查到");
+}
+if (labelByPascalDft !== undefined || defaultDft !== undefined) {
+  throw new Error("未注册的 'TiUnknown' 与未归一化的 PascalCase dft 当前都返回 undefined");
+}
+
+let thrown: unknown;
+try {
+  tiCheckComponent("not-exists");
+} catch (e) {
+  thrown = e;
+}
+if (typeof thrown !== "string" || !thrown.includes("not-exists")) {
+  throw new Error("tiCheckComponent 当前抛出字符串消息");
+}
+```
+
+因此调用方**不要依赖默认 `dft` 回退到 `TiUnknown`**：`COM_TYPES.Unknown = "TiUnknown"` 只是字符串常量，源码没有注册 `TiUnknownInfo`。需要兜底时传一个已注册组件的 **kebab 键**（如 `"ti-label"`）或显式规范化名称（`Str.toComType(name)`），更稳妥的是显式处理 `undefined` 或使用 `tiCheckComponent`（并接住字符串异常）。跨库懒代理等封装也不应把正确性建立在 `dft` 回退上。
+
+### `ComRef` 与动态组件配置
+
+公开类型 `ComRef`（`src/_type/core-types.ts`）只有 `comType?: string` 与 `comConf?: Vars | Convertor<Vars, Vars>` 两个字段：
+
+```ts
+import type { ComRef } from "@site0/tijs";
+
+const refLabel: ComRef = {
+  comType: "TiLabel",
+  comConf: { value: "待处理" },
+};
+
+// 字段/容器配置里的组件引用沿用 comType + comConf，不使用 type 字段表达组件名
+const invalidAsComRefName: Record<string, unknown> = {
+  type: "TiLabel", // 这在 ComRef 语义里不是组件名字段
+  value: "待处理",
+};
+void refLabel;
+void invalidAsComRefName;
+```
+
+注意 `ComRef` 的字段在 TypeScript 中是可选的，「类型可赋值」不等于「宿主能据此选中组件」：要让宿主确定渲染 `TiLabel`，业务上必须给出 `comType`，并把 Props 放进 `comConf`。另外不要把 `ComRef` 当作包根统一动态渲染 API 的唯一形态——表单 `fields` 的完整字段对象、`TiTable` 列对象等各自还有 `FieldComProps` 等交叉字段。
+
+### 组件默认值的进程内覆盖（不是全局 Vue Props 改写）
+
+`tiSetDefaultComPropValue(comType, propName, value)` 与 `tiGetDefaultComPropValue(comType, propName, dft?)` 底层读写 `src/core/_top/ti-env.ts` 的模块级内存对象 `_ENV`（键为 `` `ComDefaultProps-${comType}-${propName}` ``），不写 `localStorage`，且 `comType` 不做 kebab 归一化；读值用 `_.get(_ENV, key) ?? dft`，所以存 `null` 会回退 `dft`，存 `0`/`false` 会保留。
+
+它**不会**修改组件 `withDefaults` 的全局默认值：只有源码里显式调用 `tiGetDefaultComPropValue` 的位置才会读取（当前见 `src/core/time/datetime.ts` 的默认时区回退、`src/lib/input/datetime/use-input-datetime-api.ts` 的时区/`timeMode`/`valueFormat` 默认值、`src/lib/input/num/TiInputNum.vue` 的 `ValueType` 与 `src/lib/_features/use-value-box.ts` 的 `boxProps.value`）。给任意组件任意 Prop 调这个 setter，不会自动改变该组件行为。
 
 ## 关键细节
 
-- **类型名归一化**：注册表键统一是 kebab-case；传入 `TiButton`、`ti-button`、`tiButton`
-  都能查到同一个组件。
-- **事件清单自动收集**：`TiComImpl` 构造时读取 `com.emits`，把事件名存入 `events` 数组，
-  供 Playground 挂载监听，不需要在 `TiComInfo` 里重复声明。
-- **`exampleModel` 缺省值**：未声明时为 `{ change: "value" }`，即 `change` 事件的载荷
-  直接写回 `comConf.value`。
-- **语言包延迟并入**：组件局部语言包不是在注册时并入全局词典，而是由
-  `updateInstalledComponentsLangs(lang)` 在安装阶段统一并入，详见 [国际化 i18n](04-i18n.md)。
-- **弃用组件**：`TiFilter`、`TiComboFilter`、`TiFilterBar` 已标记待删除，新代码不要使用，
-  文档中也不提供使用教程。
+- **类型名归一化只作用于主查询键**：`tiGetComponent("tiButton")`、`"ti-button"`、`"ti.button"` 都经 `_.kebabCase` 落到同一 kebab 键；`dft` 参数与 `tiSetDefaultComPropValue` 的 `comType` 不经过这一步。
+- **语言包延迟并入**：组件 `i18n` 不会因为有 `TiComInfo` 或调用 `installTiComponents` 就自动进消息表；由 `updateInstalledComponentsLangs(lang)` 按 `info.name` 的 kebab 前缀并入（与 Vue `app` 安装状态无关，见 [国际化 i18n](04-i18n.md)）。
+- **`TiComImpl.events` 来自运行时 `com.emits`**：`TiComImpl` 遍历 `this.com.emits` 把值推入 `events`；`TiComInfo` 类型本身没有 `events` 字段，不要在注册信息里手工维护第二份事件清单。
+- **弃用与内部组件仍在注册表**：`TiFilter`、`TiComboFilter`、`TiFilterBar` 仍在 76 键与批量安装中，新代码不要使用；文档只在索引中标注。
 
 ## 主要代码入口
 
-- `src/core/ti-coms.ts` —— 全局注册表、安装函数、查询与默认值 API。
-- `src/core/_top/ti-com.ts` —— `TiComImpl` 运行时包装类。
-- `src/_type/core-types.ts` —— `TiComInfo`、`TiComRace`、`ComPropExample`、`TiCom` 类型定义。
-- `src/lib/<类>/all-*.ts` —— 每一类组件的描述汇总。
-- `src/lib/<类>/<组件>/ti-xxx-index.ts` —— 单个组件的 `TiComInfo` 定义范本。
+- `src/core/ti-coms.ts` —— `ALL_TI_COMS`、`_put_com_set`、安装、查询、语言包合并与默认属性环境读写 API。
+- `src/core/_top/ti-com.ts` —— `TiComImpl` 默认值补齐、`getProps`/`checkProps` 与 `events` 收集。
+- `src/core/_top/ti-env.ts` —— 内存 `_ENV` 与 `getEnv`/`setEnv`。
+- `src/_type/core-types.ts` —— `TiComInfo`、`TiComRace`、`TiComExampleModelTarget`、`ComRef` 定义。
+- `src/lib/edit/all-edit.ts` 与 `src/lib/edit/rich/prose/ti-edit-rich-prose-index.ts` —— Map 键与 `info.name`/全局名分叉的真实案例。
+- `src/lib/input/box3/ti-input-box3-index.ts` —— 本地 `const COM_TYPE = "TiInput"` 描述对象范本。
 
 ## 延伸阅读
 
-- 组件目录内各文件分别提供什么素材：写作规范 `doc/skill/write-tijs-doc.skill.md` 第 5 节。
-- 事件如何回写到演示配置：[事件绑定](03-event-binding.md)。
-- 组件局部语言包如何并入全局词典：[国际化 i18n](04-i18n.md)。
+- **源码入口**：`src/core/ti-coms.ts`、`src/core/_top/ti-com.ts`、`src/_type/core-types.ts`、`src/lib/input/box3/ti-input-box3-index.ts`
+- **相关文档**：[快速上手](../00.start-here/01-getting-started.md)（首次安装顺序与标准字段前置）、[事件绑定](03-event-binding.md)（`exampleModel` 与 `events`）、[国际化 i18n](04-i18n.md)（局部语言包前缀规则）
