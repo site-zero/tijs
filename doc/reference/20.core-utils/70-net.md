@@ -39,7 +39,7 @@ const mod = await Net.loadESModule("https://cdn.example.com/foo.mjs");
 const mod2 = await Net.importESModule("https://cdn.example.com/bar.mjs");
 ```
 
-> 本命名空间当前无单元测试覆盖；上述示例按源码行为描述，未对真实 CDN 地址做运行验证。
+> 上述示例按源码行为编写，未对真实 CDN 地址做运行验证（示例块通过 strict 类型检查）。其中 `importESModule` 的脚本 `onerror` reject 消息与临时 script 清理路径已由 `src/test/core/core-t02-dom-promise.test.ts` 的模拟事件 smoke 覆盖（不发真实网络请求）。
 
 ## 注意事项
 
@@ -49,8 +49,7 @@ const mod2 = await Net.importESModule("https://cdn.example.com/bar.mjs");
   属于源码中 `TODO` 备注的待办，当前未实现。
 - **加载失败会 reject**：脚本 `onerror` 时抛出 `Error("Failed to import: <url>")`；原生
   `import()` 失败时原样向上抛错，调用方需自行 `catch`。
-- **导出面刻意保持小**：当前 `ti-net.ts` 只导出上述两个函数，没有提供请求缓存、并发去重、
-  超时控制等能力；远程重复加载会重复执行模块脚本。
+- **导出面刻意保持小，但模块体缓存由浏览器决定**：当前 `ti-net.ts` 只导出上述两个函数，不提供应用层请求缓存、并发去重或超时控制；重复调用每次都会发起新的加载流程（polyfill 路径每次新建 Blob `<script type="module">` 并注入，`import()` Promise 也不共享）。但目标模块体是否重新求值遵循浏览器 ES 模块模块映射缓存：同一解析后模块 URL 重复 import 不会重复执行模块体；改变 URL（如加不同 query）才会按新模块键加载。原生模块缓存行为未在真实浏览器外网环境实测。
 
 ## 延伸阅读
 

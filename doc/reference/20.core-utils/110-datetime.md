@@ -82,12 +82,17 @@ moment/dayjs 的方言。
 | `EEEE` | 星期全称 | `Monday` |
 | `'...'` | 单引号包裹字面量 | 原样输出 |
 
-`timezone` 取值：`"Z"`（UTC）、`"auto"`（读环境变量）、数字小时偏移（如 `8` = GMT+8）；
-缺省走浏览器本地时区。
+`timezone` 取值：`"Z"`（UTC）、`"auto"`（读环境变量）、数字小时偏移（如 `8` = GMT+8）。
+注意 `parse` 与 `format` 的缺省口径不同：`parse` 在输入串无时区后缀且未传 `options.timezone` 时
+缺省按 `"Z"`（UTC）处理，**不是本地时区**；`format` 缺省 `timezone` 则走
+`getDefaultTimezoneOffset(false)`（环境变量 `TIMEZONE` 或本地回退）。另外，`parse` 只要收到非空
+`options.timezone`（含 `"Z"` 或数字），`overrideTimezone` 默认就是 `true`，会忽略串内时区后缀
+（除非显式传 `overrideTimezone: false`）；`format` 字符串分支带标准时区后缀时直接 `new Date`，
+与 `parse` 的字符串时区处理也不是同一条代码路径。
 
 ## 典型用法
 
-以下示例改写自 `src/test/core/data.datetime.test.ts`，可对照测试核对。
+前段示例改写自 `src/test/core/data.datetime.test.ts` 可对照测试；末尾 `+05:30` 时区对照为当前源码真实边界结果（已有 smoke）。
 
 ```ts
 import { DateTime } from "@site0/tijs";
@@ -109,7 +114,7 @@ DateTime.quickParse("1705 110235")              // 当年-05-17 11:02:35
 let d = DateTime.parse("2023-09-21 00:00:00+8")!
 DateTime.format(d, { timezone: 8 })             // "2023-09-21 00:00:00"
 DateTime.format(d, { fmt: "yyyy/MM/dd", timezone: 8 })  // "2023/09/21"
-DateTime.format(d, { fmt: "yyyy-MM-dd" })       // 缺省 fmt 走环境变量默认模板
+DateTime.format(d, { fmt: "yyyy-MM-dd" })       // 显式指定 fmt；省略 fmt 时走环境变量默认模板（缺省 "yyyy-MM-dd HH:mm:ss"）
 
 // 时区换算：同一时刻按不同时区展示
 DateTime.format(new Date("2025-12-05 02:00+8"), { fmt: "yyyy-MM-dd HH:mm", timezone: "Z" })
@@ -132,16 +137,18 @@ DateTime.timeText(new Date(Date.now() - 30*60*1000))  // "In 30 Mins"
 // 星期
 DateTime.getWeekDayAbbr(0)                      // "sun"
 DateTime.getWeekDayValue("monday")              // 1
+
+// parse 丢弃 +05:30 的分钟（按 +5 解析），而 format 字符串分支走原生 Date 保留分钟
+DateTime.parse("2023-06-01 08:00:00+05:30")?.toISOString()  // "2023-06-01T03:00:00.000Z"（分钟偏移被丢弃）
+DateTime.format("2023-06-01T08:00:00+05:30", { fmt: "yyyy-MM-dd HH:mm:ss", timezone: "Z" })  // "2023-06-01 02:30:00"
 ```
 
 ## 注意事项
 
 - **`parse` 解析失败不抛错**：对非法输入打印 `console.trace` 后返回 `undefined`；`nil/空白串/空数组`
   也返回 `undefined`，调用方需自行判空。注释里写的“抛错”与实现不符，以实现为准。
-- **`parse` 的字符串容忍分隔符**：年月日之间的非数字字符都接受（`-` `/` `\` 甚至无分隔），
-  但要求四位年、月日为数字；`yyyyMMdd` 与 `yyyy-MM-dd HH:mm:ss[.ms][Z|±HH[:mm]]` 两类主格式。
-- **`format` 的字符串入参默认按 UTC 补 `Z`**：不带时区后缀的字符串先 `new Date(str + "Z")`，
-  带后缀（`Z` 或 `±HH[:mm]`）才直接 `new Date(str)`；无法识别返回 `"!!!"`。
+- **`parse` 的字符串分隔符与时区后缀限制**：年月日之间的非数字字符都接受（`-` `/` `\`），但要求四位年、月日为数字；两类主格式为 `yyyyMMdd` 与 `yyyy-MM-dd HH:mm:ss[.ms]`。**后缀实际只应按 `Z` 或整数小时 `±HH` 传**：正则虽匹配 `±HH:mm`（紧凑 `yyyyMMdd` 分支同样匹配 `:\d{2}`），但实现只把小时数字传给 `_to_timezone_input` 而丢弃分钟，随后拼成 `+5` 交给 `new Date` 按整小时 `+05:00` 解析。实测 `parse("2023-06-01 08:00:00+05:30")?.toISOString()` 是 `"2023-06-01T03:00:00.000Z"`（正确 `+05:30` 应为 `02:30:00.000Z`），`+05:45` 等带分钟偏移的时区同理。印度（`+05:30`）/尼泊尔（`+05:45`）时区的本地时间串请先换算成 UTC `Z` 后缀字符串或毫秒时间戳再传给 `parse`。
+- **`format` 的字符串入参规则与 `parse` 不同**：不带时区后缀的字符串先补 `"Z"` 走 `new Date(str + "Z")`；带标准后缀（`Z` 或 `±HH[:mm]`）时直接 `new Date(str)`，原生 `Date` **保留分钟偏移**，所以 `format("2023-06-01T08:00:00+05:30", { fmt: "yyyy-MM-dd HH:mm:ss", timezone: "Z" })` 正确返回 `"2023-06-01 02:30:00"`（建议带分钟偏移时使用标准 ISO `yyyy-MM-ddTHH:mm:ss±HH:mm` 形态）；无法识别返回 `"!!!"`。
 - **`move*` 系列原地修改**：`moveYear/moveMonth/moveDate/moveToLastDateOfMonth/setTime` 都改传入的
   `Date` 对象；需要保留原对象请用 `createDate` 或自行 `new Date(d)`。
 - **`quickParse` 只吃纯数字日期段**：日期段一旦含非数字字符就直接回退 `parse`；两位年按当前世纪

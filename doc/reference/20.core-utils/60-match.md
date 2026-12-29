@@ -39,7 +39,7 @@ status: draft
 | `TiMatch`（带 `test`+`explainText`） | 原样 | 自有逻辑 |
 | `Function` | 函数匹配器 | 函数返回值真值化 |
 | `null/undefined` | 空值匹配器 | `_.isNil(input)` |
-| `boolean` / `number` | 严格相等匹配器 | `src == input`（宽松相等） |
+| `boolean` / `number` | 相等匹配器 | `src == input`（宽松相等） |
 | `string` | 字符串规则解析 | 见下文「字符串规则」 |
 | `any[]` | 数组（OR）匹配器 | 任一子条件命中即命中 |
 | 普通对象 / `Map` | 映射匹配器 | 所有键条件同时命中（AND） |
@@ -48,9 +48,10 @@ status: draft
 
 ### 字符串规则（`by_str`）
 
-字符串先 `trim`，再按顺序识别：
+先对**原始串**判 `_.isEmpty(src)`（仅原始空串 `""` 进入空匹配器），非空串再 `trim` 并按顺序识别：
 
-- **空串** → 空匹配器（`_.isEmpty(input)`）。
+- **原始空串 `""`** → 空匹配器（`_.isEmpty(input)`，对输入串不做 `trim`）。
+  - **纯空白串边界**（如 `"   "`）：`_.isEmpty("   ")` 为 `false` 而跳过空匹配器，`trim` 成 `""` 后不会二次判空，最终落到末尾 `"" == input` 宽松相等分支。实测对照：`Match.test("", {})` → `true`、`Match.test("   ", {})` → `false`、`Match.test("   ", "")` → `true`、`Match.test("   ", 0)` → `true`（因 `"" == 0`）；而 `Match.test("", "   ")` → `false`（空匹配器不 trim 输入）。
 - **前导 `!`** → 去掉后取反（可与下列任意规则叠加）。
 - **`"[BLANK]"`** → 空白匹配器（`Str.isBlank`，`null/undefined/纯空白串` 均命中）。
 - **以 `^` 开头** → 编译为 `RegExp` 做正则匹配。
@@ -58,7 +59,7 @@ status: draft
 - **`(...)` / `[...]` 括号区间**：区间内容含非数字字符时按字符串区间处理，否则按数值区间
   （`NumRange`，圆括号开区间、方括号闭区间，如 `[2,5)`）。
 - **含 `*`** → 通配符匹配（见注意事项）。
-- **以上都不是** → 严格相等匹配（`src == input`，宽松相等）。
+- **以上都不是** → 相等匹配（`gen_by_stict_eq`，实现为 `src == input` 宽松相等；`trim` 后为 `""` 的纯空白规则也走这里）。
 
 ### 映射规则（普通对象 / `Map`）
 
@@ -124,7 +125,7 @@ Match.parse({ matchMode: "findInArray", matchBy: { type: "W" } })
 
 ## 注意事项
 
-- **宽松相等**：`by_strict_eq` 用 `src == input`（非 `===`），字符串 `"5"` 与数字 `5` 视为相等。
+- **宽松相等**：`by_strict_eq` 用 `src == input`（非 `===`），字符串 `"5"` 与数字 `5` 视为相等。原始空串与纯空白串的分派差异（含上述 5 个实测值）已由 `src/test/core/core-t02-pure-legacy.test.ts` 锁定。
 - **通配符只替换第一个 `*`**：`by_wildcard` 内部 `wildcard.replace("*", ".*")` 只替换首个
   星号，`"a*b*c"` 不会变成完全的多星通配，需要多段通配请改用 `^...$` 正则写法。
 - **`$Null` 实现疑点**：`ti-match.ts` 的 `gen_map` 中，`$Null` 分支错误地读取了

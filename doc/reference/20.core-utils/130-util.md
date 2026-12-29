@@ -19,6 +19,14 @@ status: draft
 
 ## 导出清单
 
+```markdown
+> **按任务找入口**（括号内为下方对应小节名）：
+> - 列表分组 / 选中项移动 / 按键查下标 → 「集合」；记录浅/深差异与不同步合并 → 「Diff」「冲突合并」
+> - 按路径或 `a|b` fallback 取值 → 「取值 getter」；把 `"fn(a, 'x')"` 字符串变成调用 → 「函数调用 invoking」
+> - `=path` / `->模板` / `=>fn` 声明式求值 → 「解释器 explain」；深拷贝、空值 fallback、`Map`/对象互转、布尔判断 → 「语言 / 通用判断与映射」
+> - 文件名 / 后缀 / 拼接路径 → 「路径」（勿用未实现的 `parseHref`）；递归剔除空字段 → 「记录清洗」；按条件匹配式选值 → 「按条件选值 select-value」
+```
+
 ### 集合（`util-collection.ts`）
 
 - **`pushEle(obj, key, ...vals)`** —— 把若干值推到对象某键下，确保该键最终是数组。
@@ -60,8 +68,8 @@ status: draft
 - **`genObjGetter(input, options?)`** —— 支持 `a|b|c` fallback 键链；`options: { test?, enableKeyPath?, getDefault? }`。
 - **`genGetter(input?, options?)`** —— 入参是函数则原样返回，是字符串则走 `genObjGetter`。
 - **`genGetterWithDft(input, options)`** —— 同上但要求 `getDefault`。
-- **`genItemPathGetter(input, options?)` / `genItemGetter(input?, options?)`** —— 面向列表项的取值函数，
-  末段缺失回退 `item-${index}`。
+- **`genItemGetter(input?, options?)`** —— 入参是函数则原样返回同一引用；是字符串则委托 `genObjGetter`（支持 `a|b` fallback 键链，默认 `test` 为非 `nil`），**没有 `item-*` 回退**，末段缺失返回 `undefined`（或 `getDefault()`）；`input` 为空时返回恒给字符串 `"undefined"` 的函数（`"undefined"` 是字符串字面量，注意 `typeof` 结果）。
+- **`genItemPathGetter(input, options?)`** —— 按 `|` 多 fallback 键依次尝试；内部末段用 `obj[lastKey] ?? item-${i}` 生成回退串，其中 `i` 是 **fallback 键序号**（首键即 `item-0`），**不是列表下标**；外层返回的函数只接收 `(obj)` 而忽略调用方传入的列表 `index`。默认 `test` 为非 `nil`（`item-*` 回退串非空，命中即返回），若自定义 `test` 拒绝该回退串则继续下一 fallback 键，全失败再返回 `getDefault()`。
 
 ### 函数调用 invoking（`util-invoking.ts`）
 
@@ -73,14 +81,14 @@ status: draft
 ### 解释器 explain（`util-explain.ts` + `explain/`）
 
 - **`explainObj(context, obj, options?)`** —— 把一个“声明式对象”按上下文求值成真实值；
-  `options: { funcSet?, evalFunc?, iteratee?, jsValue?, showTmplKey? }`。
+  `options: { funcSet?, evalFunc?, iteratee?, jsValue?, showTmplKey? }`，其中 `jsValue` 的公开类型是 `ToJsValueOptions | null`（配置对象，不是简单布尔开关），且 `_.defaults` 会原地补齐 `options`。
 - **`buildExplainer(obj)`** —— 为字符串 / 函数 / 数组 / 对象 / 原始值选择对应 `Explainer`。
 
 声明式字符串前缀语法（`StringExplainer`）：
 
 | 前缀 | 含义 |
 | --- | --- |
-| `=path` | 从上下文取路径值（自动 `toJsValue`） |
+| `=path` | 按 `_.get(context, path)` 取路径值（默认原样返回） |
 | `=path?dft` | 取路径，缺失用静态缺省 |
 | `=path?=other` | 取路径，缺失回退另一条路径 |
 | `=..` | 返回整个上下文的深拷贝 |
@@ -90,6 +98,8 @@ status: draft
 | `==>fn` | 只取函数引用不调用 |
 | `:scope=list` | 数组作用域：把后续声明式逐项映射到数组 |
 | `::=...` | 转义：输出静态文本 |
+
+`=path` 取到非 `nil` 值后，只有显式传入非空 `options.jsValue`（`ToJsValueOptions` 对象，如 `{}`）才对该值调用 `Str.toJsValue(value, options.jsValue)`；缺路径走 fallback 时直接返回缺省值，不经过 `toJsValue`。
 
 ### 语言 / 通用判断与映射（`util-lang.ts`）
 
@@ -134,15 +144,15 @@ status: draft
 ### 按条件选值 select-value（`util-select-value.ts`）
 
 - **`selectValue(context, arms, options?)`** —— 从 arms 中选第一个匹配上下文的值；
-  `arms` 形如 `[[值, 匹配式], [值, 匹配式], 默认值]`。
+  `arms` 形如 `[[值, 匹配式], [值, 匹配式], 默认值]`，TS 类型为 `SelectValueArm<V, M>`（包根可 `import type { SelectValueArm }`，嵌套字面量数组不标类型会被推断宽化而不匹配元组项）。
 - **`buildSelectArms(arms)`** —— 把 arms 预编译成 `context => 值` 函数。
 
 ## 典型用法
 
-以下示例改写自 `src/test/core/` 现有测试，可对照核对。
+前段示例改写自 `src/test/core/` 现有测试，末尾 `=path` 与 `options.jsValue` 对照已按源码实测补入 smoke。
 
 ```ts
-import { Util, selectValue } from "@site0/tijs";
+import { Util, selectValue, type SelectValueArm } from "@site0/tijs";
 
 // ---- 集合
 let a = {};
@@ -150,12 +160,12 @@ Util.pushEle(a, "pets", "A", "B");            // a.pets = ["A", "B"]
 Util.grouping(
   [{ type: "A", name: "A1" }, { name: "X1" }],
   "type", { asList: true }
-);                                             // [{value:"A",...},{value:"Others",...}]
+);                                             // [{text:"A",value:"A",list:[...]},{value:"Others",text:"Others",list:[...]}]
 
 // ---- Diff
 let diff = Util.buildDifferentItem(
   { id: "A", a: 35 }, { id: "A", a: 34 }
-);                                            // { delta: { a: 35 }, ... }
+);                                            // { delta: { a: 35 }, existsInMine: true, existsInTarget: true, ... }
 
 // ---- 解释器（声明式求值）
 Util.explainObj(
@@ -167,18 +177,23 @@ Util.explainObj({ list: [ {name:"r"}, {name:"g"} ] },
   [":scope=list", { nm: "=name" }]
 );                                            // [{nm:"r"},{nm:"g"}]
 
+// =path 默认原样返回；options.jsValue 传非空配置对象时才对已取到的值做 Str.toJsValue
+Util.explainObj({ n: "123" }, "=n")                       // "123"（字符串）
+Util.explainObj({ n: "123" }, "=n", { jsValue: {} })      // 123（数字）
+Util.explainObj({ "123": "value" }, "=123")               // "value"（查上下文路径 "123"，不是数字字面量）
+
 // ---- invoking：字符串声明包裹函数
 let invoke = Util.genInvoking("abc(m, 'demo')", {
   context: { m: 100 },
   partial: "right",
   funcSet: {
-    abc: (x, y, t, prefix) => `${prefix}: ${(x + y) * t}`,
+    abc: (x: number, y: number, t: number, prefix: string) => `${prefix}: ${(x + y) * t}`,
   },
 });
 invoke(5, 9)                                  // "demo: 1400"
 
 // ---- select-value（平铺导出用法）
-let arms = [[3, "[1000,]"], [2, "[500,]"], 1];
+let arms: SelectValueArm<number, string> = [[3, "[1000,]"], [2, "[500,]"], 1];
 selectValue(2000, arms)                        // 3
 selectValue(100, arms)                         // 1
 ```
@@ -194,11 +209,10 @@ selectValue(100, arms)                         // 1
   用于数据库“IS NULL”条件；普通 `null`/`undefined` 字段会被直接剔除。
 - **`genObjGetter` 的 fallback 链**：`a|b|c` 按顺序试，`test` 默认只放行非 `nil`；
   想把空串也当“未命中”需自定义 `test`。
-- **解释器 `=` 前缀会自动 `toJsValue`**：`"=123"` 会得到数字 `123` 而非字符串；不想要自动转换
-  用 `->` 模板或静态值写法。
-- **无独立单测覆盖的函数**：`util-getter.ts`、`util-path.ts`、`util-record.ts` 与 `util-lang.ts`
-  多数小工具当前 `src/test/core/` 无专门用例，行为以源码为准；`grouping`/`pushEle`/diff/explain/
-  invoking/select-value 均有对应 `util.*.test.ts`。
+- **`=` 前缀默认不做 `toJsValue`，`=123` 也不是数字字面量**：`Util.explainObj({ n: "123" }, "=n")` 返回字符串 `"123"`；只有显式传 `{ jsValue: {} }` 才返回数字 `123`。`path` 永远交给 `_.get(context, path)` 查路径，所以 `"=123"` 查的是键/路径 `"123"`（`{ "123": "value" }` 返回 `"value"`，`{}` 返回 `undefined`）。`=path?dft` 的静态缺省值（如 `"7"`、`red`）是字符串，且缺失走 fallback 时不做 `toJsValue`（如 `explainObj({}, "=missing?7")` 返回字符串 `"7"`）。
+- **`jsValue` 内 `autoNum/autoBool` 与默认 `autoJson` 的联动**：`Str.toJsValue` 的 `autoJson` 默认开启，若只传 `jsValue: { autoNum: false }`，字符串 `"123"` 虽跳过数字正则分支，仍会落到末尾 `JSON5.parse` 得到数字 `123`；同理 `{ autoBool: false }` 下 `"true"` 也会被 `JSON5.parse` 转回布尔 `true`。需保留原字符串请同时传 `autoJson: false`（如 `ti-demo` 传 `{ autoNum: false, autoBool: false, autoJson: false, autoDate: false }`）。
+- **`explainObj` 原地修改传入的 `options`**：内部用 `_.defaults(options, { funcSet: globalThis, ... })` 补齐默认项，调用后 `options.funcSet` 会被写成 `globalThis`；每次调用请传独立对象字面量，不要复用同一个 options 对象后对其 `JSON.stringify`（会因 `globalThis` 循环引用抛错）。以上取值与 `jsValue` 转换规则均由 `src/test/core/core-t02-pure-legacy.test.ts` 锁定。
+- **getter 回退对照与测试现状**：`genItemGetter("name")({}, 3)` 返回 `undefined`，而 `genItemPathGetter("name")({}, 99)` 返回 `"item-0"`（忽略列表下标 `99`，`item-0` 是首 fallback 键序号）；`genItemPathGetter("nick|name")({}, 5)` 同样返回 `"item-0"`。`genItemGetter/genItemPathGetter` 已有本任务 `core-t02-pure-legacy.test.ts` smoke；`util-path.ts`、`util-record.ts`、其余 getter 与 `util-lang.ts` 多数小工具当前仍无专门用例（行为以源码为准）；`grouping/pushEle`/diff/explain/invoking/select-value 均有对应 `util.*.test.ts`。
 
 ## 延伸阅读
 
@@ -213,4 +227,4 @@ selectValue(100, arms)                         // 1
 - **相关文档**
   - [`Tmpl` 模板引擎](./120-tmpl.md) —— 解释器 `->` 前缀与 `dyn_*` 元素的底层。
   - [`Match` 匹配](./60-match.md) —— `selectValue` arms、`buildConflictList` 的匹配式语法来源。
-  - [`Str` 字符串工具](./10-str.md) —— `explainObj` 的 `=path` 自动 `toJsValue` 复用其规则。
+  - [`Str` 字符串工具](./10-str.md) —— `explainObj` 的 `=path` 在显式提供 `options.jsValue` 时的值转换复用 `Str.toJsValue` 规则。
