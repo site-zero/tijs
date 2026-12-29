@@ -63,19 +63,23 @@
   // }
   //-----------------------------------------------------
   function onToggleItem(index: number) {
+    if (props.readonly) return;
     _api.toggleLine(index);
   }
   //-----------------------------------------------------
   function onInputFocus(index: number) {
+    if (props.readonly) return;
     _api.selectLines(index, [index]);
   }
   //-----------------------------------------------------
   function onInputChange(index: number, evt: Event) {
+    if (props.readonly) return;
     let $el = evt.target as HTMLInputElement;
     _api.onLineChange(index, $el.value);
   }
   //-----------------------------------------------------
   function onClearItem(index: number) {
+    if (props.readonly) return;
     _api.onLineChange(index, null);
   }
   //-----------------------------------------------------
@@ -105,6 +109,7 @@
           </span>
           <input
             :value="item.value"
+            :readonly="!!props.readonly"
             @focus="onInputFocus(index)"
             @change="onInputChange(index, $event)" />
           <a class="line-del" @click.left="onClearItem(index)">

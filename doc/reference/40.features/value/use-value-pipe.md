@@ -28,7 +28,7 @@ status: draft
   `loadOptions`）。组件文档见 [ti-input-combo](../../30.components/input/ti-input-combo.md)。
 - **`TiInput`（box3）等 box3 控件** —— `InputBoxProps` 继承 `ValuePipeProps`，`use-ti-input-box3-api.ts:60`
   以 `computed(() => useValuePipe(props))` 创建 `_pipe` 并在值处理中使用。组件文档见
-  [ti-input](../../30.components/input/ti-input.md)。
+  [ti-input](../../30.components/input/ti-input.md)、[ti-droplist](../../30.components/input/ti-droplist.md)、[ti-input-code](../../30.components/input/ti-input-code.md)。
 - **`lib-app-prompt`（非组件页的内部调用）** —— `src/lib/_modal/support/lib-app-prompt.ts:70` 调用
   `useValuePipe` 处理应用内提示框输入值。
 
@@ -129,4 +129,4 @@ if (displayText.value !== "HELLO" || cut !== "abcd...") {
   - 内置处理器清单详情：[dft-val-pipes](./dft-val-pipes.md)。
   - 从字典项里挑显示文本：[use-display-text](./use-display-text.md)。
   - 输入侧异步规整管线（当前无组件消费）：[use-value-input](./use-value-input.md)。
-  - 消费方组件：[ti-label](../../30.components/tile/ti-label.md)、[ti-input-combo](../../30.components/input/ti-input-combo.md)、[ti-input](../../30.components/input/ti-input.md)。
+  - 消费方组件：[ti-label](../../30.components/tile/ti-label.md)、[ti-input-combo](../../30.components/input/ti-input-combo.md)、[ti-input](../../30.components/input/ti-input.md)、[ti-droplist](../../30.components/input/ti-droplist.md)、[ti-input-code](../../30.components/input/ti-input-code.md)。

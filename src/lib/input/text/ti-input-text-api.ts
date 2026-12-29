@@ -69,6 +69,7 @@ export function useInputTextApi(
   }
   //-----------------------------------------------------
   function tryNotify(newVal: any) {
+    if (isReadonly.value) return;
     let v2 = newVal;
 
     // 简单文本值: Trim

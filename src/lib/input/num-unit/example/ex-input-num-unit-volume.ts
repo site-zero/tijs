@@ -9,7 +9,7 @@ export default {
       number: '78.382',
       unit: 'CU',
     },
-    precise: 100,
+    precision: 100,
     units: {
       options: '#VolumeUnits',
       useRawValue: false,

@@ -122,6 +122,7 @@ export function useTiInputMultiLinesApi(
   }
   //-----------------------------------------------------
   function tryNotify(newVal: string | string[] | null) {
+    if (props.readonly) return;
     if (!_.isEqual(newVal, props.value)) {
       emit("change", newVal);
     }
