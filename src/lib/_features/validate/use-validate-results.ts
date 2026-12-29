@@ -63,7 +63,8 @@ export function useValidateResults(options: ValidateResultsOptions) {
   async function validateDelta(
     item: Vars,
     delta: Vars,
-    options: ValidateOptions = {}
+    options: ValidateOptions = {},
+    writeBack: boolean = false
   ): Promise<Record<string, FieldStatus | null>> {
     if (!item || _.isEmpty(item)) return {};
     let id = getId(item);
@@ -74,11 +75,15 @@ export function useValidateResults(options: ValidateResultsOptions) {
     const vali = getValidation();
     if (!vali) return {};
 
-    return await vali.validateChange(delta, item, {
+    const result = await vali.validateChange(delta, item, {
       checkRequired: true,
       okAs: "null",
       ...options,
     });
+    if (writeBack) {
+      updateVarifyResult(id, result);
+    }
+    return result;
   }
   //-----------------------------------------------------
   // 帮助函数

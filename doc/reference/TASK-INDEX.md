@@ -34,10 +34,37 @@ status: done
 - **机制**：[use-options-filter](40.features/options/use-options-filter.md)（对象 / 函数 / `lookup`）。
 - **备选/不要走弯路**：坑点清单（`optionKeepRaw`、函数式 `evalFunc`、Match 语义、过滤不清值）见 [options-cascade](40.features/options/options-cascade.md) 与 [use-options-filter](40.features/options/use-options-filter.md)；`TiInputCombo` 不支持 `optionFilter` / `fixedOptions`。
 ### 1.5 按关键字远程查询 / 异步加载选项（自动补全）｜别名：远程查询、自动补全
-- **首选**：自由输入 + 建议用 [TiInputCombo](30.components/input/ti-input-combo.md) 的 `loadOptions(query)`；只能选候选用 `TiInput` 配远程字典（`DictSetup.query`）。
-- **最小示例**：[use-options-reloading 典型调用片段](40.features/options/use-options-reloading.md)。
-- **机制**：[use-options-reloading](40.features/options/use-options-reloading.md)（hint 去重、loading / ready）。
-- **备选/不要走弯路**：本地字典直接 `options`（1.1 / 1.2）；远程候选可放动态字典异步 `data`（1.3）；组件细节见 [TiInputCombo](30.components/input/ti-input-combo.md)。
+- **首选**：自由输入 + 建议用 [TiInputCombo](30.components/input/ti-input-combo.md) 的 `loadOptions(query)`；`TiInput`（box3）按关键字查远程字典（`DictSetup.query`）必须开 `tipUseHint: true`（默认 `false`）；“只能选候选”再开 `mustInOptions: true`，按需设 `canInput`（box3 默认 `canInput: true` 可输入检索；只点选可设 `false` 或直接用 [TiDroplist](30.components/input/ti-droplist.md)）。
+- **最小示例**：见本条下方 `InputBoxProps` 组件 Props 配置（先 `Dicts.createDict` 注册命名远程字典，`options` 传字典名字符串）；`TiDroplist` 已在组件内固定 `canInput: false`、`mustInOptions: true`（`DroplistProps` 已 Omit 这两项，外部不要传），远程按关键字查询仍需自开 `tipUseHint: true`。
+- **机制**：[use-options-reloading](40.features/options/use-options-reloading.md) 只服务 `TiInputCombo` 的 `loadOptions(query)` 回调（其示例用 `dict.queryData(hint ?? '')` 字符串查询，空串回退全量；box3 不走该 hook）；box3 选项加载与 `DictSetup.query` / `queryData` 契约见 [字典模型](10.concepts/06-dict-model.md)。
+- **备选/不要走弯路**：只配 `query` 不开 `tipUseHint` 不会按关键字调 `queryData`（`hint` 为空且未开 `forceCookHint` 时也走全量 `getData`）；`InputBoxProps.options` 的 TS 类型是 `DictInput`（`string | DictName | Vars[]`），直传 `DictSetup` 对象字面量会报类型错，改用命名字典字符串；本地字典直接 `options`（1.1 / 1.2）。
+最小 Props 配置（组件 Props 层，写进 TiInput 的 Props；字典 query 契约只链接不重复展开）：
+```ts
+import { Dicts } from '@site0/tijs';
+import type { InputBoxProps } from '@site0/tijs';
+
+// 先注册命名远程字典（DictSetup.query 的入参约定与取消边界见 06-dict-model.md）
+Dicts.createDict(
+  Dicts.makeDictOptions({
+    data: [], // 空 hint 且未开 forceCookHint 时的全量兜底数据
+    query: async (_dict: any, hint: any) => {
+      const q = typeof hint === 'string' ? hint : '';
+      return [{ value: 'CN', text: 'China' }].filter((it) => it.value.toLowerCase().includes(q.toLowerCase()) || it.text.toLowerCase().includes(q.toLowerCase()));
+    },
+    value: 'value',
+    text: 'text',
+  }),
+  'remote-task-dict',
+);
+
+// TiInput（box3）远程查询 + 只能选候选的关键 Props：options 用命名字典字符串（符合 DictInput 类型）
+export const remoteSelectProps: InputBoxProps = {
+  options: 'remote-task-dict',
+  tipUseHint: true,    // 默认 false；不开则输入关键字仍走 getData 全量加载
+  mustInOptions: true, // 提交不在候选中的值时清成 null
+  canInput: true,      // 允许输入关键字检索候选；若只能下拉点选可改 false 或用 TiDroplist
+};
+```
 ### 1.6 选项前加清除项 / 固定项｜别名：清除项、固定项、showCleanOption
 - **首选**：`showCleanOption` 插清除项（`value: null`）、`fixedOptions` 置顶、`clearOptionItem*` 定制；组件同 1.4；入口 [use-options-filter](40.features/options/use-options-filter.md)。
 - **最小示例**：[TiDroplist with_icon 示例](30.components/input/ti-droplist.md)（`showCleanOption` + `prefixIconFor: "clear"`）。
@@ -52,18 +79,31 @@ status: done
 ### 2.2 改了父字段清空子字段 / 联动其他字段（linkFields）｜别名：字段联动、联动、清空子字段、linkFields
 - **首选**：`TiForm` / `TiGridFields` 传 `linkFields`：键为父字段 `uniqKey`，异步函数返回 `[{name: '子字段', value: null}]`，并入 `change-fields` / `change`；入口 [TiGridFields](30.components/shelf/ti-grid-fields.md)、[TiForm](30.components/shelf/ti-form.md)、[use-field-change](40.features/field/use-field-change.md)。
 - **最小示例**：[options-cascade 方案 C](40.features/options/options-cascade.md)（清空 `cate1` 的 Vue / TS 写法）。
-- **机制**：[use-form-field-change](40.features/field/use-form-field-change.md)（`FieldRefer` 解析）。
-- **备选/不要走弯路**：`linkFields` 只改值、不过滤候选；未定义子字段、回填、校验等边界见 [use-field-change](40.features/field/use-field-change.md) 与 [options-cascade 方案 C](40.features/options/options-cascade.md)。
+- **机制**：[use-form-field-change](40.features/field/use-form-field-change.md)（`FieldRefer` 解析）与 [use-field-change](40.features/field/use-field-change.md)（联动键取 `change.uniqKey` 查 `linkFields`）。
+- **备选/不要走弯路**：`linkFields` 只改值、不过滤候选；**联动返回的改动不触发子字段的必选/自定义校验、不走 `serializer`，也不做 `defaultAs/emptyAs` 规整**（见 [use-field-change · 注意事项](40.features/field/use-field-change.md)）；未定义子字段、回填边界见 [use-field-change](40.features/field/use-field-change.md) 与 [options-cascade 方案 C](40.features/options/options-cascade.md)。
 ### 2.3 按状态切换字段控件 / 自定义字段配置（comType / dynamic）｜别名：字段控件、动态字段、dynamic
-- **首选**：字段项 `comType` + `comConf`、`readonlyComType / Conf`、`activatedComType / Conf`；`dynamic: true` 解释 `=字段`；入口 [use-field-com](40.features/field/use-field-com.md)。
-- **最小示例**：[TiGridFields 例子](30.components/shelf/ti-grid-fields.md)（`comType` / `comConf` 字段项）。
-- **机制**：[field 概述](40.features/field/field-overview.md)。
-- **备选/不要走弯路**：`dynamic` 解释整个 `comConf` 的坑（函数值、只读 / 激活态差异）见 [use-field-com](40.features/field/use-field-com.md) 与 [options-cascade 方案 D](40.features/options/options-cascade.md)。
+- **首选**：字段项三对 `comType` / `comConf`、`readonlyComType` / `readonlyComConf`、`activatedComType` / `activatedComConf`，并开 `dynamic: true` 解释 `=字段`；入口 [use-field-com](40.features/field/use-field-com.md)。
+- **最小示例**：[use-field-com 字段项配置示例](40.features/field/use-field-com.md)（含 `dynamic: true` 与 `explainOptions` 的完整字段配置）或 [TiGridFields 例子](30.components/shelf/ti-grid-fields.md)。
+- **机制**：[use-field-com](40.features/field/use-field-com.md)（三条配置路径与 `autoGetCom`）与 [field 概述](40.features/field/field-overview.md)。
+- **备选/不要走弯路**：`dynamic` 会解释整个 `comConf`——函数值默认被立即求值，保留函数需 `explainOptions: { evalFunc: false }`，但 `evalFunc: false` **只可靠作用于默认 `comConf` 路径**（显式 `readonlyComConf` / `activatedComConf` 路径不透传 `explainOptions`），详见 [use-field-com](40.features/field/use-field-com.md) 与 [options-cascade 方案 D](40.features/options/options-cascade.md)。
 ### 2.4 字段值提交前转换 / 序列化（serializer）｜别名：序列化、serializer、transformer
-- **首选**：字段定义 `type`、`defaultAs` / `emptyAs`、`serializer`（写）、`transformer`（读）；见 [use-field-serializer](40.features/field/use-field-serializer.md)、[use-field-tranformer](40.features/field/use-field-tranformer.md)。
-- **最小示例**：[use-field-serializer 典型调用片段](40.features/field/use-field-serializer.md)。
-- **机制**：[use-field-change](40.features/field/use-field-change.md)（规整 → 校验 → 联动 → 通知，`serializer` 在校验前）。
-- **备选/不要走弯路**：`emptyAs` 管空值、`defaultAs` 管 `null / undefined`；哨兵 `'~~undefined~~'`；`tranformer` 拼写照源码。
+- **首选**：按使用位置选——① 配在 `TiForm` / `TiGridFields` / `TiTable` 字段或列上：写 `type`、`defaultAs` / `emptyAs`、`serializer`（写方向）或 `transformer`（读方向，经 `parseFieldConverter` 编译，**自定义 converter 替代内置而非先内置后自定义**），见 [use-field-serializer 字段编译链对照](40.features/field/use-field-serializer.md) 与 [use-field-tranformer 字段链说明](40.features/field/use-field-tranformer.md)；② 自己在代码里逐值转换：才直接调独立低层 hook [use-field-serializer](40.features/field/use-field-serializer.md) / [use-field-tranformer](40.features/field/use-field-tranformer.md)。
+- **最小示例**：见本条下方字段配置示例块（`FieldRefer` 字段项配置，供 `TiForm` / `TiGridFields` 的 `fields` 接收，不是独立低层 hook 片段）。
+- **机制**：[use-field-change](40.features/field/use-field-change.md)（主字段 `field.serializer` 存在时的规整 → 校验 → 联动 → 通知）与 [parseFieldConverter 编译关系说明](40.features/field/use-field-serializer.md)。
+- **备选/不要走弯路**：字段链只在 `field.serializer` 存在时做 `defaultAs/emptyAs` 规整，且 default/empty 替换值不再调 serializer（独立 `useFieldSerializer` 会把非 nil 兜底值继续过内置 `serialize`，且受 `_.isEmpty` 把 `false`/`0` 当空的规则影响）；字段链自定义 `serializer`/`transformer` 替代内置转换；联动字段不走序列化与默认值规整（见 2.2）；字段属性名是 `transformer` / `serializer`，只有 `use-field-tranformer` 的**文件名/文档名**拼写为 `tranformer`（少一个 `r`）。
+字段项最小配置（自定义 `serializer` 替代内置序列化）：
+```ts
+import type { FieldRefer } from '@site0/tijs';
+
+// 字段配置层（TiForm / TiGridFields 字段项）：自定义 serializer 替代内置序列化器
+export const amountFields: FieldRefer[] = [
+  {
+    name: 'amount',
+    type: 'Integer',
+    serializer: (val: any) => Math.round(Number(val)),
+  },
+];
+```
 ### 2.5 批量修改 / 多行记录 / 表格行编辑｜别名：批量修改、记录编辑、行编辑
 - **首选**：批量勾选字段 → [TiBatchForm](30.components/edit/ti-batch-form.md)；对象数组增删行、行 open 弹出编辑表单（`form.fields` 或按表格列推断）、表头 `JSON` 查看当前副本 → [TiEditRecords](30.components/edit/ti-edit-records.md)；未知对象 → [TiEditPairs](30.components/edit/ti-edit-pairs.md)；表格内联编辑 → [TiTable](30.components/view/ti-table.md)（`activatedComType` + `row-change` / `cell-change`）。
 - **最小示例**：[TiBatchForm 例子](30.components/edit/ti-batch-form.md)。
@@ -71,10 +111,10 @@ status: done
 - **备选/不要走弯路**：单条录入 → 2.1；`TiTable` 默认 `editable: true`，纯展示关掉；`TiEditRecords` 无 `newItem` 无新增按钮；`TiBatchForm` 未勾选不进回传。
 ## 3. 输入与校验
 ### 3.1 文本输入与值规整（去空格 / 大小写 / 格式化）｜别名：文本框、密码、去空格、大小写
-- **首选**：密码 → [TiInputPassword](30.components/input/ti-input-password.md)；基础输入 → [TiInput](30.components/input/ti-input.md)；纯文本见最小示例；规整 / 展示加工见 [use-value-input](40.features/value/use-value-input.md)、[use-value-pipe](40.features/value/use-value-pipe.md)、[dft-val-pipes](40.features/value/dft-val-pipes.md)。
+- **首选**：密码 → [TiInputPassword](30.components/input/ti-input-password.md)；基础输入 → [TiInput](30.components/input/ti-input.md)；纯文本见最小示例；值管道规整 / 展示加工首选 [use-value-pipe](40.features/value/use-value-pipe.md)（管道清单见 [dft-val-pipes](40.features/value/dft-val-pipes.md)）；[use-value-input](40.features/value/use-value-input.md) 为独立异步规整 hook（当前无组件消费）。
 - **最小示例**：[TiInputText 例子](30.components/input/ti-input-text.md)。
 - **机制**：[use-display-text](40.features/value/use-display-text.md)（`text|value` 优先级）。
-- **备选/不要走弯路**：`use-value-pipe` 的 `trimed` 未接线，输入去空格用 `use-value-input`；标签集合用 [TiInputMultiLines](30.components/input/ti-input-multi-lines.md)、编码 + 描述用 [TiInputCode](30.components/input/ti-input-code.md)。
+- **备选/不要走弯路**：组件输入去空格走 `valuePiping` 默认 `$TRIM`（其 `trimed` 开关未接线，`$TRIM` 总执行；不去空白时在 `valuePiping` 中去掉 `$TRIM`）；不要用 `use-value-input` 当组件去空格方案（当前无组件消费，其 `trimed` 只在独立调用 `tidyValue` 时生效）；标签集合用 [TiInputMultiLines](30.components/input/ti-input-multi-lines.md)、编码 + 描述用 [TiInputCode](30.components/input/ti-input-code.md)。
 ### 3.2 数字、金额、单位与区间、评分｜别名：数字输入、金额、区间、评分
 - **首选**：数值 + 单位 [TiInputNumUnit](30.components/input/ti-input-num-unit.md)（`optionFilter` 写在 `units`）；区间 [TiInputNumRange](30.components/input/ti-input-num-range.md)；评分 [TiScore](30.components/input/ti-score.md)；数字 / 格式化见最小示例。
 - **最小示例**：[TiInputNum 例子](30.components/input/ti-input-num.md)（`precision` 基数、`partTo` 分段）。
@@ -91,10 +131,34 @@ status: done
 - **机制**：[use-boolean-input](40.features/value/use-boolean-input.md)。
 - **备选/不要走弯路**：`TiCheck` / `TiToggle` 的 `values` = `[假值, 真值]`；`TiMultiDroplist` 收起 / 清除时才 `change`；`TiTransfer` 立即 `change`；[TiInputPicker](30.components/input/ti-input-picker.md) 为薄包装 / scaffold。
 ### 3.5 表单校验、必填与错误提示｜别名：表单校验、必填、校验规则
-- **首选**：字段写 `required`、`validation`（`#字典名`、`@全局规则`、`{test,not,message}`、函数）、`minLen` / `maxLen`；入口 [use-field-validate](40.features/validate/use-field-validate.md)、[use-data-validate](40.features/validate/use-data-validate.md)。
-- **最小示例**：[TiGridFields 例子](30.components/shelf/ti-grid-fields.md)（`required: true`）。
-- **机制**：[validate 概述](40.features/validate/validate-overview.md)、[use-validate-results](40.features/validate/use-validate-results.md)、[use-form-field-change](40.features/field/use-form-field-change.md)。
-- **备选/不要走弯路**：`required` 只判空；`blockInvalid` 决定校验失败是否阻断 `change`（仍发 `change-validate`）；`useDataValidate` 默认不校验隐藏 / 禁用。
+**按校验时机选链**：字段值变更时校验与提交前数据校验是两条不同执行链，`minLen/maxLen` 只在 `useDataValidate` 链执行。
+
+#### 字段变更时校验（TiForm / TiGridFields 字段链）
+- **首选**：字段项写 `required`（布尔或 `Match` 条件）与 `validation`（`#字典名`、`@全局规则`、正则/字符串、`{test, not, message}` 或自定义函数规则），由 [use-field-validate](40.features/validate/use-field-validate.md) 编译后在 [use-field-change](40.features/field/use-field-change.md) 校验中执行。
+- **最小示例**：[use-form-field-change 典型调用片段](40.features/field/use-form-field-change.md)（含 `setField` 注册前置与 `['*name', ['age', { required: true }]]` 完整示例）或 [TiGridFields 例子](30.components/shelf/ti-grid-fields.md)。字段项行内最小形态：`{ name: 'name', title: '姓名', required: true, validation: { test: /^[^@]+$/, message: '格式不符' } }`（`FieldRefer` 字段项，须先经 `setField` 注册或作为完整字段项放入）。
+- **机制**：[use-form-field-change](40.features/field/use-form-field-change.md)（`FieldRefer` 编译与监控字段）与 [use-field-change](40.features/field/use-field-change.md)（`blockInvalid` 与 `change-validate`）。
+- **备选/不要走弯路**：**字段项不支持 `minLen` / `maxLen` 属性**（`GridFieldsInput` 未声明、`buildGridFields` 不编译、`useFieldChange` 不读取），写进 `TiForm` 字段项不会生效，也不会改变旧表单默认可提交性。确需变更时查长度可 opt-in 写在 `validation` 自定义函数里返回 `{ type: 'OK' }` 或 `{ type: 'VALUE_INVALID', message }`；否则走下方提交前/独立数据校验链。`blockInvalid` 决定是否阻断 `change`（失败仍发 `change-validate`，`TiTable` 行编辑链另见 [use-field-change](40.features/field/use-field-change.md)）。
+
+#### 提交前整行 / 增量数据校验（useDataValidate 独立链）
+- **首选**：[useDataValidate](40.features/validate/use-data-validate.md) 的 `validateData`（提交前整行）/ `validateChange`（增量键）支持 `required`、`minLen` / `maxLen`、`validation` 与 `okAs`；需按行存错误并用 `hasVarifyError` 判错时配合 [useValidateResults](40.features/validate/use-validate-results.md)（推荐显式写回第 4 参 `writeBack: true`）。
+- **最小示例**：见本条下方 `ts` 配置块（含默认集 `setField` 注册前置与元组 `minLen/maxLen`；固定返回值断言见 [use-data-validate](40.features/validate/use-data-validate.md) 与 [use-validate-results](40.features/validate/use-validate-results.md)）。
+- **机制**：[validate 概述](40.features/validate/validate-overview.md)（三种 `FieldRefer` 形态对 `minLen/maxLen` 的保留差异、`uniqKey` 键映射与状态类型）与 [use-validate-results](40.features/validate/use-validate-results.md)（legacy 默认不写回 vs opt-in 写回）。
+- **备选/不要走弯路**：`useDataValidate` 字符串/元组引用固定查**默认字段集** `useObjFields()`，须先 `setField` 注册（或用完整 `ValidatableField` 对象，自带必填 `name`/`type`/`title`）；字符串引用会丢注册字段上的 `minLen/maxLen`，元组需在覆盖对象里显式给；仅长度通过且无 `validation` 时不产 `okAs` 条目；`validateDelta` 默认 `legacy` 只清旧行、返回结果但不写回存储。
+提交前/增量独立数据校验最小配置（先注册默认集，元组显式带长度约束）：
+```ts
+import { useObjFields, useDataValidate } from '@site0/tijs';
+
+// useDataValidate 提交前/独立整行或增量校验才消费 minLen / maxLen。
+// 前置：useDataValidate 固定取默认字段集 useObjFields()，字符串/元组引用前必须先 setField。
+const ofs = useObjFields();
+ofs.setField('task_name', { name: 'task_name', title: '姓名', type: 'String' });
+
+export const dataValidator = useDataValidate({
+  // 元组显式带长度约束；字符串引用 'task_name' 不会保留注册字段上的 minLen/maxLen
+  fields: [['task_name', { minLen: 2, maxLen: 20 }]],
+});
+void dataValidator;
+```
 ## 4. 展示与布局
 ### 4.1 页面分块与栅格布局｜别名：页面布局、栅格布局、分栏、工作台
 - **首选**：整页 [TiLayoutGrid](30.components/shelf/ti-layout-grid.md)（`schema` + `blocks`）；多视图 [TiLayoutTabs](30.components/shelf/ti-layout-tabs.md)；单块 [TiBlock](30.components/shelf/ti-block.md)；纯页签条用 TiTabs（4.2）。
@@ -159,10 +223,10 @@ status: done
 - **机制**：[源码布局](101.dev/01-source-layout.md)。
 - **备选/不要走弯路**：先定 race 与类型字符串、别改 `TiComRace`；范本 `action/button`、`input/text`、`view/table`；文档同步 `INDEX` / `SOURCEMAP` / 分区 README / `TASK-INDEX`。
 ### 6.3 跑测试、构建与发布｜别名：测试、vitest、构建、发布
-- **首选**：测试 [Vitest 测试约定](101.dev/03-testing.md)；构建发布 [构建与发布](101.dev/04-build-and-release.md)（`yarn build` = `vue-tsc && vite build && tsc --emitDeclarationOnly`）。
+- **首选**：测试 [Vitest 测试约定](101.dev/03-testing.md)；构建发布 [构建与发布](101.dev/04-build-and-release.md)（本地构建统一跑 `npm run build`）。
 - **最小示例**：[Vitest · 现有用例写法与怎么跑](101.dev/03-testing.md)。
 - **机制**：[write-tijs-com · 版本号维护 / 自检](../skill/write-tijs-com.skill.md)。
-- **备选/不要走弯路**：组件层无单测，别新建 `src/test/lib/`；测试放 `src/test/core/`；`exports` 的 `./style.scss` 拼写 / `main` 文件名不一致（发版前实测）。
+- **备选/不要走弯路**：测试按领域放 `src/test/<领域>/`（如 `core/`、`input/`、`action/`、`validate/`、`features/`、`tile/`），组件交互回归可参照 `src/test/input/combo.input-race.test.ts`；非 watch 跑全量用 `./node_modules/.bin/vitest run`（`npm test` 为 watch）；包入口与 Sass 子路径以 [构建与发布](101.dev/04-build-and-release.md) 当前构建脚本为准。
 ### 6.4 写文档 / 新增篇目与同步索引｜别名：写文档、front-matter、INDEX
 - **首选**：[文档与弃用规则](101.dev/05-doc-and-deprecation.md)；全量清单 [INDEX.md](INDEX.md)、源码映射 [SOURCEMAP.md](SOURCEMAP.md)。
 - **最小示例**：[文档与弃用规则 · 同步清单](101.dev/05-doc-and-deprecation.md)。
