@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-  import { ListSelectEmitInfo, TiList } from "@site0/tijs";
+  import { ListSelectEmitInfo, TiList, useReadonly } from "@site0/tijs";
   import _ from "lodash";
-  import { watch } from "vue";
+  import { computed, watch } from "vue";
   import { LogicType, Vars } from "../../../_type";
   import { CheckListEmitter, CheckListProps } from "./ti-check-list-types";
   import { useChecklist } from "./use-checklist";
@@ -16,8 +16,11 @@
   });
   //-----------------------------------------------------
   const _list = useChecklist(props);
+  const _readonly = computed(() => useReadonly(props));
+  const isReadonly = computed(() => _readonly.value.isReadonly(props.value));
   //-----------------------------------------------------
   function onSelect(payload: ListSelectEmitInfo) {
+    if (isReadonly.value) return;
     let ids = payload.checkedIds;
     let val = _.uniq(_.concat([], ids, props.fixedValues ?? []));
     //console.log("onSelect", ids, val, "value=", props.value);
@@ -61,7 +64,7 @@
     :showIndexFrom="props.showIndexFrom"
     :max-checked="props.maxChecked"
     :min-checked="props.minChecked"
-    :can-select="true"
+    :can-select="!isReadonly"
     :showChecker="true"
     :get-row-type="getRowType"
     :currentId="null"

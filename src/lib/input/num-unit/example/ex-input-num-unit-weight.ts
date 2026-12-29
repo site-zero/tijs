@@ -9,7 +9,7 @@ export default {
       number: '9.75',
       unit: 'KG',
     },
-    precise: 100,
+    precision: 100,
     units: {
       options: '#WeightUnits',
     },

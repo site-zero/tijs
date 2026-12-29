@@ -104,6 +104,7 @@ export function useTiInputPasswordApi(
   }
   //-----------------------------------------------------
   function tryNotifyChange(val: string) {
+    if (isReadonly.value) return;
     let v2 = val;
     // 空字符串视为 null
     if (v2 === "") {
