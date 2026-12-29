@@ -8,109 +8,81 @@ status: draft
 
 ## 解决什么问题
 
-TiLayoutGrid 的面板拖拽调宽、TiTable 的列宽拖拽，都要处理同一套原生指针事件：在某个
-元素上监听 `pointerdown`，按下后把 `pointermove`/`pointerup` 挂到 `body` 上，移动超过
-阈值才算"真的开始拖"，移出监控区要能掐断，组件卸载要把监听器摘干净。每个控件自己写一遍
-既要兼容触摸设备，又要管理 `body` 上的临时监听，很容易漏解绑。
+`useDragging` 封装基于 Pointer Events 的拖拽交互：在监听目标（拖拽手柄/列宽拖拽条）上按下指针后，超过启动阈值才把拖拽标记为激活，在拖拽过程中回调 `onMoving` 给出位移与累计偏移，释放时回调结束（`src/lib/_features/use-dragging.ts:170-290`；底层 `Dragging` 类在 `src/lib/_features/drag/dragging.ts`）。常用于列宽调整、分栏拖拽和画布元素拖动。
 
-`useDragging` 把这套指针拖拽骨架封装成一个 options 驱动的 hook，并导出 `Dragging`
-上下文类——每次拖拽产生一个 `Dragging` 实例，承载起止坐标、位移、方向、速度与监控区，
-控件只需在 `onMoving` 里读它来更新自己的布局。
+> **关键限制（先读 `T04-F05` / `H32`）**：位移回调 `ing` 上 `offset` 与 `move` 含义截然不同——**`ing.offset` 是相对按下起点的视口累计坐标差，不乘 `scale`；`ing.move` 是相对上一次位置的单步视口位移，也不乘 `scale`**（`dragging.ts:217-220,229-232`）。计算新宽度/新位置必须用累计量 `startWidth + ing.offset.x`；旧示例写成 `startWidth + ing.move.x` 会让尺寸只加最后一步位移而严重缩水。另外：hook 的 `DraggingOptions` **没有 `watchMode` 字段**，越区模式要在 `onReady` 回调里给 `ing.watchMode` 赋值（见下）。
+
+## 适用组件
+
+- **源码入口与内部使用**：`useDragging`/`Dragging` 是公开导出的拖拽工具（包根导出 `useDragging`；注意 `use-dragging.ts:12` 只 re-export `Dragging`，`DragWatchMode` 类型未从包根 re-export，`dragging.ts:7`）。列宽/网格分栏拖拽链路见 `src/lib/shelf/layout/grid/use-grid-resizing.ts` 与 `src/lib/view/table/use-table-resizing.ts`。
+- **公开 Props 边界**：拖拽行为由 `DraggingOptions`（hook 参数）配置，不是组件通用 Props；业务想给 `TiTable` 等组件传一个 `dragging` prop 开启列宽并不走本 hook（列宽交互由表格自身 resizing 配置与内部 hook 实现）。自建拖拽手柄时直接调 `useDragging`。
+- 事件类型 `use-dragging.ts` 对外使用 `Dragging` 实例上的字段（如 `ing.offset`、`ing.move`、`ing.start`、`ing.watchMode` 等）；`ing.viwportElement`（拼写就是 `viwport`，`dragging.ts:456-461`）用于视口越区判定。
 
 ## 输入 Props
 
-本 hook 不消费组件 Props，而是接收 `DraggingOptions`（在本 hook 文件内声明）：
+`useDragging(options: DraggingOptions)`（`DraggingOptions` 定义于 `src/lib/_features/use-dragging.ts:20-77`，主流程 `:170-290`）：
 
-- **`getWatchTarget: () => HTMLElement`** —— 绑定 `pointerdown` 的监控根元素；必传。
-- **`getViewport?: () => HTMLElement | Rect`** —— 拖拽坐标系的视口，缺省用
-  `watchTarget`；`Dragging` 的相对坐标都基于它计算。
-- **`getWatchZone?: (zone: Rect) => Rect`** —— 裁剪监控区；指针超出该区后不再更新点位。
-- **`getDragTarget?: (el: HTMLElement) => HTMLElement | undefined`** —— 从事件 target
-  换算真正的拖拽目标；返回 `undefined` 则本次不启用拖拽。
-- **`onReady?: (ing: Dragging) => void`** —— 拖拽上下文刚建好（尚未越过激活阈值）时回调，
-  此时仍可用 `ing.stopDragging()` 阻止后续拖拽。
-- **`onStart?: (ing: Dragging) => void`** —— 越过 `activeDistance` 阈值、正式开始拖拽时回调。
-- **`onMoving: (ing: Dragging) => void`** —— 每次指针移动都会调用；必传。
-- **`onEnd?: (ing: Dragging) => void`** —— 拖拽正式激活后结束时回调。
-- **`onDestroy?: (depose: Callback) => void`** —— 注册销毁函数（通常传组件的
-  `onUnmounted`），组件卸载时摘除监控监听。
+- `getWatchTarget: () => HTMLElement`（必传）：返回监听按下的拖拽条元素。`useDragging` 创建时**立即调用一次** `getWatchTarget()`（`:173`），并在后续延迟挂载监听与清理时访问 `ownerDocument`——传入时必须能取到已存在的元素（示例在元素已渲染后传入）。
+- `onReady?: (ing) => void`：拖拽对象准备好时调用；可在这里设置 `ing.watchMode = 'pause' | 'play' | 'stop'`（默认 `'pause'`，`dragging.ts:85`）或阈值等参数。hook options 本身没有 `watchMode` 字段。
+- `onStart?: (ing) => void`：越过激活距离阈值（`activeDistance`，`dragging.ts:76`）正式激活时调用一次（激活判定在 `dragging.ts:265` 附近）。适合在这里记录 `startWidth` 等起始快照。
+- `onMoving?: (ing) => void`：移动中回调，**仅当 `ing.update(...)` 返回 `true` 时才调用**（`use-dragging.ts:148-163` 的 `whenMoving` 在 `:154` 调 `ing.update` 并据此判断，见 `:154`）。按下到越过激活阈值前是否回调取决于激活与返回语义；越区且 `watchMode` 为 `'pause'`/`'stop'` 时 `update` 返回 false 则不回调（`dragging.ts:249-259`）。
+- `onEnd?`：拖拽结束回调。`deposeDragging`（`:132-138`）内部**先把 `activated` 置为 `false` 再调 `onEnd`**。
+- `watchMode` 三模式（`dragging.ts:249-259`）：越出 `watchZone` 时 `'pause'` 暂停更新（回到区内可继续）、`'stop'` 结束拖拽、`'play'` 越过区域仍继续更新。
 
 ## 返回值 API
 
-```ts
-const release = useDragging(options);
-```
+`useDragging` 返回一个释放函数（示例中命名为 `release`）：
 
-- **`release(): void`** —— 返回值即销毁函数，手动调用可摘除 `watchTarget` 上的
-  `pointerdown` 监听。
-
-拖拽进行中，`onReady/onStart/onMoving/onEnd` 拿到的 `Dragging` 实例（`export` 自
-`./drag/dragging.ts`）提供这些关键读数：
-
-- **坐标系列**（都在 `onMoving` 时被刷新）
-  - **`client: Point2D`** —— 指针的 window 坐标。
-  - **`start: Point2D`** —— 按下时的起点。
-  - **`move: Point2D`** —— 相对起点的位移。
-  - **`offset: Point2D` / `compensation: Point2D`** —— 拖拽目标内的偏移 / 自动补偿点。
-  - **`inview: Point2D` / `scale: Point2D`** —— 视口内坐标 / 相对视口的比例坐标。
-- **状态**
-  - **`activated: boolean`** —— 是否已越过激活阈值。
-  - **`activeDistance: number`** —— 激活阈值，缺省 `5`px。
-  - **`outOfWatch: boolean`** —— 当前指针是否在 `watchZone` 之外。
-  - **`watchZone: Rect` / `viewport: Rect`** —— 监控区与视口矩形。
-  - **`moveDistance / directionX / directionY / speed`** —— 移动距离、方向、速度。
-- **方法**
-  - **`update(client): boolean`** —— 内部按新坐标刷新上述读数，并在首次越阈值时触发
-    `onActivated`；返回是否有有效更新。
-  - **`stopDragging()`** —— 主动结束本次拖拽。
-  - **`isDead()`** —— 是否已被标记终止。
-  - **`release()`** —— 释放全部监听；内部会回调 `onRelease`。
-  - **`autoSetCompensationByTarget()`** —— 按拖拽目标元素自动计算补偿点。
+- 释放/销毁逻辑（`src/lib/_features/use-dragging.ts:280-290`）：只移除挂载在 `watchTarget` 上的 `pointerdown` 监听；配合组件卸载钩子时负责清理按下入口。
+- `Dragging` 实例常用只读/状态属性（`src/lib/_features/drag/dragging.ts`）：`start`（按下点视口坐标，`:185-186`）、`offset`（累计位移，`:217-220`）、`move`（单步位移，`:229-232`）、`inview`（是否在可视区内，`:243-246`）、`watchMode`（`:85` 默认 `'pause'`）。
+- 方法边界：`ing.stopDragging()`（`dragging.ts:332-334`）只把内部 `_dead` 标志置为真，**不主动摘除已挂到 body 上的 `pointermove`/`pointerup` 监听**；活动期的 body 移动/释放监听清理由拖拽释放链（`dragging.ts` 的 `onRelease`/release 流程，`:336-342` 及 `use-dragging.ts:217-221`）负责。正常使用优先调用 `useDragging` 返回的 `release` 或让指针 `pointerup` 自然收尾。
 
 ## 配合使用
 
-- **与 `use-viewport`**：列宽/面板拖拽需要知道容器当前宽度来换算轨道宽度，`TiLayoutGrid`
-  与 `TiTable` 都是先用 `useViewport` 拿到尺寸，再把宽度喂给布局计算。
-- **典型用途**：`src/lib/shelf/layout/grid/use-grid-resizing.ts`（TiLayoutGrid 拖拽调轨）、
-  `src/lib/view/table/use-table-resizing.ts`（TiTable 拖拽调列）。
+下面示例在拖拽条已渲染后传入：按下于 `(10, 10)` 后，指针在 document body 上先后移到 `x=35`、`x=50`（累计 `offset.x` 分别为 `25`、`40`），列宽从 `120` 变为 `145` 再到 `160`（若错用单步 `move.x`，第二次只会变成 `135`）。示例内部用 `startWidth + ing.offset.x` 计算并设 `Math.max(40, ...)` 最小宽度保护：
 
 ```ts
-// 在组件 onMounted 中接线
-onMounted(() => {
-  useDragging({
-    getWatchTarget: () => dragBar.value!,           // 拖拽条元素
-    getViewport: () => rootEl.value!,               // 以容器作为坐标系
-    onReady: (ing) => {
-      // 按下但还没拖：这里仍可按条件 ing.stopDragging()
+import { ref } from 'vue';
+import { useDragging } from '@site0/tijs';
+
+// 组件 setup 中调用：传入拖拽条元素（需已渲染非空，因为内部立即取 ownerDocument）
+export function demoDragging(dragBar: HTMLElement) {
+  const colWidth = ref(120);
+  let startWidth = 120;
+
+  const release = useDragging({
+    getWatchTarget: () => dragBar,
+    onStart: () => {
+      startWidth = colWidth.value; // 正式越过阈值时锁定起始宽度
     },
     onMoving: (ing) => {
-      // 指针在移动：读位移更新列宽
-      if (!ing.activated) return;
-      colWidth.value = startWidth + ing.move.x;
+      // ing.offset.x 是相对按下起点的累计位移；ing.move.x 只是相对上一次的步位移
+      colWidth.value = Math.max(40, startWidth + ing.offset.x);
     },
-    onDestroy: onUnmounted,                         // 卸载时自动摘监听
   });
-});
+
+  return { release, readWidth: () => colWidth.value };
+}
 ```
+
+真实组件里建议在 `onMounted` 之后确保 `dragBar` 非空再调用（或用 `getWatchTarget` 返回模板 ref 元素并确认 setup 执行时序满足 `:173` 立即取值要求），并在 `onUnmounted` 调用返回的 `release` 清理。
 
 ## 注意事项
 
-- **监听挂在 `body`**：`pointermove` 以 capture 模式挂到 `ownerDocument.body`，
-  `pointerup` 用 `{ once: true }`；`watchZone` 之外指针仍会触发 `onMoving`，由控件自己
-  读 `ing.outOfWatch` 决定是否结束。
-- **触摸设备**：源码用 `Dom.isTouchDevice()` 分支取 `Touch.touches[0]`；PC 端额外
-  记录了 `POINTER_CLICK`（`click`）用于激活后拦截点击。
-- **`onMoving` 里用 `ing.stopDragging()` 即可提前结束**，`onEnd` 只在"曾经激活过"时才会
-  回调。
+- **click 不被拦截（`T04-F21`）**：`getWatchEvent` 中出现的 `POINTER_CLICK` 只是一个字符串常量/分支标识（`use-dragging.ts:84,121`），`useDragging` **没有注册任何 `click` 事件监听器**，也不会对拖拽结束后的合成 `click` 做 `preventDefault`/`stopPropagation`。如果你的手柄同时绑了原生 `@click`，拖拽后是否触发 click 需要业务自己在 `click` 处理里判断拖拽距离或标志位，不能指望 hook 自动吞掉 click。
+- **延迟挂载与释放清理边界**：`watchTarget` 上的 `pointerdown` 通过 `_.delay(0)` 异步挂载（`use-dragging.ts:272-275`）。释放函数/`onDestroy`（`:280-283`）只同步 `removeEventListener('pointerdown', ...)`，**不会取消那个待执行的 `delay(0)` 定时器**——若挂载后同一 tick 内立即销毁，定时器仍可能在释放后把 `pointerdown` 挂上去。因此务必在组件存活稳定期完成 setup，不要在同一 tick 挂载又立即销毁。
+- **活动期 body 监听**：按下后 body 上挂的是 `pointerup`（`once: true`）与 `pointermove`（capture）（`:263-266`）；只有指针释放（或内部完整 release 链）才会正常移除它们。`stopDragging()` 只设 `_dead` 标志（`:254-260` 处 `isDead` 也会让后续按下早退），不要把它当作 DOM 监听器卸载 API。
+- `onPointerDown` 中若 `getDragTarget` 返回 falsy（`:235-241`）会直接早退，不进入后续拖拽流程；确保拖拽目标解析器配置有效。
+- `dragging.ts:217-226` 中 `offset` 直接取视口坐标差 `_X - start.x`、`_Y - start.y`（`_X/_Y` 为指针视口坐标减视口左/上偏移，`:210-211`），**未乘 `scale`**；同处 `scale` 字段是 `{ x: _X / this.viewport.width, y: _Y / this.viewport.height }` 即**指针位置相对视口宽高的比例**，从未乘到 `offset` 或 `move` 上。不要把 `scale` 误当成位移缩放系数，也不要把它乘到 `offset` 上。
 
 ## 延伸阅读
 
 - **源码入口**
-  - `src/lib/_features/use-dragging.ts` —— 本 hook 与 `DraggingOptions`。
-  - `src/lib/_features/drag/dragging.ts` —— `Dragging` 上下文类实现。
-  - `src/lib/shelf/layout/grid/use-grid-resizing.ts`、
-    `src/lib/view/table/use-table-resizing.ts` —— 实际消费方。
+  - `src/lib/_features/use-dragging.ts`
+  - `src/lib/_features/drag/dragging.ts`
+  - `src/lib/shelf/layout/grid/use-grid-resizing.ts`
+  - `src/lib/view/table/use-table-resizing.ts`
 - **相关文档**
-  - 视口尺寸监听：[`use-viewport`](use-viewport.md)。
-  - 消费组件：[TiLayoutGrid](../../30.components/shelf/ti-layout-grid.md)、
-    [TiTable](../../30.components/view/ti-table.md)。
+  - [use-viewport 容器尺寸监听](use-viewport.md)
+  - [TiLayoutGrid 栅格布局](../../30.components/shelf/ti-layout-grid.md)
+  - [TiTable 表格](../../30.components/view/ti-table.md)

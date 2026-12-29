@@ -30,7 +30,7 @@ const TiEditRecordsInfo: TiComInfo = {
   },
   com: TiEditRecords,
   install: (app: App) => {
-    app.component(COM_TYPE, TiEditRecordsInfo);
+    app.component(COM_TYPE, TiEditRecords);
   },
   defaultProps: "simple",
   exampleProps: [

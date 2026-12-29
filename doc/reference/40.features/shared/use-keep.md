@@ -8,92 +8,85 @@ status: draft
 
 ## 解决什么问题
 
-标签页当前激活项、网格列宽、表格列显隐、地图缩放级别这类「用户上次怎么用」的状态，需要
-在刷新或再次打开后恢复。直接读写 `localStorage / sessionStorage` 要处理键名、JSON 序列化、
-类型转换，每个组件重复一遍。
+`useKeep` 给标签页选中态、分栏尺寸、表格列配置、地图缩放级别等界面状态提供一层基于 `TiStore.session` / `TiStore.local` 的持久化存取封装（`src/lib/_features/use-keep.ts:58-134`）。它把键名简写解析、JSON5 序列化、默认值回退和数字还原统一起来，业务代码不必每次手写 `sessionStorage`/`localStorage` 判空。
 
-`useKeep` 按一个键名把这套存取固定下来：字符串/布尔/数字直接存，对象用 JSON5 序列化，
-并提供按类型读出的方法。它被 `TiTabs`、`TiLayoutTabs`、`TiTabsForm`（记住激活标签）、
-布局网格（记住显示列与列宽）、表格（记住列配置）、`TiComboFilter`、LBS 地图等使用。
+> **关键限制（先读）**：`keepAt` 为空（未传或空字符串）时，`enabled` 为 `false`，所有读写/删除都是静默空操作并返回默认值（`src/lib/_features/use-keep.ts:71-103,123-125`）。此外，`save` 对字符串**不加引号原样存储**，而 `loadObj` 会对取出的串执行 `JSON5.parse`——用 `save('abc')` 存的值再调 `loadObj()` 会抛解析异常。
+
+## 适用组件
+
+公开 Props 字段的类型均为 `KeepInfo`（`KeepProps | string`，`src/lib/_features/use-keep.ts:10-30`），但**各组件字段名与默认存储介质不同**，不能笼统记成统一叫 `keep`：
+
+- `keepTab`（TiTabs、TiTabsForm、TiLayoutTabs；声明在 `layout-types.ts:97`）：标签页激活项持久化。
+- `keepShown` / `keepSizes`（LayoutGrid，`ti-layout-grid-types.ts:28-29`）：分栏显隐与尺寸持久化，内部经 `use-grid-keep.ts:16-17` 调用。
+- `keepColumns`（TiTable，`ti-table-types.ts:115`）：表格列配置持久化，内部经 `use-table-keep.ts:16-18` 与 `makeKeepProps` 处理（`makeKeepProps` 默认 `keepMode` 为 `'local'`，见 `src/lib/_features/use-keep.ts:136-146`）。
+- `keepMajor`（TiComboFilter，`ti-combo-filter-types.ts:55`）：**该组件已弃用**，此处仅作现状说明，不推荐在新代码中使用。
+- `keepZoomBy`（TiLbsMap，`ti-lbs-map-types.ts:340`）：地图缩放级别持久化，内部见 `use-lbs-map.ts:62`。
+- 也可直接在业务代码中调 `useKeep(...)`；它不是只能由组件 props 驱动的内部机制。
 
 ## 输入 Props
 
-`KeepInfo = KeepProps | string`；`KeepProps`（在 `use-keep.ts` 内声明）：
+`useKeep(info?: KeepInfo)` 与 `KeepProps`（`src/lib/_features/use-keep.ts:18-30,36-51,58-69`）：
 
-| 属性 | 类型 | 说明 |
-| --- | --- | --- |
-| `keepAt` | `string` | 状态持久化的键名 |
-| `keepMode` | `"session" \| "local"` | 持久化方式，`useKeep` 内缺省 `session` |
-
-也可直接传字符串，两种简写形式：
-
-- `"键名"` —— 用 `useKeep` 缺省模式 `session`；
-- `"session:键名"` / `"local:键名"` —— 正则 `/^((session\|local):\s*)?(.+)/` 解析出
-  模式与键名。
+- `KeepProps.keepAt?: string`：存储键名；可选，缺省即未启用。
+- `KeepProps.keepMode?: 'session' | 'local'`：默认 `'session'`；决定读写 `TiStore.session` 还是 `TiStore.local`。
+- 字符串简写 `info` 按正则 `/^((session|local):\s*)?(.+)/` 解析（`src/lib/_features/use-keep.ts:41`，注意冒号后允许空白，且**没有转义反斜杠写法**）：
+  - `'demo-tab'` → `{ keepAt: 'demo-tab', keepMode: 'session' }`（默认介质）；
+  - `'local: demo-tab'` → `{ keepAt: 'demo-tab', keepMode: 'local' }`（冒号后空白会被 `_.trim` 去掉）；
+  - 对象 `{ keepAt: 'my-key', keepMode: 'local' }` 直接深拷贝使用；`info` 未传时不报错，`keepAt` 为 `undefined`、`mode` 为 `'session'`。
 
 ## 返回值 API
 
-```ts
-const keep = useKeep(props.keepTab);
-```
+返回 `KeepFeature`（`src/lib/_features/use-keep.ts:123-133`）：
 
-返回 `KeepFeature`（`ReturnType<typeof useKeep>`）：
-
-- **`storeKey: string | undefined`** —— 实际使用的键名；未配置 `keepAt` 时为 `undefined`。
-- **`enabled: boolean`** —— `keepAt` 非空即为 `true`，表示是否真正接入持久化。
-- **`mode: KeepMode`** —— 实际生效的模式（`"session"` / `"local"`）。
-- **`save(data: any)`** —— 写入：字符串/布尔/数字原样 `keep.set`；其他对象用
-  `JSON5.stringify` 后存储。
-- **`load(dft?: string): string | undefined`** —— 读出原始字符串，未配置键时返回 `dft`。
-- **`loadObj(dft?: Vars): Vars | null`** —— 读出后 `JSON5.parse` 为对象，无值返回
-  `dft ?? null`。
-- **`loadArray(dft?: any[]): any[] | null`** —— 同上，读出为数组。
-- **`loadNumber(dft?: number): number`** —— 读出并 `parseFloat`，`NaN` 时返回 `dft ?? 0`。
-- **`remove()`** —— 移除该键。
-
-底层通过 `TiStore.session` / `TiStore.local` 存取；文件另导出工具函数
-**`makeKeepProps(info, dftKeepMode = "local")`**，把字符串或对象规格归一成 `KeepProps`。
+- `storeKey: string | undefined`：实际存储键（解析后的 `keepAt`）。
+- `enabled: boolean`：`!_.isEmpty(keepAt)`（`:125`）。
+- `mode: 'session' | 'local'`：当前介质模式。
+- `save(data: any)`（`:85-96`）：`string`/`boolean`/`number` 原样 `keep.set`；其他类型（对象、数组、null 等）先 `JSON5.stringify` 再存。`keepAt` 为空时不写。
+- `load(dft?: string)`（`:71-76`）：读字符串，键不存在时返回 `dft`；`keepAt` 为空返回 `dft`。
+- `loadObj(dft?: Vars)` / `loadArray(dft?: any[])`（`:98-112`）：读出的非空字符串经 `JSON5.parse` 还原；空值返回 `dft ?? null`。
+- `loadNumber(dft?: number)`（`:114-121`）：`parseFloat` 解析，失败或空值时返回 `dft ?? 0`。
+- `remove()`（`:79-83`）：删除该键。
 
 ## 配合使用
 
-- **与 `computed`**：消费方普遍用 `computed(() => useKeep(props.keepXxx))` 包一层，跟随
-  Props 变化重建存取器。
-- **`save` 与 `load*` 配对**：存对象用 `save(obj)`、取用 `loadObj()`；存数字用
-  `save(n)`、取用 `loadNumber(dft)`，避免手动 JSON 转换。
-
-典型调用片段：
+下面示例演示 session 存储、对象与数字分别用对应 `load*` 方法读回，以及 `remove` 后回退默认值；`finally` 清理测试键避免污染存储：
 
 ```ts
-import { computed } from 'vue';
-import { useKeep } from '../_features';
+import { useKeep } from '@site0/tijs';
 
-// 记住标签页激活项，缺省 session
-const Keep = computed(() => useKeep(props.keepTab));
+// 键名可用 "键名" / "session:键名" / "local:键名" 简写；默认 keepMode 为 session
+export function demoKeep() {
+  const keep = useKeep('session:demo-keep-tab');
+  try {
+    keep.save({ active: 'detail' }); // 对象经 JSON5 序列化存储
+    const obj = keep.loadObj();
 
-// 初始化时读取上次状态
-const activeTab = Keep.value.load('first');
+    keep.save(3.5); // 数字原样存储，loadNumber 经 parseFloat 还原
+    const num = keep.loadNumber();
 
-// 切换时保存新状态
-function onTabChange(name: string) {
-  Keep.value.save(name);
+    keep.remove();
+    const afterRemove = keep.load('none'); // 键不存在时返回 dft
+    return { mode: keep.mode, storeKey: keep.storeKey, enabled: keep.enabled, obj, num, afterRemove };
+  } finally {
+    keep.remove();
+  }
 }
 ```
 
+组件里若键名来自 props（例如 `keepTab`），通常写 `const keep = computed(() => useKeep(props.keepTab))` 或在使用前解析 `KeepInfo`，保证 props 变化时使用新键。
+
 ## 注意事项
 
-- **未配置 `keepAt` 时 `enabled` 为 `false`**：`save / load` 全部空转，可安全调用而不必
-  先判空。
-- **`useKeep` 缺省 `keepMode = "session"`**，而 `makeKeepProps` 缺省为 `"local"`；二者
-  缺省不同，按调用方为准。
-- **对象走 JSON5**：`loadObj / loadArray` 用 `JSON5.parse`，存储格式与 `JSON5.stringify`
-  对应，不要用纯 `JSON` 交叉读写。
-- **字符串简写带前缀才生效**：`"local:key"` 中的冒号是模式分隔符，键名本身不要带
-  `session:` / `local:` 前缀。
+- **序列化配对**：对象/数组请用 `save` + `loadObj`/`loadArray`；字符串若想用 `loadObj` 读回，需自行保证存入的是合法 JSON5 文本（例如带双引号的 JSON 字符串），否则 `JSON5.parse` 会抛错。纯字符串读取请用 `load()`。
+- **SSR / 无 storage 环境**：底层走 `TiStore` 的浏览器存储实现；在纯 Node SSR 且未提供 storage polyfill 的环境下读写可能抛 `TypeError`，应在客户端挂载后或确认 storage 可用时使用。
+- `makeKeepProps(info, dftKeepMode = 'local')`（`:136-146`）是独立的辅助函数，默认介质与 `useKeep` 的 `'session'` **不同**；组件若经它构造 `KeepProps`，默认值以组件自己的 `makeKeepProps` 调用参数为准。
+- 返回对象中的 `storeKey`/`enabled`/`mode` 是创建时的普通值快照，后续外部改 `KeepProps` 对象字段不会自动刷新它们，需要重新调用 `useKeep`。
 
 ## 延伸阅读
 
 - **源码入口**
-  - `src/lib/_features/use-keep.ts` —— 本 hook 与 `makeKeepProps`。
-  - `src/lib/shelf/layout/tabs/TiLayoutTabs.vue`、`src/lib/view/table/use-table-keep.ts` —— 典型消费方。
+  - `src/lib/_features/use-keep.ts`
+  - `src/lib/shelf/layout/tabs/TiLayoutTabs.vue`
+  - `src/lib/view/table/use-table-keep.ts`
 - **相关文档**
-  - `keepAt / keepMode` 在共享 Props 体系中的位置：[共享 Props](../../10.concepts/02-common-props.md)。
+  - [共享 Props](../../10.concepts/02-common-props.md)

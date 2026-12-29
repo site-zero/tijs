@@ -8,18 +8,14 @@ status: done
 
 ## 介绍
 
-`TiInputNum` 是输入类（`INPUT`）的数字输入框：只接受数字录入，并在展示层做格式化——精度、
-小数位补零、千分位分段、左补零、从左或从右分段（分别适合金额与银行卡号）。它能附带前后缀
-图标，也能挂一个字典做值候选。
-
-使用时需要注意：
-
-- `precision` 用整数基数表达精度：`100` 精确到小数点后两位，`1` 精确到个位，`0.01` 精确到百位。
-- 分段方向 `partTo` 默认 `"left"`（从右向左分组，金额用）；银行账号 / 激活码用 `"right"`。
-
-源码目录：`src/lib/input/num/`。
+`TiInputNum` 在普通 `TiInput` 之上包装了「显示千分位/分段格式化 + 提交时数值化、精度处理与上下界夹取」的数字输入体验，适合金额、数量输入。
+**录入前并不限制只能打数字：它内部是文本输入框，数字过滤发生在提交瞬间；默认 `precision: 0` 在 `Num.round` 中是「原样返回、不取整」。**
+- 组件 `race` 为 `INPUT`，源码目录为 `src/lib/input/num/`。
+- 内部底座是 `TiInput`（box3），所以只读契约同时受 box3 `tryNotifyChange` 守卫保护：只读时提交与清除图标都不发 `change`，外部受控 `value` 更新仍刷新显示。
 
 ## 例子
+
+先给一份最小可用配置，同时给出 schema / `comConf` 的 JSON 形态与 Vue 模板形态（两者配置项等价，Vue 片段附 `@change` 监听入口）：
 
 ### JSON 配置
 
@@ -30,63 +26,86 @@ status: done
 }
 ```
 
+`precision: 100` 是**精度倍率**（保留两位小数），不是「100 位小数」；初值显示会按分隔规则格式化，提交值默认是数值类型。
+
 ### Vue 标签调用
 
 ```xml
-<TiInputNum :value="500.32" :precision="100" @change="onChange" />
+<TiInputNum
+  :value="500.32"
+  :precision="100"
+  @change="onChange"
+/>
 ```
+
+（Vue 标签片段的 props 绑定与上面的 JSON `comConf` 一一对应；`@change` 为可选事件监听示例。）
 
 ## 控件参数
 
+> 机械共享 Props（尺寸、颜色、样式、提示、禁用等横切字段）不在此逐一复制，见 [共享 Props](../../10.concepts/02-common-props.md)。`readonly` 因涉及本组只读契约在本篇「行为」单列。
+
 ### 数据
 
-- **`value`（`number | string | boolean | null`，默认 `null`）**：当前数值。
-- **`valueType`（`"num" | "str" | "fixed" | "auto"`）**：提交值的形态——数字、字符串或定点串。
-- **`options`（`OptionsInput`）**：可挂字典做候选，规则见 [字典模型](../../10.concepts/06-dict-model.md)。
-- **`prefixIcon` / `prefixHoverIcon` / `prefixIconFor`、`suffixIcon` / `suffixHoverIcon` / `suffixIconFor`**：
-  来自 `TiInput` 的前后缀图标与动作，取值同 box3，见 [ti-input](ti-input.md)。
+- **`value`（`number | string`，默认 `null`）**：当前值。显示层按 `partSep` / `partWidth` / `partTo` / `decimalPlaces` 等做千分位与分段格式化；提交层输出类型由 `valueType` 决定。与字符串初值/数值初值的显示格式化区别开：初值 `'4008 - ...'` 是分好段的展示初态。
+- **`valueType`（`'auto' | 'num' | 'str' | 'fixed' | string`，默认 `"auto"`（可经全局 env 默认配置覆盖））**：`valueType` 经 `tiGetDefaultComPropValue(COM_TYPES.InputNum, 'ValueType', 'auto')` 读取，可被全局 env 覆盖。`'auto'` 下 `props.value` 为非空字符串走 `'str'`（输出字符串），否则走 `'num'`（输出数值，实测初值 `'12'` 输入 `'34'` 发出字符串 `'34'` 因为初值是字符串 `'12'` 触发 str 模式）。`'fixed'` 在 `decimalPlaces > 0` 时返回 `v.toFixed(decimalPlaces)` 字符串。
+- **`options`（`InputBoxProps['options']`，默认 无（声明了但未透传））**：`ti-input-num-types.ts:23` 从 `InputBoxProps` Pick 了 `options`，但 `TiInputNum.vue:139` 起的内部 `<TiInput>` 模板没有绑定 `options`：配置后不会建立字典候选、点开无 `.part-options`（0 个），本篇不支持数字字典下拉候选。
+- **`padStart`（`number`，默认 无（未设默认））**：左填充目标宽度：显示格式化后若 `props.padStart` 为真，执行 `_.padStart(re, props.padStart, props.padChar || '0')`（`TiInputNum.vue:73-76`）。只作用于显示文本，提交前仍按去分隔符与数值化链处理。
+- **`padChar`（`string`，默认 `'0'`（源码 `props.padChar || '0'`））**：`padStart` 的填充占位字符，默认补 `'0'`；`padStart` 未配置时单独传 `padChar` 不触发填充。
+- **`precision`（`number`，默认 `0`）**：`Num.round(v, precision)` 的第二个参数（`src/core/num/num-util.ts:98`）：为 `0` 时**原样返回不取整**（`'2.5678'` 提交仍为 `2.5678`）；为 `1` 时四舍五入到个位（发 `3`）；其他值按倍率四舍五入（`100` → `Math.round(n*100)/100`，`'2.5678'` 发 `2.57`）。
+- **`decimalPlaces`（`number`，默认 `0`）**：显示小数位数，并在 `valueType: 'fixed'` 且 `decimalPlaces > 0` 时调用 `v.toFixed(decimalPlaces)`。注意 legacy 细节：fixed 分支用的是 **未 round 的原数值 `v`**（`TiInputNum.vue:111`）而不是 round 后的 `v2`——实测 `precision: 10, decimalPlaces: 2` 输入 `'3.4567'` 发出 `'3.46'`（不是 `'3.50'`）。
+- **`minValue` / `maxValue`（`number`，默认 无）**：提交时在数值转换与 round **之后**做的最小/最大值夹取（如 `maxValue: 50` 输 `'88'` 发 `50`）。
+- **`partSep` / `partWidth` / `partTo`（`string` / `number` / `'left' | 'right'`，默认 `","` / `3` / `"left"`）**：千分位分隔符、每段位数与分隔方向（用于显示格式化与提交前去分隔符）。提交前会把文本中的 `partSep` 全部去掉再转数，所以字符串分段初值（如 `'4008 - ...'`）不会把分隔符带进数值。
 
 ### 行为
 
-- **`readonly`（`any`）**：只读条件，见 [共享 Props](../../10.concepts/02-common-props.md)。
-- **`autoSelect`（`boolean`，默认 `true`）**：聚焦后自动全选内容。
-- **`autoFocus`（`boolean`）**：创建时自动聚焦。
-- **`minValue` / `maxValue`（`number`）**：取值上下限（含边界）。
+- **`readonly`（`boolean | Match`，默认 无（假值））**：透传给内层 `TiInput`：输入框 `readOnly`、清除/下拉被拦，且底层 `tryNotifyChange` 拦截程序化提交，不发 `change`。
+- **`autoSelect`（`boolean`，默认 `true`）**：聚焦时是否自动选中文本。
+- **提交转换边界（非数字与空值）**：提交链为：trim → 空串直接发 `null` → 移除 `partSep` → `(str as any) * 1` 数值化 → `Num.round` → `minValue`/`maxValue` 夹取 → 按 `valueType` 包装（`num` 或 `auto` 数值模式直接发数；`str` 用模板串 `${v2}`）。**非数字输入（如 `'abc'`）没有拒绝分支**：`num` 模式发数值 `NaN`（`Number.isNaN` 为真），`str` 模式发字符串 `'NaN'`；表单业务请自行判 `Number.isNaN`。
+- **`autoFocus`（`boolean`，默认 无）**：模板 `:auto-focus="props.autoFocus"`（`TiInputNum.vue:145`）显式透传给内部 `TiInput` 控制自动聚焦（与 `autoSelect` 并列生效）。
+- **`autoI18n`（`boolean`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.autoI18n`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
 
 ### 外观
 
-- **`precision`（`number`，默认 `0`）**：精度基数，见上文。
-- **`decimalPlaces`（`number`，默认 `0`）**：固定保留的小数位，不足补零。
-- **`partWidth`（`number`，默认 `3`）**：分段后每段字符长度。
-- **`partSep`（`string`，默认 `","`）**：段与段之间的分隔符。
-- **`partTo`（`"left" | "right"`，默认 `"left"`）**：分段方向——从右向左（金额）或从左向右（卡号）。
-- **`padStart`（`number`）**：左填充到的宽度。
-- **`padChar`（`string`，默认 `"0"`）**：左填充使用的占位字符。
-- **`align`（`CssAlignment`，默认 `"right"`）**：数字右对齐。
-- **`type` / `boxFontSize` / `boxPadding` / `boxRadius` / `width` / `hideBorder` 等**：来自 `BoxAspectProps`，
-  见 [样式系统](../../10.concepts/05-style-system.md)。
-- **占位文本**：`placeholder`、`autoI18n` 见 [共享 Props](../../10.concepts/02-common-props.md)。
+- **`align`（`string`，默认 `"right"`）**：输入框文本对齐方向，数字默认右对齐。
+- **inheritAttrs 与根节点**：组件 `inheritAttrs: false`，未消费属性不会自动散落到根 div。
+- **`hideBorder`（`boolean`，默认 无）**：模板 `:hideBorder="props.hideBorder"`（`TiInputNum.vue:148`）透传给内部 `TiInput` 隐藏边框。
+- **`inputStyle`（`Vars`，默认 无）**：模板 `:inputStyle="props.inputStyle"`（`TiInputNum.vue:149`）透传给内部输入框样式合并。
+- **`width`（`string | number`，默认 无）**：模板 `:width="props.width"`（`TiInputNum.vue:160`）透传给内部 `TiInput` 宽度。
+- **`prefixIcon`（`TiInputNum.vue:150,152`）显式透传给内部 `TiInput`。
+- **`prefixIconFor` / `if` / `False` / `else`（`TiInputNum.vue:151`）显式透传给内部 `TiInput`。
+- **`suffixIcon`（`TiInputNum.vue:153,155`）显式透传给内部 `TiInput`。
+- **`suffixIconFor`**（`string`，默认 无）：后缀图标用途配置，模板 `:suffix-icon-for="props.suffixIconFor"`（`TiInputNum.vue:154`）显式透传给内部 `TiInput`。
+- **`prefixIconFor`（`string`，默认 无）**：前缀图标用途配置（如 `'clear'` 等），模板 `:prefix-icon-for="props.prefixIconFor"`（`TiInputNum.vue:151`）显式透传给内部 `TiInput`。
+- **`boxFontSize`（`AspectSize`，默认 未设默认（`undefined`））**：源码运行链读取该字段（消费点证据：`TiInputNum.vue:157`），参与样式、提示或交互计算；共享机制可对照 [共享 Props](../../10.concepts/02-common-props.md)。
+- **`boxPadding`（`AspectSize`，默认 未设默认（`undefined`））**：源码运行链读取该字段（消费点证据：`TiInputNum.vue:158`），参与样式、提示或交互计算；共享机制可对照 [共享 Props](../../10.concepts/02-common-props.md)。
+- **`boxRadius`（`AspectSize | "none"`，默认 未设默认（`undefined`））**：源码运行链读取该字段（消费点证据：`TiInputNum.vue:159`），参与样式、提示或交互计算；共享机制可对照 [共享 Props](../../10.concepts/02-common-props.md)。
+- **`flexAuto`（`boolean`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.flexAuto`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
+- **`mainBodyStyle`（`Vars`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.mainBodyStyle`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
+- **`partMainStyle`（`Vars`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.partMainStyle`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
+- **`placeholder`（`string`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.placeholder`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
+- **`tipListMinWidth`（`string`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.tipListMinWidth`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
+- **`tipListWidth`（`string`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.tipListWidth`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
+- **`type`（`LogicType`，默认 未设默认（`undefined`））**：源码运行链读取该字段（消费点证据：`TiInputNum.vue:160`），参与样式、提示或交互计算；共享机制可对照 [共享 Props](../../10.concepts/02-common-props.md)。
+- **`prefixHoverIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.prefixHoverIcon`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
+- **`suffixHoverIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.suffixHoverIcon`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
 
 ### 回调
 
-本组件无此组参数。
+本组件无专属回调参数（继承自底座的值回调请通过公开 `change` 事件处理）。
 
 ### 嵌套
 
-本组件未提供插槽，数字与前后缀图标由上述属性决定。
+本组件未向外部提供插槽，模板只渲染内部 `<TiInput>` 承载数值文本。
 
 ### 事件
 
-- **`change`**：载荷为新数值（`number | string | null`）；编辑提交时触发。
-
-> 本组件继承 `CommonProps`（`className`、`style`），字段含义见
-> [共享 Props](../../10.concepts/02-common-props.md)。
+- **`change`**（载荷 `number | string | null`）：内部输入失焦提交（`change`）或清除图标触发，且结果与 `props.value` 深比较不等时发出。清空输入发 `null`；非数字按上文发 `NaN` 或 `'NaN'`；`precision` 与 `minValue`/`maxValue` 生效顺序为「先数值化、再 round、后 clamp」。
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+下面逐个对应 `ti-xxx-index.ts` 中的 `exampleProps`（示例名与注册表 `name` 保持一致，JSON 为 `comConf` 原文，Vue 为等价标签写法）。
 
-### 简单数字（`simple`）
+### i18n:simple（`simple`）
 
 **JSON 配置**
 
@@ -100,10 +119,14 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiInputNum :value="500.32" :precision="100" />
+<TiInputNum
+  :value="500.32"
+  :precision="100"
+  @change="onChange"
+/>
 ```
 
-### 分段显示（`partly`）
+### i18n:ti-input-num-example-partly（`partly`）
 
 **JSON 配置**
 
@@ -126,10 +149,13 @@ status: done
   part-to="right"
   part-sep=" - "
   :part-width="4"
+  @change="onChange"
 />
 ```
 
-### 货币金额（`amount`）
+`partSep: ' - '`、`partWidth: 4` 把长串数字按 4 位一段展示，`value` 初态本身也是分段字符串。
+
+### i18n:ti-input-num-example-amount（`amount`）
 
 **JSON 配置**
 
@@ -145,13 +171,20 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiInputNum value="3167894.78" :precision="1" part-sep="," :part-width="3" />
+<TiInputNum
+  value="3167894.78"
+  :precision="1"
+  part-sep=","
+  :part-width="3"
+  @change="onChange"
+/>
 ```
+
+`precision: 1` 是四舍五入到个位的倍率参数；金额两位小数展示场景通常配 `precision: 100`（见 `simple`）。
 
 ## 总结
 
-`TiInputNum` 适合需要格式化的数字录入（金额、卡号、激活码）；需要"数字 + 单位"组合时用
-`TiInputNumUnit`，需要表达区间大小时用 `TiInputNumRange`；普通整数录入可省略全部分段参数。
+需要千分位显示与提交数值化/范围夹取选 `TiInputNum`。不要指望录入前屏蔽字母（非数字会提交 `NaN`），不要指望 `precision: 0` 帮你四舍五入（它是不取整），也不要配置不透传的 `options` 做数字下拉。带单位的需求用 `TiInputNumUnit`，上下界区间需求用 `TiInputNumRange`。
 
 ## 延伸阅读
 
@@ -160,6 +193,7 @@ status: done
   - `src/lib/input/num/ti-input-num-types.ts` —— `InputNumProps`。
   - `src/lib/input/num/TiInputNum.vue` —— 视图与数字格式化接线。
 - **相关文档**
-  - 数字带单位：[ti-input-num-unit](ti-input-num-unit.md)。
-  - 数字区间：[ti-input-num-range](ti-input-num-range.md)。
-  - 前后缀图标来源：[ti-input](ti-input.md)。
+  - 带单位数字组合：[ti-input-num-unit](ti-input-num-unit.md)。
+  - 数字区间输入：[ti-input-num-range](ti-input-num-range.md)。
+  - 内部底座输入框（只读与管道行为）：[ti-input](ti-input.md)。
+  - 共享 Props：[02-common-props.md](../../10.concepts/02-common-props.md)。

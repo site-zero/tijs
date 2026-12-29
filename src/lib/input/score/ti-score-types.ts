@@ -13,7 +13,7 @@ export type ScoreEmitter = {
 export type ScoreProps = CommonProps & {
   /**
    * 分数的当前值: 默认为 0
-   * 不能大于 maxValue 或小于 minValue
+   * legacy 展示比例只封顶 1、不按 minValue 截断；rangeLinear 开启后按区间截断展示。
    */
   value?: number;
 
@@ -36,6 +36,12 @@ export type ScoreProps = CommonProps & {
    * 展示值时是否允许半星: 默认为 true
    */
   allowHalf?: boolean;
+
+  /**
+   * 是否按 `[minValue, maxValue]` 区间线性映射并 clamp 展示与点击分值（默认 false，
+   * 缺省保持 legacy `Math.max(minValue, p*maxValue)` 公式与清零条件）。
+   */
+  rangeLinear?: boolean;
 
   //-----------------------------------------------------
   // Aspect

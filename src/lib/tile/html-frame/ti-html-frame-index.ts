@@ -25,7 +25,7 @@ const TiHtmlFrameInfo: TiComInfo = {
   },
   com: TiHtmlFrame,
   install: (app: App) => {
-    app.component(COM_TYPE, TiHtmlFrameInfo);
+    app.component(COM_TYPE, TiHtmlFrame);
   },
   liveStyle: {
     width: "100%",

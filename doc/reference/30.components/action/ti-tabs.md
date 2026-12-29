@@ -36,12 +36,25 @@ status: done
   "tabsAlign": "left",
   "value": 1,
   "options": [
-    { "icon": "zmdi-cast-connected", "text": "标签 0" },
-    { "icon": "zmdi-favorite", "text": "标签 1" },
-    { "text": "标签 2" }
+    {
+      "value": 0,
+      "icon": "zmdi-cast-connected",
+      "text": "标签 0"
+    },
+    {
+      "value": 1,
+      "icon": "zmdi-favorite",
+      "text": "标签 1"
+    },
+    {
+      "value": 2,
+      "text": "标签 2"
+    }
   ]
 }
 ```
+
+上面 JSON 是动态渲染 / schema 场景使用的 `comConf`（纯 Props 对象）。
 
 ### Vue 标签调用
 
@@ -51,13 +64,27 @@ status: done
   tabs-align="left"
   :value="1"
   :options="[
-    { icon: 'zmdi-cast-connected', text: '标签 0' },
-    { icon: 'zmdi-favorite', text: '标签 1' },
-    { text: '标签 2' }
-  ]"
+  {
+    value: 0,
+    icon: 'zmdi-cast-connected',
+    text: '标签 0',
+  },
+  {
+    value: 1,
+    icon: 'zmdi-favorite',
+    text: '标签 1',
+  },
+  {
+    value: 2,
+    text: '标签 2',
+  },
+]"
   @change="onTabChange"
 />
 ```
+
+两组写法中的 Props 名称与取值一一对应；Vue 标签上的 `@` 事件监听是外层宿主绑定，不属于 `comConf` Props（事件回写规则见[事件绑定](../../10.concepts/03-event-binding.md)）。
+`options` 项显式给出 `value`（与 `value: 1` 对应激活第二项），同时满足运行时取值和 TS `AnyOptionItem.value` 必填声明。
 
 ## 控件参数
 
@@ -65,15 +92,19 @@ status: done
 
 - **`value`（`any`，无默认值）**：当前选中项的值；与 `options` 中某项的 `value`
   （缺省为数组下标）相等时，该项高亮为当前标签。
-- **`options`（`AnyOptionItem[]`，必填）**：标签选项列表；每项可包含 `value`、
-  `text`、`icon`、`className`、`style`。
+- **`options`（`AnyOptionItem[]`，必填）**：标签选项列表；每项含 `value`（运行时缺省回退数组下标，
+  但 TS 类型 `AnyOptionItem` 中 `value` 为必填键，纯 TS 字面量建议显式写出以免编译报错）、`text`、
+  `icon`、`className`、`style`。
 
 ### 行为
 
 - **`defaultTab`（`string | number`，无默认值）**：类型中已声明，当前版本视图
-  未接线，保留备用。
-- **`keepTab`（`KeepInfo`，无默认值）**：本地记忆上次选中项的配置；开启后组件
-  挂载时会尝试从本地存储恢复当前标签并触发一次 `change`。
+  未接线，调用方不要依赖。
+- **`keepTab`（`KeepInfo`，无默认值）**：本地记忆上次选中项的配置（`KeepInfo` 为
+  `KeepProps | string`，支持字符串 `"local: 键名"` 前缀指定 localStorage，缺省用 `session`
+  存储，`use-keep.ts:33-47,60-69`）。挂载时（`TiTabs.vue:95-104`）从存储读出值并在 `options`
+  中找到对应项就发一次 `change`——**不与 `props.value` 判等，即使与 `value` 相同也会发**，
+  且这次只发 1 个参数（见「事件」）。
 
 ### 外观
 
@@ -99,13 +130,22 @@ status: done
 
 ### 事件
 
-- **`change`**：载荷为 `(current: TabDisplayItem, old?: TabDisplayItem)`；
-  点击某个非当前标签时触发。`TabDisplayItem` 在标准选项基础上额外携带
-  `className`、`style`、`current`、`index`。开启 `keepTab` 且本地存储命中时，
-  组件挂载也会触发一次 `change`。
+- **`change`**：Vue emit 调用 `emit("change", current, old)` 传 **2 个参数**，处理函数
+  签名为 `(current: TabDisplayItem, old?: TabDisplayItem) => void`；`TabDisplayItem` 含
+  `className`、`style`、`current`、`index`、`icon`、`value`、可选 `text`。
+  - **触发时机**：点击**任意**标签都会发，**包括点击当前已选中的标签**（`TiTabs.vue:69-76`
+    没有 `current` 防重判断，默认不改成单触发；调用方如需去重请自行比较 `current.value`）。
+  - **`current` 字段与参数含义**：`current` 参数是被点标签的克隆，`old` 参数是点击前
+    `props.value` 对应标签的深克隆（找不到时为 `undefined`）。注意 `TabDisplayItem.current`
+    字段是按 `props.value` 计算的（`use-tabs-item.ts:32-35`）：若父级未回写 `value`，点击
+    标签 2 时载荷第 1 参的 `current` 字段仍为 `false`（实测载荷见测试快照）；重复点击当前
+    标签时 `current` 与 `old` 内容相同且两者 `current` 字段都为 `true`。
+  - **`keepTab` 挂载触发**：只传 1 个参数 `it`（第 2 参 `old` 为 `undefined`），`it.current`
+    同样取决于 `props.value`（实测 `props.value=0`、keep 恢复值 `2` 时载荷 `it.current === false`）。
 
-> 本组件同时继承 `CommonProps`（`className`、`style`），字段含义见
-> [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
+> 本组件继承 `CommonProps`：`className` 合并进根 `.ti-tabs` 类（`TiTabs.vue:35-45`）生效；
+> 根节点未绑定 `props.style`（实测根元素无内联 `style`），单个标签样式请用 `options[i].style`
+> 或 `tabMaxWidth`，共享字段说明见 [共享 Props](../../10.concepts/02-common-props.md)。
 
 组件通过 `defineExpose` 暴露了实例方法 `getTabItemByValue(value)`，可在父组件
 通过 `ref` 拿到对应标签的 `TabDisplayItem`。

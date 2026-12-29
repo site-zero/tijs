@@ -278,6 +278,21 @@ export function useTiCalendarApi(props: CalendarProps, emit: CalendarEmitter) {
   //-----------------------------------------------------
   function toDateEmitValue(cd: CalendarDate) {
     let fmt = props.valueFormat ?? "yyyy-MM-dd";
+    if (props.valueTypeStrict) {
+      let pad2 = (n: number) => String(n).padStart(2, "0");
+      let ymd = [cd.year, pad2(cd.month), pad2(cd.date)].join("-");
+      let dStrict = DateTime.parse(ymd, { timezone: ValueTimeZone.value });
+      if ("date" == ValueType.value) {
+        return dStrict;
+      }
+      if ("ms" == ValueType.value) {
+        return dStrict?.getTime() || 0;
+      }
+      if ("yyyy-MM-dd" == fmt) {
+        return ymd;
+      }
+      return DateTime.format(dStrict!, { fmt, timezone: ValueTimeZone.value });
+    }
     let str = [cd.year, cd.month, cd.date].join("-");
     if ("yyyy-MM-dd" == fmt) {
       return str;

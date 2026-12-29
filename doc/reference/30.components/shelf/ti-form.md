@@ -30,28 +30,72 @@ status: done
 
 ```json
 {
-  "data": { "species": "Tiger", "age": 5, "name": "Stripes" },
+  "data": {
+    "species": "Tiger",
+    "age": 5,
+    "name": "Stripes"
+  },
   "title": "Simple Form With Sticky Title",
   "className": "title-sticky",
   "fields": [
-    { "title": "Species", "name": "species", "required": true, "comType": "TiInput" },
-    { "title": "Age", "name": "age", "type": "Integer", "comType": "TiInput" },
-    { "title": "Name", "name": "name", "comType": "TiInput" }
+    {
+      "title": "Species",
+      "name": "species",
+      "required": true,
+      "comType": "TiInput"
+    },
+    {
+      "title": "Age",
+      "name": "age",
+      "type": "Integer",
+      "comType": "TiInput"
+    },
+    {
+      "title": "Name",
+      "name": "name",
+      "comType": "TiInput"
+    }
   ]
 }
 ```
+
+上面 JSON 是动态渲染 / schema 场景使用的 `comConf`（纯 Props 对象）。
 
 ### Vue 标签调用
 
 ```xml
 <TiForm
-  :data="formData"
+  :data="{
+  species: 'Tiger',
+  age: 5,
+  name: 'Stripes',
+}"
   title="Simple Form With Sticky Title"
   class-name="title-sticky"
-  :fields="fields"
+  :fields="[
+  {
+    title: 'Species',
+    name: 'species',
+    required: true,
+    comType: 'TiInput',
+  },
+  {
+    title: 'Age',
+    name: 'age',
+    type: 'Integer',
+    comType: 'TiInput',
+  },
+  {
+    title: 'Name',
+    name: 'name',
+    comType: 'TiInput',
+  },
+]"
   @change="onChange"
 />
 ```
+
+两组写法中的 Props 名称与取值一一对应；Vue 标签上的 `@` 事件监听是外层宿主绑定，不属于 `comConf` Props（事件回写规则见[事件绑定](../../10.concepts/03-event-binding.md)）。
 
 ## 控件参数
 
@@ -65,10 +109,14 @@ status: done
 
 - **`changeMode`（`"diff" | "all"`，本组件默认 `"diff"`）**：本组件在此显式设为 `"diff"`，
   只向外抛差异。
-- **`allowUndefinedFields`（`boolean`，本组件默认 `true`）**：允许改动 `fields` 里未声明
-  的字段而不报错。
-- **`makeVirtualField`（`true | (change) => field`，本组件默认 `true`）**：遇到未定义字段时
-  自动补一个虚拟字段继续处理。
+- **`allowUndefinedFields`（`boolean`，`TiForm.vue:12` `withDefaults` 默认 `true`）** 与
+  **`makeVirtualField`（`true | (change) => field`，`TiForm.vue:13` `withDefaults` 默认 `true`）**：
+  这两个默认值在本组件确实存在（底层 `TiGridFields` 自身只默认 `allowUndefinedFields: true`），
+  但**同样受 `tidyValueChange` 提前 return 限制**：子控件抛出的字段若在编译后字段表里查不到，
+  会在 `use-field-change.ts:307-313` 直接发 `change-validate`（`FIELD_UNDEFINED`）并 return，
+  不会走到后面的放行与虚拟字段构造分支（详见 `TiGridFields` 的「行为」）。不要依赖它们放行
+  未声明的顶层字段改动。
+- `change` 载荷为合并后的整条记录还是差异由 `changeMode` 决定（本组件默认 `"diff"`）。
 - 其余行为开关（`blockInvalid`、`linkFields`、`ignoreActivedField` 等）同 `TiGridFields`；
   `linkFields` 清空子字段与 `optionFilter` 过滤候选是两件可组合的事，见「嵌套」与
   [options-cascade](../../40.features/options/options-cascade.md)。
@@ -97,10 +145,12 @@ status: done
 
 并提供一个透传插槽：
 
-- **`#head`**：覆盖默认表单标题；组件内部把它原样转给 `TiGridFields` 的同名插槽。
+- **`#head`**：`TiForm` 模板始终向 `TiGridFields` 提供一个 `#head` 插槽，内部渲染调用方的
+  `<slot name="head">`；实测调用方不传 `#head` 时，`TiGridFields` 仍正常回退渲染 `title` 到 `.part-title`。
 - 其余（`#head_ext` / `#foot_ext` / `#foot`）由 `TiGridFields` 提供，`TiForm` 未额外
   透传，需要时直接用 `TiGridFields`。
 
+`className` / `style` 等通过 `v-bind="props"` 直接传给内层 `TiGridFields`（根节点即 `TiGridFields`）。
 组件通过 `defineExpose` 暴露 `getUsedFields()`，返回编译后的平铺字段列表。
 
 ### 事件
@@ -109,7 +159,9 @@ status: done
 
 - **`change`**：载荷 `Vars`，改动并通过校验后触发。
 - **`change-fields`**：载荷 `FieldChange[]`，本次改动涉及的字段列表。
-- **`change-validate`**：载荷 `{name, uniqKey, type, text}`，字段校验失败时触发。
+- **`change-validate`**：载荷 `{name, uniqKey, type, text}`（如未定义字段时 `type` 为 `"error"`、
+  `name` 为 `"-unknown-"`），字段校验失败时触发；本组件 5 个 `TiGridFields` 事件**全部转发**
+  （含 `change-validate` 与 `dom-ready`，这一点与 `TiTabsForm` 不同）。
 - **`name-change`**：载荷 `FieldChange`，字段标题可编辑时触发。
 - **`dom-ready`**：载荷 `{el, main}`，挂载后触发一次。
 
@@ -119,7 +171,7 @@ status: done
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签已把 JSON 字段内联展开为字面量 Props，与 JSON 逐项相等（`@` 事件监听为外层宿主绑定除外）。
 
 ### 简单表单（`simple`）
 

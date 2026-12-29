@@ -25,7 +25,7 @@ const BatchFormNameInfo: TiComInfo = {
   },
   com: BatchFormName,
   install: (app: App) => {
-    app.component(COM_TYPE, BatchFormNameInfo);
+    app.component(COM_TYPE, BatchFormName);
   },
   defaultProps: "",
   exampleProps: [],

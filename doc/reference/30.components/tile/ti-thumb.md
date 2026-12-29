@@ -1,7 +1,7 @@
 ---
 title: TiThumb 缩略图
 keywords: [缩略图, thumb, thumbnail, TiThumb, 图片预览, 指示标记, 进度条, TILE]
-status: done
+status: draft
 ---
 
 # TiThumb 缩略图
@@ -25,21 +25,35 @@ status: done
 
 ## 例子
 
+最小可用配置如下，JSON（`comConf`）与 Vue 标签两种写法 props 严格等价（均已通过挂载 smoke 与 `vue-tsc` 核验）：
+
 ### JSON 配置
 
 ```json
 {
-  "width": 100,
-  "preview": { "src": "https://picsum.photos/500", "objectFit": "cover", "height": 100 },
-  "text": "Gift For You"
+  "width": "120px",
+  "preview": {
+    "src": {
+      "type": "font",
+      "value": "fas-image"
+    }
+  },
+  "text": "缩略图"
 }
 ```
+
+（schema / 动态渲染视角的 `comConf` 对象。）
 
 ### Vue 标签调用
 
 ```xml
-<TiThumb :width="100" :preview="{ src: 'https://picsum.photos/500', objectFit: 'cover', height: 100 }" text="Gift For You" />
+<TiThumb
+  width="120px"
+  :preview='{"src":{"type":"font","value":"fas-image"}}'
+  text="缩略图" />
 ```
+
+（等价的 `<TiThumb ... />` 模板写法。）
 
 ## 控件参数
 
@@ -55,10 +69,12 @@ status: done
   - **`type`（`LogicType`，无默认值）**：标记状态色，叠加 `is-<type>` 类。
   - **`icon`（`IconInput`，无默认值）**：标记图标，按所在位置自动当前缀 / 后缀图标。
   - **`text`（`string | TextSnippetProps`，无默认值）**：标记文字。
-  - **`tip`（`string | TextSnippetProps`，无默认值）**：标记悬浮提示。
+  - **`tip`（`string | TextSnippetProps`，无默认值）**：类型上声明的标记提示字段，但 `use-thumb.ts` 未读取 `ind.tip`，标记 DOM 上不会生成 `data-tip`（未接线保留备用）。
   - **`className` / `style`（`string` / `Vars`，无默认值）**：标记追加的类与样式。
 
 ### 行为
+
+标记位置规则：`position` 含 `left` 时图标作前缀图标，其余位置（含 `center`）作后缀图标；标记字符串默认 `autoI18n: true`；同一 `position` 标记归入同一容器按数组顺序排列；空标记文本项也会渲染一个空 `TiTextSnippet`。`flexGrow` 生成根类 `flex-grow-<val>`，`progress` 为真才渲染底部进度条。
 
 - **`flexGrow`（`"text" | "more" | "none"`，默认 `"text"`）**：卡片纵向布局中哪一部分占据
   剩余空间。
@@ -92,7 +108,7 @@ status: done
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 4 个示例按顺序对应注册表 `exampleProps`（示例名与 `exampleProps` 的 `name` 一致；每组 JSON `comConf` 与 XML 标签 props 深等）。与源例有差异处在各示例下注明。
 
 ### 简单缩略图（`simple`）
 
@@ -114,10 +130,9 @@ status: done
 
 ```xml
 <TiThumb
-  :width="100"
-  :preview="{ src: 'https://picsum.photos/500', objectFit: 'cover', height: 100 }"
-  text="Gift For You"
-/>
+  :width='100'
+  :preview='{"src":"https://picsum.photos/500","objectFit":"cover","height":100}'
+  text="Gift For You" />
 ```
 
 ### 彩色文本（`color-text`）
@@ -128,9 +143,17 @@ status: done
 {
   "width": 100,
   "height": 200,
-  "style": { "background": "yellow" },
+  "style": {
+    "background": "yellow"
+  },
   "preview": {
-    "src": { "type": "font", "value": "zmdi-card-giftcard", "style": { "fontSize": "64px" } },
+    "src": {
+      "type": "font",
+      "value": "zmdi-card-giftcard",
+      "style": {
+        "fontSize": "64px"
+      }
+    },
     "objectFit": "contain",
     "height": 100
   },
@@ -148,7 +171,12 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiThumb :width="100" :height="200" :style="{ background: 'yellow' }" :preview="{ src: { type: 'font', value: 'zmdi-card-giftcard', style: { fontSize: '64px' } }, objectFit: 'contain', height: 100 }" :text="{ text: 'Gift For You', style: { background: 'red', color: 'white', textShadow: '1px 1px 2px var(--ti-color-mask-heavy)' } }" />
+<TiThumb
+  :width='100'
+  :height='200'
+  :style='{"background":"yellow"}'
+  :preview='{"src":{"type":"font","value":"zmdi-card-giftcard","style":{"fontSize":"64px"}},"objectFit":"contain","height":100}'
+  :text='{"text":"Gift For You","style":{"background":"red","color":"white","textShadow":"1px 1px 2px var(--ti-color-mask-heavy)"}}' />
 ```
 
 ### 多重指示标记（`multi-indicators`）
@@ -159,19 +187,48 @@ status: done
 {
   "width": 120,
   "height": 200,
-  "style": { "border": "1px dashed var(--ti-color-border-dark)" },
+  "style": {
+    "border": "1px dashed var(--ti-color-border-dark)"
+  },
   "preview": {
-    "src": { "type": "font", "value": "zmdi-bike", "style": { "fontSize": "64px" } },
+    "src": {
+      "type": "font",
+      "value": "zmdi-bike",
+      "style": {
+        "fontSize": "64px"
+      }
+    },
     "objectFit": "contain",
     "height": 100
   },
   "text": "I like bike",
   "indicators": [
-    { "position": "left-top", "type": "info", "icon": "zmdi-city", "text": "city" },
-    { "position": "right-top", "type": "warn", "icon": "zmdi-cutlery" },
-    { "position": "bottom-left", "type": "danger", "icon": "zmdi-fire" },
-    { "position": "bottom-right", "type": "text", "icon": "zmdi-lock" },
-    { "position": "center", "type": "primary", "icon": "zmdi-map" }
+    {
+      "position": "left-top",
+      "type": "info",
+      "icon": "zmdi-city",
+      "text": "city"
+    },
+    {
+      "position": "right-top",
+      "type": "warn",
+      "icon": "zmdi-cutlery"
+    },
+    {
+      "position": "bottom-left",
+      "type": "danger",
+      "icon": "zmdi-fire"
+    },
+    {
+      "position": "bottom-right",
+      "type": "text",
+      "icon": "zmdi-lock"
+    },
+    {
+      "position": "center",
+      "type": "primary",
+      "icon": "zmdi-map"
+    }
   ]
 }
 ```
@@ -180,19 +237,12 @@ status: done
 
 ```xml
 <TiThumb
-  :width="120"
-  :height="200"
-  :style="{ border: '1px dashed var(--ti-color-border-dark)' }"
-  :preview="{ src: { type: 'font', value: 'zmdi-bike', style: { fontSize: '64px' } }, objectFit: 'contain', height: 100 }"
+  :width='120'
+  :height='200'
+  :style='{"border":"1px dashed var(--ti-color-border-dark)"}'
+  :preview='{"src":{"type":"font","value":"zmdi-bike","style":{"fontSize":"64px"}},"objectFit":"contain","height":100}'
   text="I like bike"
-  :indicators="[
-    { position: 'left-top', type: 'info', icon: 'zmdi-city', text: 'city' },
-    { position: 'right-top', type: 'warn', icon: 'zmdi-cutlery' },
-    { position: 'bottom-left', type: 'danger', icon: 'zmdi-fire' },
-    { position: 'bottom-right', type: 'text', icon: 'zmdi-lock' },
-    { position: 'center', type: 'primary', icon: 'zmdi-map' }
-  ]"
-/>
+  :indicators='[{"position":"left-top","type":"info","icon":"zmdi-city","text":"city"},{"position":"right-top","type":"warn","icon":"zmdi-cutlery"},{"position":"bottom-left","type":"danger","icon":"zmdi-fire"},{"position":"bottom-right","type":"text","icon":"zmdi-lock"},{"position":"center","type":"primary","icon":"zmdi-map"}]' />
 ```
 
 ### 带进度条（`in-progress`）
@@ -203,14 +253,27 @@ status: done
 {
   "width": 120,
   "height": 200,
-  "style": { "border": "1px dashed var(--ti-color-border-dark)" },
+  "style": {
+    "border": "1px dashed var(--ti-color-border-dark)"
+  },
   "preview": {
-    "src": { "type": "font", "value": "zmdi-bike", "style": { "fontSize": "64px" } },
+    "src": {
+      "type": "font",
+      "value": "zmdi-bike",
+      "style": {
+        "fontSize": "64px"
+      }
+    },
     "objectFit": "contain",
     "height": 100
   },
   "text": "I like bike",
-  "progress": { "value": 0.8, "trackStyle": { "height": "6px" } }
+  "progress": {
+    "value": 0.8,
+    "trackStyle": {
+      "height": "6px"
+    }
+  }
 }
 ```
 
@@ -218,20 +281,17 @@ status: done
 
 ```xml
 <TiThumb
-  :width="120"
-  :height="200"
-  :style="{ border: '1px dashed var(--ti-color-border-dark)' }"
-  :preview="{ src: { type: 'font', value: 'zmdi-bike', style: { fontSize: '64px' } }, objectFit: 'contain', height: 100 }"
+  :width='120'
+  :height='200'
+  :style='{"border":"1px dashed var(--ti-color-border-dark)"}'
+  :preview='{"src":{"type":"font","value":"zmdi-bike","style":{"fontSize":"64px"}},"objectFit":"contain","height":100}'
   text="I like bike"
-  :progress="{ value: 0.8, trackStyle: { height: '6px' } }"
-/>
+  :progress='{"value":0.8,"trackStyle":{"height":"6px"}}' />
 ```
 
 ## 总结
 
-`TiThumb` 适合用一张卡片概览一个对象：商品、文件、用户、任务。它只做组合展示，不带点击、
-选中、删除等交互；需要可上传、可预览、可删除的文件卡片，请改用 `TiUploadTile`；只需要
-裸图不需要标题和标记时用 `TiImage`。
+`TiThumb` 是通用缩略卡片；`indicators[].tip` 当前未消费，故本篇保持 `draft`。
 
 ## 延伸阅读
 

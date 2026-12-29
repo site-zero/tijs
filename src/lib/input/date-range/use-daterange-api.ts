@@ -23,6 +23,7 @@ export function useTiInputDateRangeApi(
     msgPrefix: "ti-input-date-range",
     defaultValue: today,
     editFieldType: "String",
+    strictIsEmpty: true,
     editDialog: () => ({
       width: "640px",
     }),

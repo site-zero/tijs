@@ -16,7 +16,7 @@ status: done
 
 使用时需要注意：
 
-- 图标或文字为空时对应区块不渲染；两者都为空则整块不显示。
+- 图标为空时不渲染图标区（`showIcon`）；文字区 `<section class="part-text">` 与根 `<main>` 始终渲染——`text` 为空时显示 `I18n.text("i18n:nil")` 兜底文字（不发 `click-text`）。
 - 点击事件只在 `iconClickable` / `textClickable` 为真时才会触发，否则只是普通展示。
 - `opacity` 传字符串（`faint` / `shadowy`）走预定义透明度类，传数字则写成内联 `opacity`。
 
@@ -24,39 +24,46 @@ status: done
 
 ## 例子
 
+最小可用配置如下，JSON（`comConf`）与 Vue 标签两种写法 props 严格等价（均已通过挂载 smoke 与 `vue-tsc` 核验）：
+
 ### JSON 配置
 
 ```json
 {
-  "text": "Attention please"
+  "text": "Attention please",
+  "icon": "fas-exclamation-triangle"
 }
 ```
+
+（schema / 动态渲染视角的 `comConf` 对象。）
 
 ### Vue 标签调用
 
 ```xml
-<TiRoadblock text="Attention please" />
+<TiRoadblock
+  text="Attention please"
+  icon="fas-exclamation-triangle" />
 ```
+
+（等价的 `<TiRoadblock ... />` 模板写法。）
 
 ## 控件参数
 
 ### 数据
 
-- **`text`（`string`，无默认值）**：提示文字；为空时不渲染文字区，最终兜底显示
-  `i18n:nil`。
+- **`text`（`string`，无默认值）**：`<section class="part-text">` **始终渲染**；显示文本 `DisplayText = Roadblock.text || I18n.text("i18n:nil")`——`text` 为空时 `<span>` 显示 `I18n.text("i18n:nil")`（如 en-us `"Nil"`），且因 `showText` 为 false 点击该兜底文字**不发 `click-text`**（T09-F13）。
 - **`icon`（`IconInput`，默认 `"fas-exclamation-triangle"`）**：提示图标；为空时不渲染
   图标区。
-- **`hoverIcon`（`IconInput`，无默认值）**：图标悬浮态时切换显示的图标。
-- **`hoverText`（`string`，无默认值）**：文字悬浮态时切换显示的文字。
+- **`hoverIcon`（`IconInput`，无默认值）**：图标悬浮态切换内容；**仅 `iconClickable` 为真时悬浮才切换**（`canHoverIcon` 由 `iconClickable` 决定）。
+- **`hoverText`（`string`，无默认值）**：文字悬浮态切换内容；**仅 `textClickable` 为真时悬浮才切换**。
 - **`links`（`RoadblockLink[]`，无默认值）**：底部链接列表，每项形如
   `{ icon?, text, href?, target? }`，非空时渲染成一组 `<a>`。
 
 ### 行为
 
-- **`autoI18n`（`boolean`，默认 `true`）**：是否对 `text`、链接 `text` 做 `i18n:`
-  前缀解析。
-- **`iconClickable`（`boolean`，无默认值）**：为真时图标可点击，并能触发 `click-icon`。
-- **`textClickable`（`boolean`，无默认值）**：为真时文字可点击，并能触发 `click-text`。
+- **`autoI18n`（`boolean`，默认 `true`）**：只控制正文 `text`/`hoverText` 是否经 `I18n.text`；**底部链接 `<span class="link-text">` 始终执行 `I18n.text(li.text)`**，`autoI18n: false` 时链接仍翻译（T09-F25）。
+- **`iconClickable`（`boolean`，无默认值）**：为真时图标可点击、支持 hover 切换 `hoverIcon`，并发 `click-icon`。
+- **`textClickable`（`boolean`，无默认值）**：为真时业务文字可点击、支持 hover 切换 `hoverText`，并发 `click-text`。
 
 ### 外观
 
@@ -64,10 +71,9 @@ status: done
   或适应父容器。
 - **`layout`（`"A" | "B" | "C"`，默认 `"A"`）**：图标与文字的排版方向；`size` 未指定时，
   `B` 布局图标默认 `m`，其余默认 `b`。
-- **`size`（`AspectSize`，无默认值）**：图标与文字尺度 `t / s / m / b / h`；图标尺寸随
-  之映射为 `s16 / s32 / s64 / s128 / s256`。
+- **`size`（`AspectSize`，无代码默认值）**：标准尺度 `t/s/m/b/h`；未传时 `layout` 为 `"B"` 取 `m`、其余取 `b`，根 `fontSize` 取 `toAspectFontSize(Size)`。图标类映射 `t→s16, s→s32, m→s64, b→s128, h→s256`（`iconClass` 已含 `/^s\d+$/` 类则不加自动尺寸类）。legacy 兼容：传非标准字符串（如外部项目用到的 `"large"`、`"normal"`）时 `font-size` 原样写该串，图标尺寸类键可能产出字面 `undefined` 类（配 `iconClass` 含 `s\d+` 可避免）；公开类型保持 `AspectSize` 不收窄。
 - **`opacity`（`"faint" | "shadowy" | number`，无默认值）**：遮罩透明度。
-- **`style`（`Vars`，无默认值）**：整体内联样式，并作用于字号。
+- **`style`（`Vars`，无默认值）**：合并顺序在内置 `fontSize` 与数字 `opacity` 之后（可覆盖 `fontSize`/`opacity`）。`mode` 默认类 `mode-fit`，`layout` 默认类 `layout-A`；链接 `li` 与 `<a>` 即使 `li.text` 空也渲染（`target` 仅 `"_blank"`）。
 - **`iconClass`（`any`，无默认值）**：图标区附加类名。
 - **`iconStyle`（`Vars`，无默认值）**：图标区内联样式。
 - **`textClass`（`any`，无默认值）**：文字区附加类名。
@@ -84,14 +90,14 @@ status: done
 ### 事件
 
 - **`click-icon`**：`iconClickable` 为真且图标非空时，点击图标触发，无业务载荷。
-- **`click-text`**：`textClickable` 为真且文字非空时，点击文字触发，无业务载荷。
+- **`click-text`**：`textClickable` 为真且业务 `text` 非空（`showText` 为真，空值兜底文字不算）时点击文字触发，**零业务载荷参数**（`emit("click-text")` 实参个数为 0）。
 
 > 本组件继承 `CommonProps`（`className`、`style`）与 `IconTextProps` 的图标/文字样式
 > 体系，字段含义见 [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 8 个示例按顺序对应注册表 `exampleProps`（示例名与 `exampleProps` 的 `name` 一致；每组 JSON `comConf` 与 XML 标签 props 深等）。与源例有差异处在各示例下注明。
 
 ### 简单（`simple`）
 
@@ -106,7 +112,8 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiRoadblock text="Attention please" />
+<TiRoadblock
+  text="Attention please" />
 ```
 
 ### 警告（`warn`）
@@ -124,7 +131,10 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiRoadblock class="is-warn-r" icon="fas-person-digging" text="Construction ahead please detour" />
+<TiRoadblock
+  class-name="is-warn-r"
+  icon="fas-person-digging"
+  text="Construction ahead please detour" />
 ```
 
 ### 彩色（`color`）
@@ -148,8 +158,7 @@ status: done
 <TiRoadblock
   icon="fas-person-digging"
   text="Construction ahead please detour"
-  :style="{ color: 'rgba(255,255,255,0.4)', background: 'linear-gradient(45deg, blue, red)' }"
-/>
+  :style='{"color":"rgba(255,255,255,0.4)","background":"linear-gradient(45deg, blue, red)"}' />
 ```
 
 ### 大型（`large`）
@@ -158,7 +167,7 @@ status: done
 
 ```json
 {
-  "size": "large",
+  "size": "b",
   "icon": "fas-person-digging",
   "text": "Construction ahead please detour"
 }
@@ -167,11 +176,13 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiRoadblock size="large" icon="fas-person-digging" text="Construction ahead please detour" />
+<TiRoadblock
+  size="b"
+  icon="fas-person-digging"
+  text="Construction ahead please detour" />
 ```
 
-> 注册表示例里写的是 `"large"`，但 `size` 的合法取值是 `AspectSize`（`t/s/m/b/h`）；
-> `"large"` 当前不会匹配到任何尺度映射，属于示例与类型不一致，实际请用 `b` 或 `h`。
+> 与源例差异说明：源例 size 为 "large"（非 AspectSize 字面量 "t"|"s"|"m"|"b"|"h"），文档改为 "b" 使 JSON/XML 与 Props 类型一致并通过 vue-tsc。
 
 ### 遮盖（`cover`）
 
@@ -181,7 +192,7 @@ status: done
 {
   "className": "is-warn-r",
   "mode": "cover",
-  "size": "big",
+  "size": "b",
   "icon": "fas-people-carry-box",
   "text": "Handle it gently",
   "opacity": "shadowy"
@@ -192,16 +203,15 @@ status: done
 
 ```xml
 <TiRoadblock
-  class="is-warn-r"
+  class-name="is-warn-r"
   mode="cover"
-  size="big"
+  size="b"
   icon="fas-people-carry-box"
   text="Handle it gently"
-  opacity="shadowy"
-/>
+  opacity="shadowy" />
 ```
 
-> 同上，`size: "big"` 也非 `AspectSize` 合法值，属于示例与类型不一致。
+> 与源例差异说明：源例 size 为 "big"（非 AspectSize 字面量），文档改为 "b" 使 JSON/XML 与 Props 类型一致并通过 vue-tsc。
 
 ### 阴影（`shadow`）
 
@@ -222,11 +232,10 @@ status: done
 
 ```xml
 <TiRoadblock
-  class="is-success-r"
+  class-name="is-success-r"
   icon="fas-people-carry-box"
   text="Handle it gently"
-  :style="{ 'text-shadow': '6px 6px 6px #000' }"
-/>
+  :style='{"text-shadow":"6px 6px 6px #000"}' />
 ```
 
 ### 链接（`links`）
@@ -239,9 +248,24 @@ status: done
   "icon": "fas-circle-check",
   "text": "Executed successfully",
   "links": [
-    { "icon": "fas-download", "text": "Download", "target": "_blank", "href": "http://vuejs.org" },
-    { "icon": "fas-calendar-check", "text": "Show Date", "target": "_blank", "href": "http://vuejs.org" },
-    { "icon": "fas-book", "text": "Book", "target": "_blank", "href": "http://vuejs.org" }
+    {
+      "icon": "fas-download",
+      "text": "Download",
+      "target": "_blank",
+      "href": "http://vuejs.org"
+    },
+    {
+      "icon": "fas-calendar-check",
+      "text": "Show Date",
+      "target": "_blank",
+      "href": "http://vuejs.org"
+    },
+    {
+      "icon": "fas-book",
+      "text": "Book",
+      "target": "_blank",
+      "href": "http://vuejs.org"
+    }
   ]
 }
 ```
@@ -249,7 +273,11 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiRoadblock class="is-success-r" icon="fas-circle-check" text="Executed successfully" :links="links" />
+<TiRoadblock
+  class-name="is-success-r"
+  icon="fas-circle-check"
+  text="Executed successfully"
+  :links='[{"icon":"fas-download","text":"Download","target":"_blank","href":"http://vuejs.org"},{"icon":"fas-calendar-check","text":"Show Date","target":"_blank","href":"http://vuejs.org"},{"icon":"fas-book","text":"Book","target":"_blank","href":"http://vuejs.org"}]' />
 ```
 
 ### 定制（`customized`）
@@ -263,8 +291,6 @@ status: done
   "text": "Health Importent",
   "hoverIcon": "fas-truck",
   "hoverText": "Sleep More",
-  "iconClickable": true,
-  "textClickable": true,
   "iconClass": "is-error",
   "iconStyle": {
     "border": "5px solid #000",
@@ -272,9 +298,18 @@ status: done
     "borderRadius": "50%",
     "background": "#FFF"
   },
+  "iconClickable": true,
+  "textClickable": true,
   "style": {
     "color": "#FFF",
     "background": "linear-gradient(90deg, black 0%, white 50%, black 100%)"
+  },
+  "textStyle": {
+    "color": "transparent",
+    "textTransform": "uppercase",
+    "fontWeight": "bolder",
+    "background-image": "linear-gradient(45deg, #0c02ba, #00ff95)",
+    "-webkit-background-clip": "text"
   }
 }
 ```
@@ -283,22 +318,24 @@ status: done
 
 ```xml
 <TiRoadblock
-  class="is-info-r"
+  class-name="is-info-r"
   icon="fas-carrot"
   text="Health Importent"
   hover-icon="fas-truck"
   hover-text="Sleep More"
-  icon-clickable
-  text-clickable
-/>
+  icon-class="is-error"
+  :icon-style='{"border":"5px solid #000","padding":"60px","borderRadius":"50%","background":"#FFF"}'
+  :icon-clickable='true'
+  :text-clickable='true'
+  :style='{"color":"#FFF","background":"linear-gradient(90deg, black 0%, white 50%, black 100%)"}'
+  :text-style='{"color":"transparent","textTransform":"uppercase","fontWeight":"bolder","background-image":"linear-gradient(45deg, #0c02ba, #00ff95)","-webkit-background-clip":"text"}' />
 ```
 
 ## 总结
 
-`TiRoadblock` 是整个视图体系的"占位语汇"：空数据、加载、警告、成功都用它表达，再靠
-`className`（如 `is-warn-r`、`is-success-r`）切换状态色。需要旋转加载态用预设好的
-`TiLoading`；需要进度条与日志用 `TiProcess`；列表 / 表格 / 墙贴的空态则通过各自的
-`emptyRoadblock` 属性传入定制配置。
+`TiRoadblock` 是空态/提示/遮盖路障牌：空 `text` 文字区仍渲染并显示兜底文字，链接文字始终翻译。
+
+`done` 核验范围：F13/F25、点击与悬浮条件、尺寸 legacy 字符串兼容均已核对，最小例与 8 组示例挂载 smoke 通过，`wn-hub` 4 组外部真实配置挂载无回归。
 
 ## 延伸阅读
 

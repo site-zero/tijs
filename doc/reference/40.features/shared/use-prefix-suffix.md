@@ -8,107 +8,89 @@ status: draft
 
 ## 解决什么问题
 
-输入框、值展示框常在左右两侧挂图标或文字：左侧一个放大镜、右侧一个清除按钮。左右两侧
-结构完全对称，都要处理显隐、悬浮切换、分区样式与点击事件；外层容器还要根据「有没有
-前缀/后缀」切换 grid 列模板（对应 `has-prefix`、`no-suffix` 等状态类）。
+`usePrefixSuffix` 为输入类或复合单元生成「前缀（Prefix）」与「后缀（Suffix）」两组图标/文字视图配置，并汇总 `has-prefix`/`has-suffix` 等容器类名（`src/lib/_features/use-prefix-suffix.ts:33-180`）。它内部组合 `useIconText`（分别处理前缀与后缀）和 `useClassStyle`（生成容器类名），让输入框左侧搜索图标、右侧清除图标等配置可以共用一套描述方式。
 
-`usePrefixSuffix` 用 [use-icon-text](./use-icon-text.md) 各算一格，拼出 `Prefix` 与
-`Suffix` 两个单元，并额外输出一组容器状态类名。它被 `useValueBox` 聚合，输入类控件经由
-ValueBox 特性间接使用。
+> **关键限制（先读）**：`PrefixSuffixProps` **没有被任何组件的公开 `XxxProps` 直接继承**，唯一代码调用方 `useValueBox`（`src/lib/_features/use-value-box.ts:226`）自身也没有组件调用方。你在 `TiInputBox3`/`TiInputCombo` 里见到的前缀后缀是**另一套机制**（`BoxPrefixSuffixProps` 与 `useBoxPrefixSuffix`，见下节），不要把两套配置混用。另外返回对象的 `getClass` 签名是 `() => Vars`（返回类名对象），**不是 `() => () => Vars`**（旧文档误写成嵌套函数，见 `src/lib/_features/use-prefix-suffix.ts:76-77,152-163`）。
+
+## 适用组件
+
+- **无公开继承 `PrefixSuffixProps` 的组件**：经核对各组件 `XxxProps` 声明，当前没有任何组件直接公开完整继承 `PrefixSuffixProps`。
+- **唯一 hook 内部调用方**：`useValueBox`（`src/lib/_features/use-value-box.ts:226`）调用它，但 `useValueBox` 目前没有组件调用方，属于包内待接线/内部机制。
+- **易混淆的真实公开路径**：`TiInputBox3`（`ti-input-box3-types.ts:76`）与 `TiInputCombo`（`input-combo-types.ts:36`）公开的是 `BoxPrefixSuffixProps`（前缀/后缀配置形态不同），对应 hook 是 `useBoxPrefixSuffix`，不走本文的 `usePrefixSuffix`。业务组件需要输入框前后缀时，应查 box3/combo 对应参考页，不要因旧文档声称「经 `useValueBox` 间接被输入组件使用」而给输入组件传 `prefixIconClickable` 等字段。
+- 业务代码若自行调用 `usePrefixSuffix(state, props, emit)` 渲染前缀/后缀 DOM，则可完整使用本 hook 的输入输出。
 
 ## 输入 Props
 
-`PrefixSuffixProps`（在 `use-prefix-suffix.ts` 内声明），左右对称各一组：
+`usePrefixSuffix(state, props, emit)`（`src/lib/_features/use-prefix-suffix.ts:90-180`）：
 
-| 分区 | 属性 | 类型 | 说明 |
-| --- | --- | --- | --- |
-| 外层 | `prefixClass / prefixStyle`、`suffixClass / suffixStyle` | `any` / `Vars` | 整格外层类名与样式 |
-| 图标 | `prefixIcon / prefixIconClass / prefixIconStyle`、`suffixIcon / suffixIconClass / suffixIconStyle` | `IconInput` / `any` / `Vars` | 图标内容与分区样式 |
-| 文字 | `prefixText / prefixTextClass / prefixTextStyle`、`suffixText / suffixTextClass / suffixTextStyle` | `string` / `any` / `Vars` | 文字内容与分区样式 |
-| 悬浮 | `prefixHoverIcon / prefixHoverText`、`suffixHoverIcon / suffixHoverText` | `IconInput` / `string` | 悬浮时替换的图标与文字 |
-| 可点击 | `prefixIconClickable / prefixTextClickable`、`suffixIconClickable / suffixTextClickable` | `boolean` | 对应格是否可点击 |
-
-调用时还要传入：
-
-- **`state: PrefixSuffixState`** —— 四个布尔值
-  `prefixIconHovered / prefixTextHovered / suffixIconHovered / suffixTextHovered`。
-- **`emit: PrefixSuffixEmits`** —— 组件的 `emit`，需声明四个事件：
-  `click-prefix-icon`、`click-prefix-text`、`click-suffix-icon`、`click-suffix-text`。
+- 第 1 参 `state`：外部 hover 状态对象，含 `prefixIconHovered`、`prefixTextHovered`、`suffixIconHovered`、`suffixTextHovered` 四个布尔字段（通常用 `reactive` 创建）。
+- 第 2 参 `props`（`PrefixSuffixProps`，`:33-84`）：
+  - `prefixIcon?`、`prefixText?`、`prefixHoverIcon?`、`prefixIconClickable?` 等前缀配置（示例 B07 已实测这四个键名均可通过 strict TS 类型检查）；
+  - `suffixIcon?`、`suffixText?` 等后缀对称配置；
+  - 类名/样式相关配置经内部 `useClassStyle` 合并。
+  - 写具体字段时请对照 `src/lib/_features/use-prefix-suffix.ts:33-84` 的 `PrefixSuffixProps` 定义（本文示例使用已实测的 `prefixIcon`、`prefixHoverIcon`、`prefixIconClickable`）。
+- 第 3 参 `emit`：事件回调，接收 `PrefixSuffixEvents`（如 `'click-prefix-icon'`、`'click-prefix-text'`、`'click-suffix-icon'` 等字面量联合）。
 
 ## 返回值 API
 
-```ts
-const box = usePrefixSuffix(state, props, emit);
-```
+返回对象（`src/lib/_features/use-prefix-suffix.ts:90-180`）包含：
 
-返回 `PrefixSuffixFeature`：
-
-- **`Prefix: IconTextFeature & ClassStyleFeature`** —— 左侧单元，接口同
-  `useIconText` 的返回值（`showIcon / showText / OnClickIcon / OnClickText / ...`）。
-- **`Suffix: IconTextFeature & ClassStyleFeature`** —— 右侧单元，结构与 `Prefix` 对称。
-- **`getClass(): () => Vars`** —— 容器状态类名对象：
-  `no-prefix` / `has-prefix` / `has-prefix-icon` / `has-prefix-text`，
-  `no-suffix` / `has-suffix` / `has-suffix-icon` / `has-suffix-text`。
-- **`setPrefixIconHover / setPrefixTextHover / setSuffixIconHover / setSuffixTextHover`**
-  —— 四个 `Callback1<boolean>`，绑定到模板悬浮进出，直接写入 `state` 对应字段。
-
-> 注意：这四个 `set*Hover` 直接改 `state`，不再像 `useIconText` 那样判断 `canHover*`；
-> 是否可点仍由 `Prefix / Suffix` 单元内部的 `OnClick*` 把关。
+- `Prefix`、`Suffix`：由两次 `useIconText` 得到的视图单元对象（含当前 `icon`/`text`/`OnClickIcon` 等）。
+- `getClass: () => Vars`（`:76-77,152-163`）：调用后返回类名映射对象（例如 `has-prefix`、`has-suffix` 等键），模板中写 `:class="box.getClass()"`，**不要再多调用一层**。
+- `setPrefixIconHover(bool)`、`setPrefixTextHover(bool)`、`setSuffixIconHover(bool)`、`setSuffixTextHover(bool)`（`:165-176`）：直接改写外部 `state` 的对应布尔值，**不检查 `canHover*`**，写完是否触发视图更新取决于外部是否用 `computed` 重新调用了 `usePrefixSuffix`。
+- 快照语义：`Prefix`/`Suffix`/`has-*` 基础数据在调用时一次性构建（`:95-139` 为一次性快照），仅把返回对象存为常量不会响应后续 props/state 变化。
 
 ## 配合使用
 
-- **与 `useIconText`**：本 hook 内部用它各算一格，调用方拿到的 `Prefix / Suffix` 已是
-  完整 `IconTextFeature`，模板直接绑字段。
-- **与 ValueBox 特性**：`useValueBox` 在本 hook 之上叠加值规整、占位、只读等能力，是
-  输入类控件直接对接的特性层。
-- **与样式功能类**：`getClass()` 输出的 `has-prefix` / `no-suffix` 等类配合
-  `prefix-suffix-box.scss` 的 grid 布局切换列模板（见
-  [样式体系](../../10.concepts/05-style-system.md)）。
-
-典型调用片段：
+下面示例把 `usePrefixSuffix` 包在 `computed` 中，先调 `setPrefixIconHover(true)` 改外部 state，再触发重算后的 `Prefix.OnClickIcon()` 发出 `click-prefix-icon`；返回的 `prefixIconNow` 为 `'fas-times'`，`hasPrefixClass` 为 `true`：
 
 ```ts
-import { reactive } from 'vue';
-import { usePrefixSuffix } from '../_features';
+import { computed, reactive } from 'vue';
+import { usePrefixSuffix, type PrefixSuffixEvents } from '@site0/tijs';
 
-const state = reactive({
-  prefixIconHovered: false,
-  prefixTextHovered: false,
-  suffixIconHovered: false,
-  suffixTextHovered: false,
-});
-const emit = defineEmits<{
-  (e: 'click-prefix-icon'): void;
-  (e: 'click-prefix-text'): void;
-  (e: 'click-suffix-icon'): void;
-  (e: 'click-suffix-text'): void;
-}>();
+export function demoPrefixSuffix() {
+  const state = reactive({
+    prefixIconHovered: false,
+    prefixTextHovered: false,
+    suffixIconHovered: false,
+    suffixTextHovered: false,
+  });
+  const clicked: PrefixSuffixEvents[] = [];
+  const emit = (e: PrefixSuffixEvents) => clicked.push(e);
+  const props = {
+    prefixIcon: 'fas-search',
+    prefixHoverIcon: 'fas-times',
+    prefixIconClickable: true,
+  };
 
-const box = usePrefixSuffix(state, props, emit);
+  // usePrefixSuffix 内部一次性构建 Prefix/Suffix，包进 computed 跟随 state 重算
+  const box = computed(() => usePrefixSuffix(state, props, emit));
+
+  box.value.setPrefixIconHover(true); // 直接改外部 state（不查 canHover*）
+  box.value.Prefix.OnClickIcon();     // 重新求值后的 Prefix 已切到 prefixHoverIcon
+  return {
+    prefixIconNow: box.value.Prefix.icon,
+    hasPrefixClass: box.value.getClass()['has-prefix'],
+    clicked,
+  };
+}
 ```
 
-```xml
-<!-- 容器绑 getClass()，左右两格分别绑 Prefix / Suffix -->
-<div :class="box.getClass()">
-  <i :class="box.Prefix.iconClass" @click="box.Prefix.OnClickIcon"
-     @mouseenter="() => box.setPrefixIconHover(true)"
-     @mouseleave="() => box.setPrefixIconHover(false)" />
-</div>
-```
+在自定义组件模板里，前缀区域可绑定 `box.Prefix.icon`、`:class="box.getClass()"` 并给前缀图标绑定点击方法（调用 `box.Prefix.OnClickIcon()`）；若包在 `computed` 中，模板里写 `box.Prefix...` 会自动解包 ref。
 
 ## 注意事项
 
-- **`Prefix / Suffix` 的 `text` 不自动国际化**：本 hook 转交给 `useIconText` 的 props
-  里没有 `autoI18n`，前后缀文字若需 `i18n:` 解析，要在组件侧自行处理。
-- **当前无组件直接调用本 hook**：消费方是 `useValueBox`；组件篇通常只写「经 ValueBox
-  特性支持前后缀」，不直接引用本 hook。
+- `set*Hover` 只负责写 `state` 标志，不会自己替换已返回快照里的 `Prefix.icon`；必须让外层 `computed` 重新执行 `usePrefixSuffix` 才能读到切换后的 `hoverIcon`。
+- 前后缀图标点击同样受 `useIconText` 内部 `OnClickIcon` 条件守卫影响（未启用对应点击配置时点击不发事件）。
+- 再次强调与 `BoxPrefixSuffixProps` 的区别：box3/combo 的前缀后缀文档与配置键以各自组件参考页为准；本页描述的是 `_features/use-prefix-suffix.ts` 这套 hook 契约。
 
 ## 延伸阅读
 
 - **源码入口**
-  - `src/lib/_features/use-prefix-suffix.ts` —— 本 hook 实现。
-  - `src/lib/_features/use-icon-text.ts` —— 底层「图标 + 文字」单元。
-  - `src/lib/_features/use-value-box.ts` —— 聚合本 hook 的 ValueBox 特性。
+  - `src/lib/_features/use-prefix-suffix.ts`
+  - `src/lib/_features/use-icon-text.ts`
+  - `src/lib/_features/use-value-box.ts`
 - **相关文档**
-  - `PrefixSuffixProps` 字段总览：[共享 Props](../../10.concepts/02-common-props.md)。
-  - 前后缀输入框的 grid 布局功能类：[样式体系](../../10.concepts/05-style-system.md)。
+  - [共享 Props](../../10.concepts/02-common-props.md)
+  - [样式体系](../../10.concepts/05-style-system.md)
+  - [use-icon-text 图标文字单元](use-icon-text.md)

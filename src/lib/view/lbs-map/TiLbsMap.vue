@@ -9,7 +9,7 @@
     LbsMapProps,
     LbsMapShowInfo,
   } from "./ti-lbs-map-types";
-  import { useLbsMap } from "./use-lbs-map";
+  import { getBaseTileCoords, useLbsMap } from "./use-lbs-map";
   import { getMapData } from "./use-lbs-map-data";
   import { initMap, redrawMap } from "./use-lbs-map-view";
   //--------------------------------------------
@@ -23,16 +23,20 @@
     valueCoords: "WGS84",
   });
   //--------------------------------------------
+  const tileCoordVersion = ref(0);
   const _dc: LbsMapDrawContext = {
     // 当前地图实例/活动图层
     $map: undefined,
     $live: undefined,
     // 地图处理后的值计算属性
-    mapData: computed(() => getMapData(props, _dc.baseTileCoords)),
+    mapData: computed(() => {
+      void tileCoordVersion.value;
+      return getMapData(props, _dc.baseTileCoords);
+    }),
     // 当前地图地理信息摘要
     geo: ref({}),
     // 基础图层坐标系
-    baseTileCoords: "WGS84",
+    baseTileCoords: getBaseTileCoords(props),
     // 用户交互状态
     lastMove: 0, // 最后一次移动的时间
     loading: false,
@@ -40,7 +44,7 @@
     pointerClick: ref(),
     pointerHover: ref(),
     // 冷却状态
-    cooling: 0,
+    cooling: props.cooling ?? 0,
     is_check_cooling: false,
     // 监控器
     resizeObserver: null,
@@ -75,8 +79,17 @@
   });
   //--------------------------------------------
   function _init_map() {
+    _dc.baseTileCoords = getBaseTileCoords(props);
+    tileCoordVersion.value++;
     initMap(() => $main.value, props, _dc, _api.value);
   }
+
+  watch(
+    () => props.cooling,
+    (cooling) => {
+      _dc.cooling = cooling ?? 0;
+    }
+  );
   //--------------------------------------------
   // 不能 immediate ，因为 $main 容器还没创建
   watch(

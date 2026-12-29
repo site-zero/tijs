@@ -6,7 +6,7 @@ export default {
   text: 'i18n:simple',
   comConf: {
     value: '2024-05-25 18:30:13',
-    valueFormat: '2024-05-25 18:30',
+    valueFormat: 'yyyy-MM-dd HH:mm',
     format: 'd-Mmm-yyyy HH:mm'
   } as InputDatetimeProps,
 } as ComPropExample;

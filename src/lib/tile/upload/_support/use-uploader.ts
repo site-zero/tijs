@@ -137,19 +137,19 @@ export function useUploadDropping(
   // InProgress: Ref<boolean>
   setup: UploadDroppingSetup
 ) {
-  const { setDragEnter, getTarget, emit, isInProgress, canReplace, hasValue } =
+  const { setDragEnter, getTarget, emit, isInProgress, canReplace, hasValue, isReadonly } =
     setup;
   return useDropping({
     target: () => (isInProgress() ? null : getTarget()),
     enter: () => {
-      if (!canReplace() && hasValue()) {
+      if (isReadonly?.() || (!canReplace() && hasValue())) {
         setDragEnter(false);
         return;
       }
       setDragEnter(true);
     },
     over: () => {
-      if (!canReplace() && hasValue()) {
+      if (isReadonly?.() || (!canReplace() && hasValue())) {
         setDragEnter(false);
         return;
       }
@@ -160,7 +160,7 @@ export function useUploadDropping(
       setDragEnter(false);
     },
     drop: (files) => {
-      if (!canReplace() && hasValue()) {
+      if (isReadonly?.() || (!canReplace() && hasValue())) {
         return;
       }
       //console.log(files);

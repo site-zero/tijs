@@ -1,28 +1,20 @@
 ---
 title: TiTree 树
 keywords: [树, tree, TiTree, 树形列表, 层级, 折叠展开, 视图]
-status: done
+status: draft
 ---
 
 # TiTree 树
 
 ## 介绍
 
-`TiTree` 是视图类（`VIEW`）的树形列表：它把一组带父子关系的扁平数据（每行有 `id` 与
-`pid`）构建成树，再用 `useTreeData` 扁平化成带缩进的行，交给底层 `TiList` 渲染。也就是说，
-`TiTree` 在 `TiList` 之上叠加了"建树、展开 / 收起、层级路径"的能力，列表的外观与选区参数
-基本继承自 `TiList`。
+`TiTree` 是视图类（`VIEW`）的树形列表，源码目录 `src/lib/view/tree/`。它用 `useTreeData` 把扁平数组或单个嵌套根对象归纳成树、按节点展开状态扁平化成行，再交给底层 `TiList` 渲染缩进、展开指示图标、行图标与选区。树数据构建与虚拟根的完整机制统一见机制篇 [use-tree-data](../../40.features/interaction/use-tree-data.md)，本页只列组件 Props 入口与组件层接线事实，不复制第二套机制定义。
 
 使用时需要注意：
 
-- 数据是**扁平数组**（`{ id, pid, text, icon, tip }`），不是嵌套 children；组件自动归纳
-  父子关系。无法归并成一个根时会自动创建一个虚拟根节点（默认 `%VIRTUAL-ROOT%`，扁平化
-  时不显示）。
-- 展开 / 收起由内部节点状态驱动，点击行首指示图标触发 `toggle:status`，组件自行切换，
-  不要求外部维护。
-- 选择事件载荷比列表多了 `path`（祖先节点链）、`currentNode`、`checkedNodes`。
-
-源码目录：`src/lib/view/tree/`。
+- **输入两种形态**：扁平数组 `Vars[]` 或**单个**嵌套根对象 `Vars`（按 `childrenKey` 默认 `"children"` 读子节点）。传数组一律走扁平分支，不把元素的 `children` 当嵌套展开（勿传「嵌套根对象数组」）。嵌套根对象分支的子节点列表已正确初始化，不会抛 `sub_ids` 未初始化 `TypeError`（机制细节见 [use-tree-data](../../40.features/interaction/use-tree-data.md)）。
+- **默认字段回退**：未配置 `getNodeId` 时按 `data.id ?? data.value` 取节点 ID；未配置 `getParntNodeId` 时按 `data.parentId ?? data.pid` 取父 ID。两组都是 `??` 回退（`0` 这样的数字 ID 不会被跳过）。只有父 ID 解析为 `null`/`undefined` 的行才算顶层节点，并非「不传 `getParntNodeId` 就全挂虚拟根」。
+- **展开指示图标是 HTML 字符串**：默认 `rowIndicators` 是 `<i class="zmdi zmdi-chevron-down"></i>` / `chevron-right` 片段，由 `TiList` 用 `v-html` 渲染；若自定义 `rowIndicators` 字符串，请使用可信内容。点击指示图标由组件内部自行切换展开状态，不要求外部维护状态表。
 
 ## 例子
 
@@ -32,89 +24,76 @@ status: done
 {
   "size": "t",
   "borderStyle": "dotted",
-  "isNodeOpen": 5,
+  "isNodeOpen": 1,
   "autoOpen": 1,
-  "data": [
-    { "id": 0, "text": "I am Root" },
-    { "id": 1, "text": "I am Child 1", "pid": 0 },
-    { "id": 2, "text": "I am Child 2", "pid": 0 }
-  ]
+  "data": [{"id":0,"text":"I am Root"},{"id":1,"text":"I am Child 1","pid":0},{"id":2,"text":"I am Child 2","pid":0}]
 }
 ```
 
 ### Vue 标签调用
 
 ```xml
-<TiTree
-  size="t"
-  border-style="dotted"
-  :is-node-open="5"
-  :auto-open="1"
-  :data="treeData"
-  @select="onSelect"
-/>
+<TiTree size="t" border-style="dotted" :is-node-open="1" :auto-open="1" :data="treeData" @select="onSelect" @open="onOpen" />
 ```
+
+`treeData` 为上面同结构的数组或 `{ id: 0, text: '根', children: [...] }` 单个嵌套根对象；`onSelect` / `onOpen` 为宿主监听函数。
 
 ## 控件参数
 
 ### 数据
 
-- **`data`（`Vars | Vars[] | null`，无默认值）**：扁平树数据数组；每行用 `id` 标识、
-  `pid` 指向父节点，默认也读取 `text / icon / tip` 作为标准选项显示。
-- **`getNodeId`（`string | (data) => TableRowID`，默认按 `id`）**：取节点 ID 的方式。
-- **`getParntNodeId`（`string | (data) => TableRowID`，无默认值）**：取父节点 ID 的方式，
-  是把扁平数据组织成树的关键；未指定则所有顶层节点都挂到虚拟根下。
-- **`childrenKey`（`string`，默认 `"children"`）**：若数据本身是嵌套结构，从哪个键读子节点。
-- **`virtualRootNode`（`TableRowID | Vars`，无默认值）**：自定义虚拟根节点信息。
-- **`isLeafNode`（`Vars | Vars[] | (payload) => boolean`，无默认值）**：判断某行是否叶子
-  节点（不再显示展开指示）。
-- **当前项 / 勾选项**：`currentId`、`checkedIds` 与 `TiList` 一致。
+- **`data`（`Vars | Vars[] | null | undefined`，`TreeProps` 必填键，无默认值）**：扁平节点数组或单个嵌套根对象；`null`/`undefined` 回退 `[]` 走 `TiList` 空态。扁平节点 ID 须由 `getNodeId`（默认 `id ?? value`）取到非空 `string|number`（`isTableRowID`），否则 `_gen_hierarchy` 抛 `Error: Can not get ID from data`；父 ID 必须在同一扁平数组中存在（顺序不限），否则 DFS 对缺数据占位层级抛 `Error: Can not find data node:...`。
+- **`getNodeId`（`string | ((data: Vars) => TableRowID | undefined)`，默认按 `id ?? value`）**：节点 ID 读取方式。传字符串时用 `_.get(data, key)`（支持嵌套路径），传函数时自定义；缺省回退顺序为 `data.id ?? data.value`。
+- **`getParntNodeId`（`string | ((data: Vars) => TableRowID | undefined)`，默认按 `parentId ?? pid`）**：父节点 ID 读取方式。**公开 Prop 名拼写就是 `getParntNodeId`**（源码少了 `e`），写成 `getParentNodeId` 不会匹配到声明的 Prop。传字符串时用 `_.get`；未指定时读 `data.parentId ?? data.pid`，解析不到父 ID 的节点归为顶层。
+- **`childrenKey`（`string`，默认 `"children"`）**：若数据本身是嵌套结构，从哪个键读子节点。（支持嵌套 `children` 与扁平数组两种输入形态：`buildTree` 对非数组嵌套根在 T-FEATURE 已修复 `sub_ids` 初始化缺陷、不再抛 `TypeError`；机制、前置条件与虚拟根细节统一见 [use-tree-data](../../40.features/interaction/use-tree-data.md)。）
+- **`virtualRootNode`（`TableRowID | Vars`，无默认值）**：自定义虚拟根 ID 或节点对象（对象时 ID 由 `getNodeId` 取出）。未传时默认 ID 为 `'%VIRTUAL-ROOT%'`。扁平列表有多个顶层节点、或 `forceUseVirtualRoot` 命中 `list`/`both` 时创建虚拟根作为 `rootId`；虚拟根本身不会出现在扁平化行数据里（`getFlattenData` 跳过 `virtual` 节点），子节点层级深度对外计算时也会扣除虚根深度。
+- **`forceUseVirtualRoot`（`"list" | "node" | "both" | null`，默认不强制）**：是否强制使用虚拟根（`"list"` 列表强制、`"node"` 单根强制、`"both"` 都强制），由 `useTreeData` 消费。
+- **`isLeafNode`（`Vars | Vars[] | ((node: TreeNode) => boolean)`，无默认值）**：叶子节点判定。缺省按 `!nd.children || nd.children.length == 0`（建树时节点无子节点即为叶）；传对象/数组走 `Match.parse` 匹配 `{ ...hie, data }` 上下文，传函数时函数参数也是 `{ ...hie, data }` 形态的数据对象。被判定为叶子的节点 `children` 会被清为 `undefined` 且不再向下展开。
+- **选区与 ID**：`currentId`、`checkedIds` 来自 `SelectableProps`；`getId` 传给底层 `TiList` 决定列表项 ID（`TiList` 默认 `data.id ?? data.value`，建议与 `getNodeId` 保持一致，否则 `open` 的节点查找与树 ID 可能错位）。
 
 ### 行为
 
-- **`isNodeOpen`（`number | Vars | Vars[] | (payload) => boolean`，默认 `1`）**：构建树
-  时节点默认是否展开；传数字表示"只展开到该深度"（`0` 根关闭、`1` 根展开）。
-- **`autoOpen`（`number`，默认 `0`）**：选中某节点后自动展开自身及以下 `N` 层（`0` 不自动
-  展开，`1` 展开自身，`2` 展开自身与直接子节点）。
-- **`rowIndicators`（`Record<"open"|"closed", string>`，默认折叠箭头）**：展开 / 收起指示
-  图标的 HTML 片段。
-- **`getRowIcon`（`IconInput | SelectValueArm | RowIconGetter`，无默认值）**：按行状态 /
-  缩进定制行图标（如打开 / 关闭文件夹）。
-- 列表类交互开关（`multi`、`canSelect`、`showChecker`、`canHover`、`canCheckItem` 等）
-  全部继承自 `TiList`，用法一致。
+- **`isNodeOpen`（`number | Vars | Vars[] | ((node: TreeNode) => boolean)`，默认按深度 `1`）**：建树后重置节点展开状态时的默认展开规则。传数字 `N` 时仅 `nd.depth < N` 的非叶节点标为 `open`（`0` 全部关闭、`1` 仅根展开、`2` 根与第一层非叶节点展开；虚拟根被跳过时深度语义见机制篇）；也可传 Match 或函数。
+- **`autoOpen`（`number`，默认 `0`）**：`TiTree` 的选区回调里实现：当用户选区变化且 `currentId` 非空、`autoOpen > 0` 时，取当前节点层级并对它调用 `setNodeStatus(id, 'open', autoOpen - 1)`（`1` 只展开自己这一级状态，`2` 含直接子节点中非叶状态，依此类推，最大深度以 `walkDFS` 遍历到的层级为准）。
+- **`rowIndicators`（`Record<'open' | 'closed', string>`，默认 `{ open: '<i class="zmdi zmdi-chevron-down"></i>', closed: '<i class="zmdi zmdi-chevron-right"></i>' }`）**：传给 `TiList` 的展开/收起指示图标 HTML 片段。`TiTree` 在 `ListProps` 中只剔除了 `rowIndents` 与 `rowStauts`，保留 `rowIndicators` 透传给 `TiList`。
+- **`getRowIcon`（`IconInput | SelectValueArm | RowIconGetter`，无默认值）**：`TiTree` 把该 Prop 留在 `ListProps` 里传给 `TiList`，并额外给 `TiList` 绑定 `:row-stauts="_node_status"`，所以 `useRowIndent` 在列表项渲染时能按行状态/缩进解析行图标。
+- **列表类交互开关**：`multi`（`TiList` 与 `TiTree` 的 `withDefaults` 均未设 `multi`，未传即为 falsy 走单选分支，需多选须显式传 `multi: true`）、`canSelect`（`TiTree` 默认 `true`）、`canHover`（默认 `true`）、`showChecker`、`allowUserSelect`（`TiTree` 默认 `false`）、`highlightChecked`（`TiTree` 默认 `true`）等继承自 `ListProps` 并透传给 `TiList`。`TiTree` 的 `size` 默认 `"m"`，`autoI18n` 默认 `true`，`textAsHtml` 默认 `true`。
+- **选择能力继承参数（继承 `ListProps` 中的 `SelectableProps`，经 `TiList` 的 `useSelectable` 生效，见 [use-selectable](../../40.features/interaction/use-selectable.md)）**：
+- `autoPickCurrent`（`boolean`，底层 `TiList` `withDefaults` 默认 `true`）：勾选后若勾选集非空而 `currentId` 不在勾选集中，自动回填 `currentId` 为本次勾选行（否则首个勾选键）；传 `false` 关闭。
+- `minChecked` / `maxChecked`（`number`，无默认值）：用户点选勾选触发 `clampSelect` 时限制勾选数下限/上限（挂载不无条件补满；多选不足先恢复锚点再补齐、超限优先裁非锚点项，单选空选保底回选规则同 hook 页）。
+- `canSelectItem` / `canCheckItem`（`Vars | Vars[] | CanItemMatch`，无默认值）：按行判定可否点选/勾选（函数入参行项，非函数经 `Match.parse` 匹配行数据；`canSelectItem` 未配置时回退 `canSelect`）。
+- `dftIdPrefix`（`string`，缺省 `'row'`）：内部选择项 `id` 缺失时的回退 ID 前缀（建议显式设 `getId` 与 `getNodeId` 对齐）。
 
 ### 外观
 
-- **`size`、`borderStyle`、`textFormat`、`tipWidth`、`emptyRoadblock` 等**：与 `TiList`
-  相同，见 [TiList](ti-list.md)。
+- **`size`（`AspectSize`，默认 `"m"`）**、**`borderStyle`（`CssBorderStyle`，无默认值）**、**`textFormat`（`string | ((it, raw) => string)`，无默认值）**、**`tipWidth`**、**`emptyRoadblock`**、**`className` / `style`** 等列表与容器外观字段继承自 `ListProps` 并透传底层 `TiList`（`TiList` 根 class 合并规则以 `TiList` 实现为准，具体见 [ti-list](ti-list.md)）。
 
 ### 回调
 
-- **`isLeafNode` / `getRowIcon` / 字段映射回调**：均在建树或渲染每行时调用，上下文含
-  节点数据与层级信息。
+- **`getNodeId` / `getParntNodeId`（函数形态时）**：在构建层级（`_gen_hierarchy`）时调用，返回 `TableRowID`（函数形态签名 `(data: Vars) => TableRowID | undefined`；注意这是树 ID 回调，不是表格 `getId` 的 `(data, index)` 签名）。
+- **`isLeafNode`（函数形态时）**：建树 DFS 时以 `{ ...hie, data }` 为参数调用，返回 `boolean`。
+- **`getRowIcon`（函数形态时）**：由 `TiList` 内部 `useRowIndent` 在渲染行图标时调用（`RowIconGetterPayload` 含 `rowId`、`rowStatus`、`rawData`、`rowIndent`、`rowIcon`）。
 
 ### 嵌套
 
-- **`head` / `tail`（`TextFragment`）**：与 `TiList` 相同的首尾扩展区，可分别用
-  `slot="head"`、`slot="tail"` 替换。
-- **行内**：行首依次为缩进占位、展开指示图标、（可选）勾选标记、图标、文字，位置由
-  `TiList` 决定。
+- **`head` / `tail`（`TextFragment`）**：继承自 `ListProps` 并留在 `ListProps` 里透传给 `TiList`，对应首尾扩展区；`TiTree` 模板本身不写 `<slot>` 转发，父组件向 `TiTree` 传同名 `slot` 会作为 attrs/slots fallthrough 落到单根 `TiList` 上由 `TiList` 的同名 `<slot>` 接收（Vue 单组件根自动透传 slots 规则）。
+- **行内**：行首依次为缩进占位、展开指示图标（`v-html`）、（按条件显示的）勾选标记、图标与文字，由 `TiList` 渲染。
 
 ### 事件
 
-- **`select`**：选区变化时触发，载荷为 `TreeSelectEmitInfo`：在普通选区信息
-  （`currentId`、`checkedIds`、`current`、`checked`）之外，额外带 `path`（当前节点的祖先
-  链）、`currentNode`、`checkedNodes`（勾选项对应的节点对象）。
-- **`open`**：双击某节点时触发，载荷为该 `TreeNode`。
-- **`toggle:status`**：点击展开 / 收起指示时触发，载荷 `{ id, currentStatus }`，组件据此
-  自行切换节点状态。
+- **`select`**（`TreeEmitter` 声明）：底层 `TiList` 发出 `select` 后，组件内部 `onRowSelect` 可能先处理 `autoOpen`，然后向外重新 `emit('select', re)`。载荷 `re` 为 `TreeSelectEmitInfo`：
+  - 基础字段来自列表选区：`currentId`、`checkedIds`（ID 数组）、`current`（当前行原始数据引用）、`checked`（勾选行原始数据数组）、`index`、`oldCurrentId`、`oldCheckedIds` 等；列表的 `current`/`checked` 基于传入 `TiList` 的扁平化节点数据（浅拷贝去 `children`）。
+  - 扩展字段 `path`：`getAncestorNodes(id)` 结果——`TreeNode[]` 链，**包含当前节点自身**（源码 `getAncestorNodes` 默认 `includeSelf = true`），按根到当前节点顺序排列，虚拟根因不在 `nodes` 数据表中自动跳过；注意源码 `getAxis` 用 `while (hie.parentId)` 真值判断，若某层父节点 ID 恰好为数字 `0`，该链会在 `0` 处停止向上拼接（树本身构建使用 `_.isNil` 不受影响）。
+  - 扩展字段 `currentNode`：`getNode(id)` 返回的 `TreeNode`（`{ id, index, depth, parentId?, children?, leaf?, data }`，**原始字段放在 `.data` 下**，不是平铺在顶层）。
+  - 扩展字段 `checkedNodes` 当前实现缺陷提醒：源码写的是 `getNodes(...payload.checkedIds.keys())`，而 `payload.checkedIds` 是 ID **数组**，数组 `.keys()` 返回的是下标迭代器 `0, 1, ...` 而非勾选 ID！因此 `checkedNodes` 里取出的是「ID 等于 `0,1,...` 下标」的节点（或空数组），**不是勾选节点的正确列表**。需要勾选数据时请用同一载荷里正确的 `checked`（原始数据数组）或 `checkedIds`（ID 数组）。当前版本为保持回调载荷既有行为不偷改该字段。
+- **`open`**（`TreeEmitter` 声明）：底层列表双击某项（`TiList` 对行 `@dblclick.left` 发出 `open`）时，`onRowOpen` 按 `payload.value`（列表项 ID）查 `getNode` 后向外 `emit('open', node)`。载荷为该节点的 **`TreeNode` 包装对象**（行数据字段在 `node.data` 里；若因自定义 `getId` 与 `getNodeId` 不一致查不到节点，非空断言在运行期会传出 `undefined`）。
+- **`toggle:status`**（未在 `TreeEmitter` 声明，属运行期 fallthrough）：`TreeEmitter` 只声明 `'select'|'open'`。点击 `TiList` 行首展开图标发 `toggle:status`：既触发 `TiTree` 内部 `onToggleRowStatus` 切换 `_node_status`，又因你的监听器未被声明为 emit 而作为 fallthrough 合到单根 `TiList` 上**同步触发一次**。载荷 `{ id, currentStatus }` 中 `currentStatus` 是切换前状态；类型声明不含此事件，推导与运行透传不一致。
 
-> 本组件在 `TiList` 的选区、标准选项、行缩进之上叠加树数据能力，其余共享参数见
-> [共享 Props](../../10.concepts/02-common-props.md) 与 [TiList](ti-list.md)。
+> `CommonProps` 与列表通用参数概念见 [共享 Props](../../10.concepts/02-common-props.md) 与 [TiList](ti-list.md)。
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+5 个注册表示例名称与顺序与 `TiTreeInfo.exampleProps` 完全一致（`simple`、`with_icon`、`with_tip`、`multi_with_icon`、`multi_with_tip`）。其中 `with_icon`、`multi_with_icon`、`multi_with_tip` 下方 JSON 是**完整 `comConf`**（注意源码中数字对象键 `{12: true}` 序列化为 JSON 字符串键 `"12"`）；`simple` 的 `data` 仅截取前 4 项（完整 14 项见源码），`with_tip` 仅截取前 4 项并省略运行时随机文案 `tip` 字段（其余字段完整一致），都已就近标明，不再统称「逐字一一对应」。
 
 ### 简单树（`simple`）
 
@@ -127,27 +106,17 @@ status: done
   "borderStyle": "dotted",
   "isNodeOpen": 5,
   "autoOpen": 1,
-  "data": [
-    { "id": 0, "text": "I am Root" },
-    { "id": 1, "text": "I am Child 1", "pid": 0 },
-    { "id": 2, "text": "I am Child 2", "pid": 0 },
-    { "id": 3, "text": "I am Child 3", "pid": 1 }
-  ]
+  "data": [{"id":0,"text":"I am Root"},{"id":1,"text":"I am Child 1","pid":0},{"id":2,"text":"I am Child 2","pid":0},{"id":3,"text":"I am Child 3","pid":1}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTree
-  class="fit-parent"
-  size="t"
-  border-style="dotted"
-  :is-node-open="5"
-  :auto-open="1"
-  :data="treeData"
-/>
+<TiTree class="fit-parent" size="t" border-style="dotted" :is-node-open="5" :auto-open="1" :data="treeData" />
 ```
+
+> 上方 JSON 的 `className`、`size`、`borderStyle`、`isNodeOpen`、`autoOpen` 与注册表完全一致，`data` 是源码 14 个节点的前 4 项。
 
 ### 带图标树（`with_icon`）
 
@@ -159,29 +128,18 @@ status: done
   "size": "b",
   "borderStyle": "dotted",
   "isNodeOpen": 5,
-  "getRowIcon": [
-    ["fas-folder-open", { "rowStatus": "open", "rowIndent": 0 }],
-    ["fas-folder", { "rowStatus": "closed", "rowIndent": 0, "rowIcon": "[BLANK]" }]
-  ],
-  "data": [
-    { "id": 1, "text": "Mammal", "icon": "fas-cake" },
-    { "id": 11, "text": "DOG", "icon": "fas-dog", "pid": 1 }
-  ]
+  "getRowIcon": [["fas-folder-open",{"rowStatus":"open","rowIndent":0}],["fas-folder",{"rowStatus":"closed","rowIndent":0,"rowIcon":"[BLANK]"}]],
+  "data": [{"id":1,"text":"Mammal","icon":"fas-cake"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1},{"id":12,"text":"CAT","icon":"fas-cat","pid":1},{"id":13,"text":"HIPPO","icon":"fas-hippo","pid":1},{"id":2,"text":"Amphibian"},{"id":21,"text":"FROG","icon":"fas-frog","pid":2},{"id":22,"text":"LIZARD","icon":"fas-dragon","pid":2},{"id":3,"text":"Birds"},{"id":31,"text":"CROW","icon":"fas-crow","pid":3},{"id":32,"text":"DOVE","icon":"fas-dove","pid":3}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTree
-  class="fit-parent"
-  size="b"
-  border-style="dotted"
-  :is-node-open="5"
-  :get-row-icon="rowIconRules"
-  :data="treeData"
-/>
+<TiTree class="fit-parent" size="b" border-style="dotted" :is-node-open="5" :get-row-icon="rowIconRules" :data="treeData" />
 ```
+
+> 与 `src/lib/view/tree/example/ex-tree-with-icon.ts` 的 `comConf` 完整一致。
 
 ### 带备注树（`with_tip`）
 
@@ -193,10 +151,7 @@ status: done
   "size": "m",
   "borderStyle": "dotted",
   "isNodeOpen": 5,
-  "data": [
-    { "id": 1, "text": "Mammal", "tip": "Mammals love nature" },
-    { "id": 11, "text": "DOG", "icon": "fas-dog", "pid": 1, "tip": "Dog is very loyal" }
-  ]
+  "data": [{"id":1,"text":"Mammal"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1},{"id":12,"text":"CAT","icon":"fas-cat","pid":1},{"id":13,"text":"HIPPO","icon":"fas-hippo","pid":1}]
 }
 ```
 
@@ -205,6 +160,8 @@ status: done
 ```xml
 <TiTree class="fit-parent" size="m" border-style="dotted" :is-node-open="5" :data="treeData" />
 ```
+
+> 源码 `data` 共 10 项，各项 `tip` 由 `chance.sentence()` / `chance.animal()` / `chance.address()` / `chance.company()` 在模块加载时随机生成，故上方只列前 4 项且省略随机 `tip` 值；其余键与源码一致。
 
 ### 多选带图标（`multi_with_icon`）
 
@@ -216,33 +173,22 @@ status: done
   "size": "s",
   "multi": true,
   "showChecker": true,
-  "canCheckItem": { "pid": "![BLANK]" },
-  "checkedIds": { "12": true },
+  "canCheckItem": {"pid":"![BLANK]"},
+  "checkedIds": {"12":true},
   "borderStyle": "dotted",
   "isNodeOpen": 5,
-  "data": [
-    { "id": 1, "text": "Mammal", "icon": "fas-cake" },
-    { "id": 11, "text": "DOG", "icon": "fas-dog", "pid": 1 },
-    { "id": 12, "text": "CAT", "icon": "fas-cat", "pid": 1 }
-  ]
+  "getRowIcon": [["fas-folder-open",{"rowStatus":"open","rowIndent":0}],["fas-folder",{"rowStatus":"closed","rowIndent":0,"rowIcon":"[BLANK]"}]],
+  "data": [{"id":1,"text":"Mammal","icon":"fas-cake"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1},{"id":12,"text":"CAT","icon":"fas-cat","pid":1},{"id":13,"text":"HIPPO","icon":"fas-hippo","pid":1},{"id":2,"text":"Amphibian"},{"id":21,"text":"FROG","icon":"fas-frog","pid":2},{"id":22,"text":"LIZARD","icon":"fas-dragon","pid":2},{"id":3,"text":"Birds"},{"id":31,"text":"CROW","icon":"fas-crow","pid":3},{"id":32,"text":"DOVE","icon":"fas-dove","pid":3}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTree
-  class="fit-parent"
-  size="s"
-  :multi="true"
-  :show-checker="true"
-  :can-check-item="{ pid: '![BLANK]' }"
-  :checked-ids="{ 12: true }"
-  border-style="dotted"
-  :is-node-open="5"
-  :data="treeData"
-/>
+<TiTree class="fit-parent" size="s" :multi="true" :show-checker="true" :can-check-item="{ pid: '![BLANK]' }" :checked-ids="{ 12: true }" border-style="dotted" :is-node-open="5" :get-row-icon="rowIconRules" :data="treeData" />
 ```
+
+> 与 `ex-tree-multi-with-icon.ts` 的 `comConf` 完整一致。
 
 ### 多选带备注（`multi_with_tip`）
 
@@ -254,47 +200,35 @@ status: done
   "size": "s",
   "multi": true,
   "showChecker": true,
-  "canCheckItem": { "pid": "![BLANK]" },
-  "checkedIds": { "12": true },
+  "canCheckItem": {"pid":"![BLANK]"},
+  "checkedIds": {"12":true},
   "borderStyle": "dotted",
   "isNodeOpen": 5,
-  "data": [
-    { "id": 1, "text": "Mammal", "tip": "Mammals love nature" },
-    { "id": 11, "text": "DOG", "icon": "fas-dog", "pid": 1, "tip": "Dog is very loyal" },
-    { "id": 12, "text": "CAT", "icon": "fas-cat", "pid": 1, "tip": "Cat enjoys calm moments" }
-  ]
+  "getRowIcon": [["fas-folder-open",{"rowStatus":"open","rowIndent":0}],["fas-folder",{"rowStatus":"closed","rowIndent":0,"rowIcon":"[BLANK]"}]],
+  "data": [{"id":1,"text":"Mammal","icon":"fas-cake","tip":"Mammals love nature"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1,"tip":"Dog is very loyal"},{"id":12,"text":"CAT","icon":"fas-cat","pid":1,"tip":"Cat enjoys calm moments"},{"id":13,"text":"HIPPO","icon":"fas-hippo","pid":1,"tip":"Hippo is unexpectedly gentle"},{"id":2,"text":"Amphibian","tip":"Amphibians adapt quickly"},{"id":21,"text":"FROG","icon":"fas-frog","pid":2,"tip":"Frog jumps with joy"},{"id":22,"text":"LIZARD","icon":"fas-dragon","pid":2,"tip":"Lizard moves with speed"},{"id":3,"text":"Birds","tip":"Birds fly with grace"},{"id":31,"text":"CROW","icon":"fas-crow","pid":3,"tip":"Crow oozes mystery"},{"id":32,"text":"DOVE","icon":"fas-dove","pid":3,"tip":"Dove brings pure peace"}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTree
-  class="fit-parent"
-  size="s"
-  :multi="true"
-  :show-checker="true"
-  :can-check-item="{ pid: '![BLANK]' }"
-  :checked-ids="{ 12: true }"
-  border-style="dotted"
-  :is-node-open="5"
-  :data="treeData"
-/>
+<TiTree class="fit-parent" size="s" :multi="true" :show-checker="true" :can-check-item="{ pid: '![BLANK]' }" :checked-ids="{ 12: true }" border-style="dotted" :is-node-open="5" :get-row-icon="rowIconRules" :data="treeData" />
 ```
+
+> 与 `ex-tree-multi-with-tip.ts` 的 `comConf` 完整一致（`getRowIcon` 也传入且 `tip` 为固定文案）。
 
 ## 总结
 
-`TiTree` 适合需要层级折叠的单选 / 多选场景：分类导航、组织架构、文件目录。它本质是
-"扁平数据 + 建树 + 扁平化成 `TiList` 行"。需要多列展示树数据时用 `TiTreeTable`；只是
-平铺选项、没有层级时直接用 `TiList`。多选时常用 `canCheckItem` 限定只能勾选叶子节点。
-
+`TiTree` 适合层级折叠的列表选择：支持扁平数组（默认 `id ?? value` 与 `parentId ?? pid` 回退）或单个嵌套根对象（`childrenKey`），展开状态由内部 `_node_status` 驱动并真正生效在 `TiList` 缩进与 `toggle:status` 行首图标上。选择/打开事件载荷里的节点信息是 `TreeNode`（业务字段在 `.data`），`path` 默认含自身且不含虚根；`checkedNodes` 当前存在数组 `.keys()` 取下标的缺陷，取勾选行请用 `checked`。
 ## 延伸阅读
 
 - **源码入口**
-  - `src/lib/view/tree/ti-tree-index.ts` —— 注册表信息与示例配置。
+  - `src/lib/view/tree/ti-tree-index.ts` —— 注册表信息与 5 个示例引用。
   - `src/lib/view/tree/ti-tree-types.ts` —— `TreeProps`、`TreeEmitter`、`TreeSelectEmitInfo`。
   - `src/lib/view/tree/TiTree.vue` —— 建树、展开状态与向 `TiList` 投递扁平化数据。
+  - `src/lib/view/tree/example/` —— 5 个注册示例源码目录。
 - **相关文档**
   - 底层列表：[ti-list](ti-list.md)。
   - 树状多列表格：[ti-tree-table](ti-tree-table.md)。
-  - 树数据特性：[use-tree-data](../../40.features/interaction/use-tree-data.md)。
+  - 树数据特性（唯一机制定义）：[use-tree-data](../../40.features/interaction/use-tree-data.md)。
+  - 行缩进与行图标机制：[use-row-indent](../../40.features/interaction/use-row-indent.md)。

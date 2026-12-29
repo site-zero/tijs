@@ -237,6 +237,7 @@ export function useTiInputBox3Api(props: InputBoxProps, setup: InputBoxSetup) {
   }
   //-----------------------------------------------------
   async function tryNotifyChange(val: any) {
+    if (isReadonly.value) return;
     if (debug) console.log(`tryNotifyChange(${val})`);
     // 如果有选项，则需要检查选项
     if (hasOptionsData.value) {

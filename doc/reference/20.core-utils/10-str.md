@@ -98,9 +98,11 @@ status: draft
 - **`isPrintableAscii(c)`** —— 严格 ASCII 可打印字符判定。
 - **`isPrintableAsciiExt(c)`** —— ASCII 加扩展字符集判定。
 
-### Base64 解码
+### 字符串码元转字节（非 Base64 解码）
 
-- **`base64ToU8Bytes(str)`** —— 解码为 `Uint8Array`。
+- **`base64ToU8Bytes(str)`** —— 名字和源码 JSDoc 虽写着 Base64，但实现**没有 Base64 字母表或四字符分组解码**。它逐 UTF-16 码元（`charCodeAt`）把每个码元转成 1/2/3 个字节放进 `Uint8Array`：码元 `<0x80` 产 1 字节，`<0x800` 产 2 字节，其余产 3 字节（`c >= 0x10000` 分支因 `charCodeAt` 永不超 `0xffff` 而不可达）。因此：BMP 非代理字符的结果恰好与 `new TextEncoder().encode(str)` 相同；但 emoji 等代理对被拆成两个独立代理半区各编码 3 字节，共 **6 字节**（类 CESU-8），不等于标准 UTF-8 的 4 字节。
+  - 内联实测对照：`base64ToU8Bytes("QQ==")` → `[81,81,61,61]`（不是 Base64 解码出的 `[65]`）；`base64ToU8Bytes("中")` → `[228,184,173]`（与 `TextEncoder` 相同）；`base64ToU8Bytes("é")` → `[195,169]`；`base64ToU8Bytes("😀")` → `[237,160,189,237,184,128]`（6 字节），而 `new TextEncoder().encode("😀")` 是 `[240,159,152,128]`（4 字节）。
+  - 需要真正的 Base64 解码请用浏览器原生 `Uint8Array.from(atob(b64), c => c.charCodeAt(0))`；需要标准 UTF-8 字节请用 `new TextEncoder().encode(str)`。公开导出名字 `Str.base64ToU8Bytes` 保持不变。
 
 ## 典型用法
 
@@ -157,6 +159,7 @@ Str.joinAs([{ name: "ming" }, { name: "qing" }], ",", "name")
   空段也会保留。
 - **`sizeText` 的单位顺序固定**为 `Bytes → KB → MB → GB → PB → TB`，可通过 `units`
   选项替换。
+- **`base64ToU8Bytes` 编码边界**：只做逐 UTF-16 码元字节化，不解析 Base64；BMP 非代理字符与 UTF-8 等价，但 emoji/代理对会产出 6 字节类 CESU-8 序列，不能直接当标准 UTF-8 字节流使用。上述精确字节数组已由 `src/test/core/core-t02-pure-legacy.test.ts` 锁定。
 
 ## 延伸阅读
 

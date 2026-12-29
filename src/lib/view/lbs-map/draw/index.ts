@@ -47,8 +47,14 @@ const drawing: Record<
     Rectangle: () => {
       throw `Rectangle not support for valueType=[obj]`;
     },
-    Circle: () => {
-      throw `Circle not support for valueType=[obj]`;
+    Circle: (data, setup) => {
+      draw_point_as_circle(data as LngLatObj, {
+        ...setup,
+        props: {
+          ...setup.props,
+          circleRadius: setup.props.circleRadius ?? 10,
+        },
+      });
     },
     GeoJson: () => {
       throw `GeoJson not support for valueType=[obj]`;

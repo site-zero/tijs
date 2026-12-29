@@ -32,6 +32,9 @@ export function useTransfer(
         enabled: { hasSelChecked: true },
         debounce: 0,
         action: () => {
+          if (props.readonly) {
+            return;
+          }
           let val = Util.moveCheckedById(
             props.value ?? [],
             state.sel_checked_ids,
@@ -48,6 +51,9 @@ export function useTransfer(
         enabled: { hasSelChecked: true },
         debounce: 0,
         action: () => {
+          if (props.readonly) {
+            return;
+          }
           let val = Util.moveCheckedById(
             props.value ?? [],
             state.sel_checked_ids,
@@ -64,6 +70,9 @@ export function useTransfer(
         enabled: { hasValues: true },
         debounce: 0,
         action: () => {
+          if (props.readonly) {
+            return;
+          }
           emit("change", []);
         },
       },

@@ -110,7 +110,7 @@ const TiInputNumRangeInfo: TiComInfo = {
   },
   com: TiInputNumRange,
   install: (app: App) => {
-    app.component(COM_TYPE, TiInputNumRangeInfo);
+    app.component(COM_TYPE, TiInputNumRange);
   },
   defaultProps: "simple",
   exampleProps: [

@@ -26,34 +26,54 @@ status: done
 
 ## 例子
 
+最小可用配置如下，JSON（`comConf`）与 Vue 标签两种写法 props 严格等价（均已通过挂载 smoke 与 `vue-tsc` 核验）：
+
 ### JSON 配置
 
 ```json
 {
-  "value": "A,B,C"
+  "value": "red,green,blue",
+  "options": [
+    {
+      "value": "red",
+      "text": "红色"
+    },
+    {
+      "value": "green",
+      "text": "绿色"
+    },
+    {
+      "value": "blue",
+      "text": "蓝色"
+    }
+  ]
 }
 ```
+
+（schema / 动态渲染视角的 `comConf` 对象。）
 
 ### Vue 标签调用
 
 ```xml
-<TiLabelTags value="A,B,C" />
+<TiLabelTags
+  value="red,green,blue"
+  :options='[{"value":"red","text":"红色"},{"value":"green","text":"绿色"},{"value":"blue","text":"蓝色"}]' />
 ```
+
+（等价的 `<TiLabelTags ... />` 模板写法。）
 
 ## 控件参数
 
 ### 数据
 
-- **`value`（`any`，无默认值）**：要展示的多值；逗号分隔字符串或数组均可，逐项翻译后渲染。
+- **`value`（`any`，无默认值）**：多值输入。nil/空白字符串转 `[]`；数组逐项保留表行 ID、其余 `Str.anyToStr`；非数组字符串按逗号 split 后逐段 trim（**不滤空段**，如 `"A,,B"` 得 3 项）；非数组非字符串非空标量（如 `123`）在 `props.value.split(",")` 抛 `TypeError`（进 Vue `errorHandler`）。未命中字典项文字用 `_.startCase`（如 `foo_bar` → `Foo Bar`）。初次转换在 `onMounted`（SSR 首帧标签为空，挂载后补齐）。
 - **字典翻译**：`options`、`dictVars`、`getIcon`、`getText`、`getTip`、`getValue` 来自
   `DictProps`，用于把每个值翻译成标准选项项（文字 / 图标 / 提示）；规则见
   [字典模型](../../10.concepts/06-dict-model.md)。
 
 ### 行为
 
-本组件自身无额外行为开关；除 `value` 与字典相关字段外，其余属性（`editable`、`tagClickable`、
-`nowrap`、`defaultTagType`、`actions`、`vars`、`title`、`boxFontSize` 等）全部透传给内部
-`TiTags`，字段含义见 [TiTags](./ti-tags.md)。
+本组件自身无额外行为开关；透传时 `_.omit(props, ["value", "options", "dictVars", "getIcon", "getText", "getTip", "getValue"])` 后把其余属性全部 `v-bind` 给内部 `TiTags`（`DictProps` 正好就是那 6 个字典字段，已全部 omit），故 `editable`、`tagClickable`、`nowrap` 等直接作用到内部标签组。删除标签只依赖内部 `TiTags` 事件通知，组件不自动减少 `_tag_items`，需外层回写 `value`。
 
 ### 外观
 
@@ -70,16 +90,16 @@ status: done
 
 ### 事件
 
-- **`click`**：点击标签区（而非某个具体标签）时触发，无载荷。
-- **`click-tag`**：点击某个标签时触发，载荷为该标签对应的 `TagItem`（`icon` / `text` / `tip` /
-  `type` / `value` 等）。
+- **`click`**：转发内部 `TiTags` 的 `click`；`tagClickable` 未开时点具体标签也会触发一次（非仅空白区）。
+- **`click-tag`**：`tagClickable` 开启时点击具体标签触发，载荷为重建后的 `TagItem`。
+- 补充：`remove` 不在 `LabelTagsEmitter` 类型中，但外层 fallthrough `onRemove` 会落到内部 `TiTags` 收到被移除项；`_tag_items` 不自动减少（需外层改 `value`）。
 
 > 本组件同时继承 `CommonProps`（`className`、`style`），字段含义见
 > [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 2 个示例按顺序对应注册表 `exampleProps`（示例名与 `exampleProps` 的 `name` 一致；每组 JSON `comConf` 与 XML 标签 props 深等）。与源例有差异处在各示例下注明。
 
 ### 简单标签（`simple`）
 
@@ -94,7 +114,8 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiLabelTags value="A,B,C" />
+<TiLabelTags
+  value="A,B,C" />
 ```
 
 ### 带选项标签组（`with-options`）
@@ -105,9 +126,18 @@ status: done
 {
   "value": "A,B,C",
   "options": [
-    { "text": "Option A", "value": "A" },
-    { "text": "Option B", "value": "B" },
-    { "text": "Option C", "value": "C" }
+    {
+      "text": "Option A",
+      "value": "A"
+    },
+    {
+      "text": "Option B",
+      "value": "B"
+    },
+    {
+      "text": "Option C",
+      "value": "C"
+    }
   ]
 }
 ```
@@ -117,20 +147,14 @@ status: done
 ```xml
 <TiLabelTags
   value="A,B,C"
-  :options="[
-    { text: 'Option A', value: 'A' },
-    { text: 'Option B', value: 'B' },
-    { text: 'Option C', value: 'C' }
-  ]"
-/>
+  :options='[{"text":"Option A","value":"A"},{"text":"Option B","value":"B"},{"text":"Option C","value":"C"}]' />
 ```
 
 ## 总结
 
-`TiLabelTags` 适合只读回显一个翻译过的多值字段：表格里的权限标签、属性集合、分类标签。如果你
-手里已经是结构化的 `TagItem[]`，或需要可移除、可排序、带动作条的交互标签，直接用 `TiTags`；
-只渲染单个值用 `TiLabel`。`TiLabelTags` 本身不处理移除 / 排序交互，那些能力需落到 `TiTags`
-上。
+`TiLabelTags` 把逗号字符串或数组值经字典翻译成标签组，不自行改写 `value`。
+
+`done` 核验范围：拆解、字典翻译、透传与 `click`/`click-tag` 已核对，最小例与 2 组示例通过 JSON/XML 深等与挂载 smoke；空段保留与非字符串标量报错为已披露 legacy 边界。
 
 ## 延伸阅读
 

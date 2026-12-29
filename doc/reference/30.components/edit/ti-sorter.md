@@ -18,7 +18,10 @@ status: done
 
 - 字段的展示文字来自 `options`（字典 / 选项源），未配置时直接显示字段名。
 - 点击齿轮打开的穿梭框里新选的字段默认按升序加入；用户取消则不改动当前值。
-- `onChange` 回调与 `change` 事件会同时触发，二者不互斥。
+- **同一处理函数每次值变化会被调用 2 次（当前默认行为，未改）**：源码先调 `props.onChange(sv)`
+  再 `emit("change", sv)`，而 Vue 中 `onChange` prop 与 `@change` 监听在 vnode props 上是同一个
+  `onChange` 键——实测绑定一次 `@change` 后点击一个标签触发 `sCalls` 为 2 个相同载荷。调用方处理函数
+  必须幂等（按值设置排序，不要叠加自增状态）。
 
 源码目录：`src/lib/edit/sorter/`。
 
@@ -28,23 +31,48 @@ status: done
 
 ```json
 {
-  "value": { "ct": 1, "name": -1 },
+  "value": {
+    "ct": 1,
+    "name": -1
+  },
   "options": [
-    { "value": "ct", "text": "Created Time" },
-    { "value": "name", "text": "Name" }
+    {
+      "value": "ct",
+      "text": "Created Time"
+    },
+    {
+      "value": "name",
+      "text": "Name"
+    }
   ]
 }
 ```
+
+上面 JSON 是动态渲染 / schema 场景使用的 `comConf`（纯 Props 对象）。
 
 ### Vue 标签调用
 
 ```xml
 <TiSorter
-  :value="sortValue"
-  :options="sortOptions"
-  @change="onSortChange"
+  :value="{
+  ct: 1,
+  name: -1,
+}"
+  :options="[
+  {
+    value: 'ct',
+    text: 'Created Time',
+  },
+  {
+    value: 'name',
+    text: 'Name',
+  },
+]"
+  @change="onChange"
 />
 ```
+
+两组写法中的 Props 名称与取值一一对应；Vue 标签上的 `@` 事件监听是外层宿主绑定，不属于 `comConf` Props（事件回写规则见[事件绑定](../../10.concepts/03-event-binding.md)）。
 
 ## 控件参数
 
@@ -57,23 +85,28 @@ status: done
 
 ### 行为
 
-- **`canSetup`（`boolean`，默认 `true`）**：是否显示右侧齿轮按钮；关闭后只能切换 / 移除
-  已有条件，不能新增字段。
-- **`onChange`（`(val: SorterValue) => void`，无默认值）**：定制回调，每次排序值变化时
-  调用，与 `change` 事件同时触发。
+- **`canSetup`（`boolean`，默认 `true`）**：是否显示右侧齿轮（`.part-setup`）按钮；关闭后只能切换 / 移除已有条件，不能从界面新增字段（`exportApi` 暴露的 `setupSorterFields()` 方法本身仍可调用）。
 
 ### 外观
 
 - **`title`（`string`，无默认值）**：传给底层 `TiTags` 的前缀标题。
-- **`colorType`（`LogicType`，无默认值）**：标签的状态色，缺省用穿梭框弹窗的主题色。
+- **`colorType`（`LogicType`，无默认值）**：同时传给底层 `TiTags` 的 `default-tag-type`（标签状态色）
+  和设置弹窗的 `type`（`props.colorType ?? "primary"`）。
 - **`sorterIcons`（`{ ASC: IconInput; DESC: IconInput }`，默认
   `{ ASC: "fas-arrow-down-short-wide", DESC: "fas-arrow-up-wide-short" }`）**：升序 /
   降序标签上显示的图标。
 
 ### 回调
 
-- **`exportApi`（`(api: SorterExportApi) => void`，无默认值）**：组件挂载后回传内部方法，
-  目前导出 `setupSorterFields()`，供外部代码主动打开「选择排序字段」弹窗。
+- **`onChange`（`(val: SorterValue) => void`，无默认值）**：值变化回调（类型声明在 Props 上）。
+  源码三个入口（`TiSorter.vue:20-47` 的 `onRemoveItem` / `onToggleItem` / `onSetupSorterFields` 非取消分支）
+  都是先 `if (props.onChange) props.onChange(sv)` 紧接着 `emit("change", sv)`：
+  - 弹窗用户取消时 `onSetupSorterValue` 返回 falsy，直接 return，二者都不调用；
+  - 由于 `props.onChange` 与 `emit("change")` 查到的 vnode `onChange` 是同一函数引用，**只绑一次 `@change`
+    或只传一个 `onChange` 也会连续调用该函数 2 次**（参数 `sv` 相同，实测确认）。本任务不改变这一默认
+    次数，已写入 legacy 快照测试锁定；业务侧请保证回调幂等。
+- **`exportApi`（`(api: SorterExportApi) => void`，无默认值）**：`onMounted` 时回传一次
+  `{ setupSorterFields }`，其中 `setupSorterFields()` 打开「选择排序字段」弹窗并返回上述 Promise。
 
 ### 嵌套
 
@@ -81,15 +114,18 @@ status: done
 
 ### 事件
 
-- **`change`**：载荷为最新的排序映射（`SorterValue`）；点击标签切换升降序、移除标签、
-  或在穿梭框里确认字段选择时触发。
+- **`change`**：载荷为最新的排序映射 `SorterValue`（`Record<string, number>`）。触发时机与 `onChange`
+  完全同步：点击标签切换升降序（`toggleValue` 浅拷贝后把该键 `v > 0` 翻为 `-1`、否则翻为 `1`，对 `0`
+  也翻为 `1`）、点击叉号移除标签（`removeValue` 浅拷贝后 `_.omit` 该键）、或穿梭框确认选择时触发。
+  穿梭框取消时不触发。每次触发时同一个 `onChange` 处理函数会被调用 2 次（见「回调」）。
+
 
 > 本组件同时继承 `CommonProps`（`className`、`style`），字段含义见
 > [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签已把 JSON 字段内联展开为字面量 Props，与 JSON 逐项相等（`@` 事件监听为外层宿主绑定除外）。
 
 ### 简单排序条件（`simple`）
 

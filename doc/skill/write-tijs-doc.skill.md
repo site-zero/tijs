@@ -98,8 +98,18 @@ status: draft                                  # draft | done | deprecated（默
   - **用户任务同义词**：用户会怎么描述「想做什么」，如级联、联动、动态选项、依赖选项、
     二级下拉、条件选项、清空子字段等，按本篇主题选择，不必堆砌无关词；
   - **中文俗称与英文俗名**：中英都放，近义词一起放。
-  `INDEX.md` 逐行照抄 `keywords`（规则保持不变），任务同义词随 keywords 一并进入总索引。
+`INDEX.md` 逐行全量照抄 `keywords`（按数组顺序以 `, ` 连接，不只取前 8 个、不加省略号；规则保持不变），任务同义词随 keywords 一并进入总索引。
+
+**关键词与 front-matter 全库统一口径（含导航文件，无豁免）**：`5～12 个`（含 5 和 12）适用于 `doc/reference/` 下**每一篇** `.md`，包括 `INDEX.md`、`SOURCEMAP.md`、`TASK-INDEX.md` 与各分区 `README.md`——导航文件不豁免关键词数量规则。front-matter 只含 `title`（非空字符串）、`keywords`、`status`（`draft | done | deprecated`）三键；`keywords` 内各项非空、互不重复，YAML 行内 `[a, b]` 或多行 `- item` 列表写法均可，解析后都是字符串数组；单个关键词本身不含英文逗号（以便 INDEX 用 `, ` 无歧义连接照抄）。`INDEX.md` 与 `SOURCEMAP.md` 自身不登记进 INDEX 数据行，其余全部 `.md` 都必须在 INDEX 恰有一行。
 - `status`：`draft` 草稿、`done` 完成、`deprecated` 已弃用；弃用组件标 `deprecated`。
+
+### 3.1 `done` 状态检查表（标 `done` 前逐项核对，工具/概念/hook/组件篇通用）
+
+- **Props 消费**：从 Props 类型（组件 `XxxProps`、交叉继承或 hook 入参类型）追到字段声明、`withDefaults`/hook 内 `??` 默认值与模板/运行函数的实际读取位置。只声明未消费的字段必须明确写「声明未接线/未消费」并写清无效后果，不能写成支持；机械共享 Props 与能力型 Props 按第 4 节规则区分。
+- **Events 发射、转发与 fallthrough**：同时核对 `emits`/`XxxEmitter` 声明、视图或 hook 中真实 `emit(...)` 调用点与触发条件、`action` 等回调接管后不再 emit 的分支、包装层是否显式 `@event` 转发，以及 `defineEmits` 是否截断了 Vue `$attrs` fallthrough。声明了但未发出/未转发的事件不列成可用事件。
+- **示例 smoke 与前置**：最小示例具备全部必要前置（字典/字段注册、`dynamic: true`、初值在候选内、真实 `loadOptions` 回调、合法函数签名等），`ts` 示例通过 `strict` 类型检查（提取编译带 `--listFilesOnly` 命中守卫，不误 0 文件假绿）或有挂载/函数 smoke；写「已实测/已验证」必须有真实命令与结果，没跑过的写未运行。
+- **危险、异步与清理语义**：安全边界（例如无 `sandbox` 的 iframe 不隔离 XSS/同源风险）、远端删除/清草稿等不可逆副作用、Promise 默认 resolve/reject 条件、异步竞态（如乱序响应）与定时器/事件监听/DOM 挂载清理语义已核对；会改变选型或造成损失的说明放在首个相关操作示例**之前**，不留「需运行再看」的本可静态判定的悬念。
+- **状态与修正绑定**：以上全部满足才标 `done`；只完成部分核对或仍有未闭环证据的页保持 `draft`，合并新事实后已闭环但带旧失真句的页先修正再复核保留 `done`——不无差别把全部 `done` 降级，也不让已知失真页继续标 `done`。
 
 **正文末尾固定设置「## 延伸阅读」小节**，承载两类链接：
 
@@ -238,10 +248,7 @@ status: draft
 > feature 页。不能因为共享 Props 只在概念篇写一次，就让这些能力从组件页消失。
 
 ## 更多例子
-逐个对应 `ti-xxx-index.ts` 中的 `exampleProps`（`example/ex-*.ts`），示例名与注册表
-保持一致。每个示例先给 `json` 围栏的 `comConf`，再给 `xml` 围栏的等价 Vue 标签；两个
-围栏块前各占一行加粗引导语（`**JSON 配置**`、`**Vue 标签**`），引导语与代码块之间留空行，
-避免两个围栏块在部分 Markdown 预览器里紧贴在一起。
+默认逐项对应 `ti-xxx-index.ts` 中的 `exampleProps`（`example/ex-*.ts`）。**示例可运行性优先于与注册表示例逐字一致**：正常无错的源例仍应与文档 `comConf` 保持一致；若源例本身有错（如格式串写成固定字面日期、写了不存在的 Prop 名、缺字典/字段注册或候选前置、组件示例与实际契约不符），修正文档示例时必须同步评估并修正 `example/ex-*.ts` 源例（在源码主责与本任务白名单内）并在任务说明/报告中写明源例与文档的同步点。源例因跨主责边界或兼容原因暂不能在当前任务改时，不要为凑「一一对应」把坏配置当可用示例：可在文档中给修正后的可运行配置，并在示例紧邻处明确写出与源例的差异、源例现状和未改源例的原因。每个示例先给 `json` 围栏的 `comConf`，再给 `xml` 围栏的等价 Vue 标签（两者字段与值等价；若源例坏字段导致有意的修正差异，必须紧邻注明）；两个围栏块前各占一行加粗引导语（`**JSON 配置**`、`**Vue 标签**`），引导语与代码块之间留空行，避免两个围栏块在部分 Markdown 预览器里紧贴在一起。
 
 ## 总结
 一段话收束：适用边界、与相邻控件如何选择、已知限制。
@@ -258,8 +265,7 @@ status: draft
   回看组件 `TiXxx.vue` 的实际消费方式。
 - 事件从 `XxxEmitter` 与 `emits` 声明抽取，说明载荷形态与触发时机；被 `action` 类
   回调接管、不再 `emit` 的分支必须写明。
-- 示例优先直接复用 `example/*.ts` 的 `comConf`；确需补例，必须先在源码中核对可运行性，
-  不允许写跑不通的伪配置。
+- 示例优先直接复用 `example/*.ts` 的 `comConf`；正常源例无错时文档示例与其保持一致，源例有错时按上方「可运行性优先」同步修正源例或注明差异（不保留坏配置）。确需补例时先在源码核对并实测可运行性，不允许写跑不通的伪配置。
 - 一个组件一篇；同目录多个变体（如 `TiForm` 与 `TiTabsForm`）各占一篇，互相链接。
 - 分类理由与组件索引见 `30.components/README.md`。
 - **能力型 Props 必须在组件篇留入口**：按 `XxxProps` 的交叉类型追到实际声明，凡属「能力型
@@ -388,6 +394,7 @@ status: draft
   视觉效果优于 `vue`）、` ```scss `、` ```bash `。
 - 相对链接用仓库相对路径；文件名改动后，全库扫描 `](*.md)` 相对链接并修复，
   正文中残留的旧文档链接一并清理。
+- **跨库引用 ti-walnut 参考文档统一纯文本路径**：写反引号纯文本 `` `ti-walnut/doc/reference/<相对路径>.md` ``（相对 `site-zero` 工作区根，不带 `./` 或 `../` 前缀、不含 `..` 段、不包成 Markdown 链接 `[...](../ti-walnut/...)` 或 `[...](ti-walnut/...)`）；也不要只写「见 Walnut 某文档」而不给可定位路径。引用前核对目标 `.md` 在 ti-walnut 检出中真实存在。`npm run docs:check` 始终校验跨库路径格式（禁用 Markdown 链接、`./`/`../` 前缀），并在能定位到 `ti-walnut/doc/reference`（或传 `--walnut-root` / 设 `TIJS_WALNUT_ROOT`）时强制校验文件存在；在干净 TiJS 独立 CI 无相邻 `ti-walnut` 时自动跳过存在性检查但保留全部格式检查（可用 `TIJS_DOCS_CHECK_NO_AUTODETECT=1` 显式验证该降级模式）。
 - 不写 HTML 注释占位；未完成篇目 `status: draft`，不要在正文留 TODO 空话。
 
 ---
@@ -397,12 +404,14 @@ status: draft
 新增、删除篇目，或修订导致标题、归属、源码入口、任务入口变化时，按需处理第 1～4 项；
 只修改正文措辞或示例且索引信息不变时，不必机械修改索引：
 
-1. `doc/reference/INDEX.md`：在对应分区增删或更新一行（wn-doc 口径，供 Agent 检索）
+1. `doc/reference/INDEX.md`：全量篇目索引（不是任务索引，也不只收内容篇）。**收录范围 = `doc/reference/` 下除 `INDEX.md`、`SOURCEMAP.md` 自身以外的全部 `.md`**（含 `TASK-INDEX.md` 和全部 7 个 `README.md`；按当前篇数应为 157 篇，数字随篇目增减以现扫为准）。双向一致：每个应收录文件在 INDEX 恰出现 1 次（无漏项、无重复行），INDEX 中每条路径都真实存在且是应收录 `.md`。每行格式固定为
    `` - `相对路径.md` — 标题 — 模块：源码模块 — 关键词：关键词 ``
-   模块取本篇「延伸阅读」的首个源码入口（组件篇为 `src/lib/<类>/<组件>`）；
-   关键词照抄本篇 front-matter 的 `keywords`；一句话说明写在分区 `README.md`，索引行不重复。
-2. `doc/reference/SOURCEMAP.md`：按本篇「延伸阅读 · 源码入口」增删或更新
-   「源码路径 ↔ 文档」。
+   `标题` 取该篇 front-matter `title` 原文（不带正文 H1 的反引号）；`关键词` 按 front-matter `keywords` 数组顺序以 `, ` 连接**全量照抄**（5～12 个全进索引）；`模块` 非空（既有行惯例保留——组件篇为源码目录 `src/lib/<类>/<子目录>`，其余多为「延伸阅读」首个源码文件，新增无源码入口的导航 README 可用 `doc/reference/...` 目录标识）。同一分区 `README.md` 行放在本分区首行；根 `README.md` 放在 `参考手册导航` 小节，`TASK-INDEX.md` 放在 `TASK-INDEX 任务导航` 小节。`INDEX.md` 与 `SOURCEMAP.md` 自身 front-matter 同样遵守 5～12 关键词规则。
+2. `doc/reference/SOURCEMAP.md`：按表格行 `` | `src/a.ts`、`src/b.ts` | [标题](相对路径.md) | `` 维护「源码路径 ↔ 文档」映射（可与各篇「延伸阅读 · 源码入口」对照维护；概念页聚合列出的核心源码也可保留，不机械要求与单页清单完全相等）：
+   - 左列每个反引号源码路径（文件或目录）必须在仓库内真实存在；同一格内后续简写（如 `` `_mixins.scss` ``、`` `color/dark.scss` ``）必须能相对同格前一路径所在目录（逐级向上至仓库根）解析到真实文件；非 `src/` 根配置文件（如 `package.json`）相对仓库根解析。
+   - 右列至少一个 `.md` 链接，全部相对链接目标真实存在；不允许出现完全重复的「左列源码 + 右列文档集合」行。
+   - **反向回链覆盖**：凡「## 延伸阅读」列出反引号 `src/...` 源码入口的文档（含带源码入口的分区 README，排除 `INDEX.md`/`SOURCEMAP.md` 自身），都必须在 `SOURCEMAP.md` 中至少被链接回指一次。
+   - **避免互相冲突的错映射**：不为同一源码维护会误导反查的孤立冲突行（例如把 `use-options.ts` 单行映射到 `字典模型`/`use-value-input` 却漏自身 feature 页 `use-options`、把 `use-value-box.ts` 单行映射到 `use-value-input` 却指向别的主映射）；新增/删除源码入口或调整主文档时同步清理这类陈旧映射。以上规则全部由 `npm run docs:check` 机器核验（源文件到文档的最细逐文件全映射不做一刀切强等，避免误伤跨主题聚合表）。
 3. 所属分区的 `README.md` 索引：新增、删除或改名时同步计数、列表与相对链接；
    `README.md` 里的篇目行保留「标题链接 + 一句话说明」格式，供人类阅读。
 4. `doc/reference/TASK-INDEX.md`：人工策划的任务导航（不是 `INDEX.md` 的改名，也不是第二份
@@ -418,8 +427,7 @@ status: draft
 6. 行为回归核对：若改动了已有文档记录的源码行为，回到本篇校对 Props、Events、示例是否
    仍然成立；改了组件 / hook 的对外能力时，一并核对 `TASK-INDEX.md` 描述的首选方案是否仍成立。
 
-当前阶段 `INDEX.md`、`SOURCEMAP.md` 与 `TASK-INDEX.md` 都先手工维护；篇目稳定后再考虑写
-脚本从 front-matter 生成 `INDEX.md`，任务索引始终人工策划，不自动生成。
+当前 `INDEX.md`、`SOURCEMAP.md` 可人工或脚本维护，改动后统一执行 `npm run docs:check`（`node scripts/check-docs.mjs`）机器核验 front-matter、INDEX 双向与关键词照抄、SOURCEMAP 回链、相对死链、跨库纯文本路径与组件/feature 现扫；`TASK-INDEX.md` 始终人工策划，不自动生成。
 
 ---
 

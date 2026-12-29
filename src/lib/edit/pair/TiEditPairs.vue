@@ -22,7 +22,7 @@
   //-----------------------------------------------------
 </script>
 <template>
-  <TiTabsForm v-if="'tabs' == api.FormMode.value" v-bind="FormConfig" />
+  <TiTabsForm v-if="'tabs' == api.FormMode.value" v-bind="FormConfig" @change="onFormChange" />
   <TiForm v-else v-bind="FormConfig" @change="onFormChange" />
 </template>
 <style lang="sass" scoped>

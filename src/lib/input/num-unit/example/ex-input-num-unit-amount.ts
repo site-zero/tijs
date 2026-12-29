@@ -9,7 +9,7 @@ export default {
       number: 500.32,
       unit: 'CNY',
     },
-    precise: 100,
+    precision: 100,
     units: {
       options: '#Currencies',
     },

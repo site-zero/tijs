@@ -138,8 +138,10 @@ tmpl.render({ pos: { y: 50 } })                // "50"
   回退显示原占位符 key，多数业务场景用 `exec` 的默认行为即可。
 - **路径取值基于 `_.get` 语义**：`a-b`、`'a.b'`、`pos[0].'x.x'` 这类特殊键已有支持，但测试里标注了
   TODO——lodash 的 `_.get` 对更复杂的复合路径仍可能取不到，属于已知限制。
-- **控制块必须成对闭合**：`#if / #loop` 缺 `#end` 会抛 `e.tmpl.EndWithoutBeginLoopOfIf`；
-  `#else-if/#else` 缺 `#if` 会抛 `e.tmpl.ElseWithoutIf`。
+- **控制块闭合的容错现状**（解析器不是闭合校验器，业务必须自行保证成对闭合）：
+  - **多余/孤立的 `#end`** 才抛 `e.tmpl.EndWithoutBeginLoopOfIf`（错误名有误导性）：例如 `Tmpl.exec("A${#end}B")` 抛 `e.tmpl.EndWithoutBeginLoopOfIf`。
+  - **孤立 `#else/#else-if`（栈中无 `#if` 分支）** 抛 `e.tmpl.ElseWithoutIf`：例如 `Tmpl.exec("A${#else}B")` 抛 `e.tmpl.ElseWithoutIf`。
+  - **`#if/#loop` 缺 `#end` 当前不抛错**：解析收尾阶段直接弹出并合并未闭合栈元素，但控制段组装会静默失真。实测未闭合的 `Tmpl.exec("A${#if a:'[0,99]'}B", { a: 150 })` 返回 `"AB"`（条件 `a=150` 本不在 `[0,99]` 内却仍输出了 `B`），而补全闭合的 `Tmpl.exec("A${#if a:'[0,99]'}B${#end}C", { a: 150 })` 返回 `"AC"`；未闭合循环 `Tmpl.exec("A${#loop item : list}${item}", { list: ["x","y"] })` 实测返回字面量 `"A${item}"`。以上抛错前缀与输出值已由 `src/test/core/core-t02-pure-legacy.test.ts` 锁定。
 - **匹配式语法与 `Match` 命名空间一致**：区间 `'[0,99]'`、`'[100,)'` 等，详见 [`Match`](./60-match.md)。
 
 ## 延伸阅读

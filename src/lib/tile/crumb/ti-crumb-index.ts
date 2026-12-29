@@ -30,7 +30,7 @@ const TiCrumbInfo: TiComInfo = {
   },
   com: TiCrumb,
   install: (app: App) => {
-    app.component(COM_TYPE, TiCrumbInfo);
+    app.component(COM_TYPE, TiCrumb);
   },
   defaultProps: "simple",
   exampleProps: [example.simple, example.withIcon, example.withHead],

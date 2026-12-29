@@ -46,7 +46,7 @@ const TiInputLngLatInfo: TiComInfo = {
   },
   com: TiInputLngLat,
   install: (app: App) => {
-    app.component(COM_TYPE, TiInputLngLatInfo);
+    app.component(COM_TYPE, TiInputLngLat);
   },
   defaultProps: "drag",
   exampleProps: [

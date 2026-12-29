@@ -18,7 +18,14 @@ export function useScoreApi(
    * @returns 分数的百分比值（0-1之间的小数）
    */
   const PercentValue = computed(() => {
-    let { value = 0, maxValue = 10 } = props;
+    let { value = 0, minValue = 0, maxValue = 10 } = props;
+    if (props.rangeLinear) {
+      if (maxValue <= minValue) {
+        return 0;
+      }
+      let clamped = Math.min(maxValue, Math.max(minValue, value));
+      return (clamped - minValue) / (maxValue - minValue);
+    }
     // 确保返回值不超过1
     if (maxValue < value) {
       return 1;
@@ -57,7 +64,6 @@ export function useScoreApi(
   // 响应操作
   //-----------------------------------------------------
   function onClickStar(_index: number, _event: MouseEvent) {
-    console.log(_index, _event)
     // 最大星数
     let { stars = 5, minValue = 0, maxValue = 10 } = props;
     let star_val = Starts.value.scaledValue;
@@ -89,6 +95,20 @@ export function useScoreApi(
     let p = Math.min(1, n / stars)
 
     // 转换为值
+    if (props.rangeLinear) {
+      if (maxValue <= minValue) {
+        if (props.value !== minValue) {
+          emit('change', minValue);
+        }
+        return;
+      }
+      let lv = minValue + p * (maxValue - minValue);
+      lv = Math.min(maxValue, Math.max(minValue, lv));
+      if (lv !== props.value) {
+        emit('change', lv);
+      }
+      return;
+    }
     let v = Math.max(minValue, p * maxValue);
 
     // 可半星的，原来是半星，再点半星归零

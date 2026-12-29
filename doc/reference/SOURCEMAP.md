@@ -1,6 +1,6 @@
 ---
 title: 源码文档对照
-keywords: [SOURCEMAP, 源码对照, 路径映射]
+keywords: [SOURCEMAP, 源码对照, 路径映射, 源码反查, 源码映射, 文档回链]
 status: done
 ---
 
@@ -31,10 +31,8 @@ status: done
 | `src/lib/_features/use-tipable.ts` | [共享 Props](10.concepts/02-common-props.md) |
 | `src/lib/_features/use-docking.ts` | [共享 Props](10.concepts/02-common-props.md) |
 | `src/lib/_features/use-emit-adaptor.ts` | [事件绑定](10.concepts/03-event-binding.md) |
-| `src/lib/_features/use-options.ts` | [字典模型](10.concepts/06-dict-model.md)、[use-value-input](40.features/value/use-value-input.md) |
 | `src/lib/_features/use-dict.ts` | [字典模型](10.concepts/06-dict-model.md) |
 | `src/lib/_features/use-value-input.ts` | [use-value-input](40.features/value/use-value-input.md) |
-| `src/lib/_features/use-value-box.ts` | [use-value-input](40.features/value/use-value-input.md) |
 | `src/_type/lib-type-row-indent.ts` | [共享 Props](10.concepts/02-common-props.md) |
 | `src/lib/_tipbox/lib-tip-types.ts` | [共享 Props](10.concepts/02-common-props.md) |
 
@@ -134,7 +132,7 @@ status: done
 | `src/lib/_features/use-large-scrolling.ts`、`src/lib/view/table/TiTable.vue` | [use-large-scrolling 大列表渲染裁剪](40.features/interaction/use-large-scrolling.md) |
 | `src/_type/lib-type-row-indent.ts`、`src/lib/_features/use-row-indent.ts`、`src/lib/view/list/TiList.vue` | [use-row-indent 行缩进与展开图标](40.features/interaction/use-row-indent.md) |
 | `src/lib/_features/use-selectable.ts`、`src/lib/input/switcher/use-switcher.ts`、`src/lib/view/list/use-list.ts` | [use-selectable 列表选区](40.features/interaction/use-selectable.md) |
-| `src/lib/_features/use-std-list-item.ts`、`src/lib/input/box3/_fea/use-box-options-data.ts`、`src/lib/input/checklist/use-checklist.ts` | [use-std-list-item 列表项标准化](40.features/interaction/use-std-list-item.md) |
+| `src/lib/_features/use-std-list-item.ts`、`src/lib/input/radiolist/use-radio-list.ts`、`src/lib/input/checklist/use-checklist.ts` | [use-std-list-item 列表项标准化](40.features/interaction/use-std-list-item.md) |
 | `src/lib/_features/use-tree-data.ts`、`src/lib/view/tree-table/TiTreeTable.vue`、`src/lib/view/tree/TiTree.vue` | [use-tree-data 树型数据组织](40.features/interaction/use-tree-data.md) |
 | `src/lib/_features/use-viewport.ts`、`src/lib/edit/rich/prose/TiEditRichProse.vue`、`src/lib/input/num-unit/TiInputNumUnit.vue` | [use-viewport 容器尺寸监听](40.features/interaction/use-viewport.md) |
 
@@ -171,7 +169,7 @@ status: done
 | --- | --- |
 | `src/lib/action/actionbar/ItemAsAction.vue`、`src/lib/action/actionbar/TiActionBar.vue`、`src/lib/action/actionbar/build-action-bar-items.ts` | [TiActionBar 动作条](30.components/action/ti-action-bar.md) |
 | `src/lib/action/button/TiButton.vue`、`src/lib/action/button/ti-button-index.ts`、`src/lib/action/button/ti-button-types.ts` | [TiButton 按钮](30.components/action/ti-button.md) |
-| `src/lib/action/drop-tag/TiDropTag.vue`、`src/lib/action/drop-tag/ti-drop-tag-index.ts`、`src/lib/action/drop-tag/ti-drop-tag-types.ts` | [TiDropTag 下拉标签](30.components/action/ti-drop-tag.md) |
+| `src/lib/action/drop-tag/TiDropTag.vue`、`src/lib/action/drop-tag/use-drop-tag-api.ts`、`src/lib/action/drop-tag/ti-drop-tag-index.ts`、`src/lib/action/drop-tag/ti-drop-tag-types.ts` | [TiDropTag 下拉标签](30.components/action/ti-drop-tag.md) |
 | `src/lib/action/pager/TiPager.vue`、`src/lib/action/pager/ti-pager-index.ts`、`src/lib/action/pager/ti-pager-types.ts` | [TiPager 翻页器](30.components/action/ti-pager.md) |
 | `src/lib/action/sidebar/TiSidebar.vue`、`src/lib/action/sidebar/TiSidebarItem.vue`、`src/lib/action/sidebar/_support/use-sidebar-item.ts` | [TiSidebar 侧边导航](30.components/action/ti-sidebar.md) |
 | `src/lib/action/tabs/TiTabs.vue`、`src/lib/action/tabs/ti-tabs-index.ts`、`src/lib/action/tabs/ti-tabs-types.ts` | [TiTabs 标签组](30.components/action/ti-tabs.md) |
@@ -197,12 +195,12 @@ status: done
 | `src/lib/input/code/TiInputCode.vue`、`src/lib/input/code/ti-input-code-index.ts`、`src/lib/input/code/ti-input-code-types.ts` | [TiInputCode 编号输入](30.components/input/ti-input-code.md) |
 | `src/lib/input/color/TiInputColor.vue`、`src/lib/input/color/ti-input-color-index.ts`、`src/lib/input/color/ti-input-color-types.ts` | [TiInputColor 颜色框](30.components/input/ti-input-color.md) |
 | `src/lib/input/combo/TiInputCombo.vue`、`src/lib/input/combo/input-combo-types.ts`、`src/lib/input/combo/support/` | [TiInputCombo 复合输入框](30.components/input/ti-input-combo.md) |
-| `src/lib/_features/range/use-input-range-api.ts`、`src/lib/input/date-range/TiInputDateRange.vue`、`src/lib/input/date-range/daterange-types.ts` | [TiInputDateRange 日期范围](30.components/input/ti-input-date-range.md) |
+| `src/lib/_features/range/use-input-range-api.ts`、`src/lib/input/date-range/TiInputDateRange.vue`、`src/lib/input/date-range/daterange-types.ts`、`src/lib/input/date-range/use-daterange-api.ts` | [TiInputDateRange 日期范围](30.components/input/ti-input-date-range.md) |
 | `src/lib/input/date/TiInputDate.vue`、`src/lib/input/date/ti-input-date-index.ts`、`src/lib/input/datetime/ti-input-datetime-types.ts` | [TiInputDate 日期选择](30.components/input/ti-input-date.md) |
 | `src/lib/input/datetime/TiInputDatetime.vue`、`src/lib/input/datetime/ti-input-datetime-index.ts`、`src/lib/input/datetime/ti-input-datetime-types.ts` | [TiInputDatetime 日期时间框](30.components/input/ti-input-datetime.md) |
 | `src/lib/input/group/TiInputGroup.vue`、`src/lib/input/group/ti-input-group-api.ts`、`src/lib/input/group/ti-input-group-index.ts` | [TiInputGroup 输入控件组](30.components/input/ti-input-group.md) |
 | `src/lib/input/icon/TiInputIcon.vue`、`src/lib/input/icon/ti-input-icon-index.ts`、`src/lib/input/icon/ti-input-icon-types.ts` | [TiInputIcon 选择图标](30.components/input/ti-input-icon.md) |
-| `src/lib/input/lnglat/TiInputLngLat.vue`、`src/lib/input/lnglat/ti-input-lnglat-index.ts`、`src/lib/input/lnglat/ti-input-lnglat-types.ts` | [TiInputLngLat 经纬度](30.components/input/ti-input-lnglat.md) |
+| `src/lib/input/lnglat/TiInputLngLat.vue`、`src/lib/input/lnglat/ti-input-lnglat-index.ts`、`src/lib/input/lnglat/ti-input-lnglat-types.ts`、`src/lib/input/lnglat/use-input-lnglat-api.ts` | [TiInputLngLat 经纬度](30.components/input/ti-input-lnglat.md) |
 | `src/lib/input/multi-lines/TiInputMultiLines.vue`、`src/lib/input/multi-lines/ti-input-multi-lines-index.ts`、`src/lib/input/multi-lines/ti-input-multi-lines-types.ts` | [TiInputMultiLines 多行标签输入](30.components/input/ti-input-multi-lines.md) |
 | `src/lib/_features/range/use-input-range-api.ts`、`src/lib/input/num-range/TiInputNumRange.vue`、`src/lib/input/num-range/inrange-types.ts` | [TiInputNumRange 数字区间](30.components/input/ti-input-num-range.md) |
 | `src/lib/input/num-unit/TiInputNumUnit.vue`、`src/lib/input/num-unit/ti-input-num-unit-index.ts`、`src/lib/input/num-unit/ti-input-num-unit-types.ts` | [TiInputNumUnit 带单位数字](30.components/input/ti-input-num-unit.md) |
@@ -214,17 +212,17 @@ status: done
 | `src/lib/input/box3/TiInputBox3.vue`、`src/lib/input/box3/_fea/`、`src/lib/input/box3/ti-input-box3-index.ts` | [TiInput 输入框](30.components/input/ti-input.md) |
 | `src/lib/input/multi-droplist/TiMultiDroplist.vue`、`src/lib/input/multi-droplist/ti-multi-droplist-index.ts`、`src/lib/input/multi-droplist/ti-multi-droplist-types.ts` | [TiMultiDroplist 多选下拉框](30.components/input/ti-multi-droplist.md) |
 | `src/lib/input/radiolist/TiRadioList.vue`、`src/lib/input/radiolist/ti-radio-list-index.ts`、`src/lib/input/radiolist/ti-radio-list-types.ts` | [TiRadioList 单选列表](30.components/input/ti-radio-list.md) |
-| `src/lib/input/score/TiScore.vue`、`src/lib/input/score/ti-score-index.ts`、`src/lib/input/score/ti-score-types.ts` | [TiScore 评分条](30.components/input/ti-score.md) |
+| `src/lib/input/score/TiScore.vue`、`src/lib/input/score/ti-score-index.ts`、`src/lib/input/score/ti-score-types.ts`、`src/lib/input/score/use-score-api.ts` | [TiScore 评分条](30.components/input/ti-score.md) |
 | `src/lib/input/switcher/TiSwitcher.vue`、`src/lib/input/switcher/ti-switcher-index.ts`、`src/lib/input/switcher/ti-switcher-types.ts` | [TiSwitcher 开关组](30.components/input/ti-switcher.md) |
 | `src/lib/_features/use-boolean-input.ts`、`src/lib/input/toggle/TiToggle.vue`、`src/lib/input/toggle/ti-toggle-index.ts` | [TiToggle 拨动开关](30.components/input/ti-toggle.md) |
-| `src/lib/input/transfer/TiTransfer.vue`、`src/lib/input/transfer/ti-transfer-index.ts`、`src/lib/input/transfer/ti-transfer-types.ts` | [TiTransfer 穿梭框](30.components/input/ti-transfer.md) |
+| `src/lib/input/transfer/TiTransfer.vue`、`src/lib/input/transfer/ti-transfer-index.ts`、`src/lib/input/transfer/ti-transfer-types.ts`、`src/lib/input/transfer/use-transfer.ts` | [TiTransfer 穿梭框](30.components/input/ti-transfer.md) |
 
 ## src/lib 组件 · shelf/
 
 | 源码路径 | 文档 |
 | --- | --- |
 | `src/lib/shelf/block/TiBlock.vue`、`src/lib/shelf/block/ti-block-index.ts`、`src/lib/shelf/block/ti-block-types.ts` | [TiBlock 布局块](30.components/shelf/ti-block.md) |
-| `src/lib/shelf/calendar/TiCalendar.vue`、`src/lib/shelf/calendar/ti-calendar-index.ts`、`src/lib/shelf/calendar/ti-calendar-types.ts` | [TiCalendar 日历](30.components/shelf/ti-calendar.md) |
+| `src/lib/shelf/calendar/TiCalendar.vue`、`src/lib/shelf/calendar/use-ti-calendar-api.ts`、`src/lib/shelf/calendar/ti-calendar-index.ts`、`src/lib/shelf/calendar/ti-calendar-types.ts` | [TiCalendar 日历](30.components/shelf/ti-calendar.md) |
 | `src/lib/shelf/form/TiForm.vue`、`src/lib/shelf/form/ti-form-index.ts`、`src/lib/shelf/form/ti-form-types.ts` | [TiForm 表单](30.components/shelf/ti-form.md) |
 | `src/lib/_features/field/use-field-change.ts`、`src/lib/shelf/grid-fields/GFItField.vue`、`src/lib/shelf/grid-fields/TiGridFields.vue` | [TiGridFields 栅格字段组](30.components/shelf/ti-grid-fields.md) |
 | `src/lib/shelf/layout/grid/TiLayoutGrid.vue`、`src/lib/shelf/layout/grid/ti-layout-grid-index.ts`、`src/lib/shelf/layout/grid/ti-layout-grid-types.ts` | [TiLayoutGrid 栅格布局](30.components/shelf/ti-layout-grid.md) |
@@ -257,7 +255,7 @@ status: done
 | --- | --- |
 | `src/lib/view/falls/TiFalls.vue`、`src/lib/view/falls/ti-falls-index.ts`、`src/lib/view/falls/ti-falls-types.ts` | [TiFalls 瀑布贴](30.components/view/ti-falls.md) |
 | `src/lib/view/html-page/TiHtmlPage.vue`、`src/lib/view/html-page/html-page-index.ts`、`src/lib/view/html-page/html-page-types.ts` | [TiHtmlPage HTML页面](30.components/view/ti-html-page.md) |
-| `src/lib/view/lbs-map/TiLbsMap.vue`、`src/lib/view/lbs-map/draw/`、`src/lib/view/lbs-map/gis/` | [TiLbsMap 地图](30.components/view/ti-lbs-map.md) |
+| `src/lib/view/lbs-map/TiLbsMap.vue`、`src/lib/view/lbs-map/use-lbs-map.ts`、`src/lib/view/lbs-map/use-lbs-map-tiles.ts`、`src/lib/view/lbs-map/draw/`、`src/lib/view/lbs-map/gis/` | [TiLbsMap 地图](30.components/view/ti-lbs-map.md) |
 | `src/lib/view/list/TiList.vue`、`src/lib/view/list/ti-list-index.ts`、`src/lib/view/list/ti-list-types.ts` | [TiList 列表](30.components/view/ti-list.md) |
 | `src/lib/view/loading/TiLoading.vue`、`src/lib/view/loading/ti-loading-index.ts` | [TiLoading 加载标牌](30.components/view/ti-loading.md) |
 | `src/lib/view/process/TiProcess.vue`、`src/lib/view/process/ti-process-index.ts`、`src/lib/view/process/ti-process-types.ts` | [TiProcess 处理过程](30.components/view/ti-process.md) |
@@ -275,5 +273,15 @@ status: done
 | `src/index.ts`、`src/lib/action/button/`、`src/lib/index.ts` | [仓库源码布局](101.dev/01-source-layout.md) |
 | `src/lib/action/button/ti-button-index.ts`、`src/lib/input/all-input.ts`、`src/lib/input/text/ti-input-text-index.ts` | [新增一个组件](101.dev/02-add-component.md) |
 | `src/test/core/num.test.ts`、`src/test/setup.ts` | [Vitest 测试约定](101.dev/03-testing.md) |
-| — | [构建与发布](101.dev/04-build-and-release.md) |
+| `package.json`、`vite.config.ts`、`tsconfig.json`、`tsconfig.build.json`、`src/index.ts`、`src/assets/style/` | [构建与发布](101.dev/04-build-and-release.md) |
 | `src/lib/lib-com-types.ts` | [文档与弃用规则](101.dev/05-doc-and-deprecation.md) |
+
+## 分区 README 源码回链
+
+| 源码路径 | 文档 |
+| --- | --- |
+| `src/index.ts`、`src/core/ti-coms.ts` | [入门](00.start-here/README.md) |
+| `src/core/ti-coms.ts`、`src/_type/core-types.ts`、`src/core/ti-exports.ts` | [核心概念机制](10.concepts/README.md) |
+| `src/index.ts`、`src/lib/index.ts`、`src/lib/lib-com-types.ts` | [开发者参考手册](101.dev/README.md) |
+| `src/core/ti-exports.ts` | [core 工具命名空间](20.core-utils/README.md) |
+| `src/index.ts`、`src/core/ti-coms.ts` | [TiJS 参考手册](README.md) |

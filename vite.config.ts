@@ -6,10 +6,22 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [vue()],
   resolve: {
-    alias: {
-      //'vue': 'vue/dist/vue.esm-bundler.js',
-      "@site0/tijs/sass": path.resolve(__dirname, "src/assets/style"),
-    },
+    alias: [
+      // 源码内部以 "@site0/tijs" 自引用；库构建时精确绑定源码入口，避免命中 exports 或旧 dist 产生双实例。
+      {
+        find: /^@site0\/tijs$/,
+        replacement: path.resolve(__dirname, "src/index.ts"),
+      },
+      // 5 处历史相对自引用 "../../.." 均指向 src/index.ts 的公共导出；显式绑定避免解析到仓库根 .d.ts。
+      {
+        find: /^\.\.\/\.\.\/\.\.$/,
+        replacement: path.resolve(__dirname, "src/index.ts"),
+      },
+      {
+        find: "@site0/tijs/sass",
+        replacement: path.resolve(__dirname, "src/assets/style"),
+      },
+    ],
   },
   css: {
     preprocessorOptions: {
@@ -24,9 +36,7 @@ export default defineConfig({
   },
   test: {
     setupFiles: ["./src/test/setup.ts"],
-    // 源码里的 `@site0/tijs` 是自引用；Vitest 的 SSR 解析会命中
-    // package.json 的 `import: ./index.d.ts`，运行时拿不到实现。
-    // 单测里显式指向已构建的 ESM 包，和浏览器构建的行为一致。
+    // 测试显式验证已构建的 ESM 包；运行测试前先 `npm run build`。
     alias: {
       "@site0/tijs": path.resolve(__dirname, "dist/tijs.es.js"),
     },
@@ -37,7 +47,7 @@ export default defineConfig({
     outDir: "dist",
     assetsDir: "./assert",
     lib: {
-      entry: "index.d.ts",
+      entry: path.resolve(__dirname, "src/index.ts"),
       name: "Ti",
       fileName: (format) => `tijs.${format}.js`,
     },

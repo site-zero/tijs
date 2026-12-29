@@ -5,8 +5,8 @@ export default {
   name: 'quickinput',
   text: 'i18n:ti-input-date-example-quickinput',
   comConf: {
-    value: '2024-05-1',
-    format: 'd MMM yyyy - EEEE',
+    value: '2024-05-01',
+    format: 'yyyy-MM-dd',
     quickInputMode: 'dmy',
   } as InputDatetimeProps,
 } as ComPropExample;

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-  import { ListSelectEmitInfo, TiList } from "@site0/tijs";
+  import { ListSelectEmitInfo, TiList, useReadonly } from "@site0/tijs";
   import _ from "lodash";
   import { computed, watch } from "vue";
   import { RadioListEmitter, RadioListProps } from "./ti-radio-list-types";
@@ -15,6 +15,8 @@
   });
   //-----------------------------------------------------
   const _list = computed(() => useRadioList(props));
+  const _readonly = computed(() => useReadonly(props));
+  const isReadonly = computed(() => _readonly.value.isReadonly(props.value));
   //-----------------------------------------------------
   const checkedIds = computed(() => {
     if (_.isNil(props.value)) return {};
@@ -22,6 +24,7 @@
   });
   //-----------------------------------------------------
   function onSelect(payload: ListSelectEmitInfo) {
+    if (isReadonly.value) return;
     let ids = payload.checkedIds;
     let val = ids.length > 0 ? ids[0] : null;
     //console.log('onSelect', val);
@@ -49,7 +52,7 @@
     :marker-icons="['zmdi-circle-o', 'zmdi-dot-circle']"
     :showIndexFrom="props.showIndexFrom"
     :max-checked="1"
-    :can-select="true"
+    :can-select="!isReadonly"
     :showChecker="true"
     :currentId="null"
     :checkedIds="checkedIds"
