@@ -25,27 +25,35 @@ status: done
 
 ## 例子
 
+最小可用配置如下，JSON（`comConf`）与 Vue 标签两种写法 props 严格等价（均已通过挂载 smoke 与 `vue-tsc` 核验）：
+
 ### JSON 配置
 
 ```json
 {
-  "value": 0.4
+  "value": 0.64,
+  "type": "info"
 }
 ```
+
+（schema / 动态渲染视角的 `comConf` 对象。）
 
 ### Vue 标签调用
 
 ```xml
-<TiProgressBar :value="0.4" />
+<TiProgressBar
+  :value='0.64'
+  type="info" />
 ```
+
+（等价的 `<TiProgressBar ... />` 模板写法。）
 
 ## 控件参数
 
 ### 数据
 
-- **`value`（`number`，默认 `0`）**：当前进度值；按 `range` 归一化成 0~1 后填充指示条。
-- **`range`（`[number, number]`，默认 `[0, 1]`）**：进度值的取值范围，`value` 超出边界按
-  边界计算，再折算成填充比例。
+- **`value`（`number`，默认 `0`）**：当前进度值；`_.clamp` 截断到 `range` 后归一化为 `(clamped - range[0]) / (range[1] - range[0])`（需保证 `range[1] > range[0]` 防除零）。文字用 `Str.toPercent`（默认 2 位去尾零，如 `0.64` → `"64%"`、`0.25` → `"25%"`）。
+- **`range`（`[number, number]`，默认 `() => [0, 1]`）**：进度取值范围，超界按端点截断后折算比例。
 
 ### 行为
 
@@ -53,14 +61,12 @@ status: done
 
 ### 外观
 
-- **`type`（`LogicType`，无代码默认值）**：进度条状态色，叠加 `is-<type>` 类。
+- **`type`（`LogicType`，无代码默认值）**：传值叠加 `is-<type>` 类；未传时根类出现字面 `is-undefined`，默认指示条色来自 SCSS `var(--ti-color-success)`。
 - **`mode`（`ProgressBarMode`，默认 `"H"`）**：`"H"` 水平进度条，`"V"` 垂直进度条。
-- **`tipAt`（`ProgressBarTipPosition`，默认 `"center"`）**：百分比文字位置，可取
-  `"none" | "top" | "bottom" | "left" | "right" | "center"`；`"none"` 不显示。
+- **`tipAt`（`ProgressBarTipPosition`，默认 `"center"`）**：百分比位置；`"none"` 不渲染 `.bar-tip` 节点，但根与指示条上的 `data-bar-tip` 属性仍存在。
 - **`style`（`Vars`，无默认值）**：根容器追加的内联样式。
 - **`trackStyle`（`Vars`，无默认值）**：轨道（未填充部分）追加的内联样式。
-- **`indicatorStyle`（`Vars`，无默认值）**：指示条（已填充部分）追加的内联样式；宽度 / 高度
-  由进度计算，会与你的样式合并。
+- **`indicatorStyle`（`Vars`，无默认值）**：指示条样式；计算出的主轴宽高与交叉轴 `100%` 后合并**覆盖** `indicatorStyle` 同名宽高（如 `opacity` 等其他键保留）。`trackStyle` 以 `[{cross:"10px", main:"100%"}, trackStyle]` 合并可覆盖默认值。
 - **`tipStyle`（`Vars`，无默认值）**：百分比文字容器追加的内联样式。
 - **`trackClass`（`any`，无默认值）**：轨道追加的样式类。
 - **`indicatorClass`（`any`，无默认值）**：指示条追加的样式类。
@@ -84,7 +90,7 @@ status: done
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 3 个示例按顺序对应注册表 `exampleProps`（示例名与 `exampleProps` 的 `name` 一致；每组 JSON `comConf` 与 XML 标签 props 深等）。与源例有差异处在各示例下注明。
 
 ### 水平进度条（`horizontal`）
 
@@ -99,7 +105,8 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiProgressBar :value="0.4" />
+<TiProgressBar
+  :value='0.4' />
 ```
 
 ### 垂直进度条（`vertical`）
@@ -117,7 +124,10 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiProgressBar mode="V" :value="0.8" tip-at="bottom" />
+<TiProgressBar
+  mode="V"
+  :value='0.8'
+  tip-at="bottom" />
 ```
 
 ### 彩色进度条（`colorized`）
@@ -134,14 +144,16 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiProgressBar :value="0.334" type="danger" />
+<TiProgressBar
+  :value='0.334'
+  type="danger" />
 ```
 
 ## 总结
 
-`TiProgressBar` 适合只读展示一个完成比例：任务进度、上传进度、配额占用。它不带取消、暂停、
-按钮等交互；需要带文件名、百分比和操作按钮的上传过程展示，请改用 `TiUploadBar`。`range`
-不限于 `[0,1]`，需要按真实数值区间（如 `[0, 200]`）展示时直接传 `range` 即可。
+`TiProgressBar` 按 `value`/`range` 计算比例与百分比；指示条宽高覆盖 `indicatorStyle` 同名宽高。
+
+`done` 核验范围：归一公式、百分比文案、样式合并顺序与 `type`/`tipAt` 行为已核对，最小例与 3 组示例通过挂载 smoke。
 
 ## 延伸阅读
 

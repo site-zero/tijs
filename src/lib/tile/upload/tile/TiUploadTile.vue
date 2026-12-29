@@ -68,6 +68,7 @@
       getTarget: () => $main.value,
       emit,
       isInProgress: () => _tile.InProgress.value,
+      isReadonly: () => !!props.readonly,
       canReplace: () => props.canReplace,
       hasValue: () => !props.nilValue,
     })

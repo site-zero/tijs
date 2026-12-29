@@ -17,10 +17,10 @@
       css["--item-fontsz"] = `var(--ti-fontsz-${props.itemFontSize})`;
     }
     if (props.itemPadding) {
-      css["--item-boxpad"] = `var(--ti-box-pad-${props.itemFontSize})`;
+      css["--item-boxpad"] = `var(--ti-box-pad-${props.itemPadding})`;
     }
     if (props.itemRadius) {
-      css["--item-radius"] = `var(--ti-measure-r-${props.itemFontSize})`;
+      css["--item-radius"] = `var(--ti-measure-r-${props.itemRadius})`;
     }
     if (props.type) {
       css["--item-color"] = `var(--ti-color-${props.type})`;

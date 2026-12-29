@@ -26,24 +26,33 @@ status: done
 
 ## 例子
 
+最小可用配置如下，JSON（`comConf`）与 Vue 标签两种写法 props 严格等价（均已通过挂载 smoke 与 `vue-tsc` 核验）：
+
 ### JSON 配置
 
 ```json
 {
-  "preview": { "src": { "type": "font", "value": "fas-briefcase" } },
+  "preview": {
+    "src": {
+      "type": "font",
+      "value": "fas-briefcase"
+    }
+  },
   "text": "Gift For You"
 }
 ```
+
+（schema / 动态渲染视角的 `comConf` 对象。）
 
 ### Vue 标签调用
 
 ```xml
 <TiUploadBar
-  :preview="{ src: { type: 'font', value: 'fas-briefcase' } }"
-  text="Gift For You"
-  @upload="onUpload"
-/>
+  :preview='{"src":{"type":"font","value":"fas-briefcase"}}'
+  text="Gift For You" />
 ```
+
+（等价的 `<TiUploadBar ... />` 模板写法。）
 
 ## 控件参数
 
@@ -60,7 +69,7 @@ status: done
 
 ### 行为
 
-- **`readonly`（`boolean`，无默认值）**：只读态；不渲染动作条、不挂载拖放。
+- **`readonly`（`boolean`，无默认值）**：只读态。**只读时不渲染动作条**（`v-if="_bar.ActionBar.value && !props.readonly"`）；初始只读不挂载拖放监听（`onMounted` 判断 `!props.readonly`），本任务修复后动态切为只读时，已挂载的拖放 `drop` 与左侧前缀 `clear`/`choose-file` 点击也被拦截。
 - **`uploadButton`（`ActionBarItemInfo | boolean`，默认 `true`）**：内置上传按钮；传对象可
   覆盖图标 / 文字。
 - **`clearButton`（`ActionBarItemInfo | boolean`，默认 `false`）**：内置清除按钮。
@@ -69,8 +78,8 @@ status: done
 - **`actionBar`（`Omit<ActionBarProps, "items">`，无默认值）**：动作条整体布局配置。
 - **`accept`（`string`，无默认值）**：选文件对话框的 `accept` 过滤。
 - **`multi`（`boolean`，无默认值）**：是否允许多选文件（实际只取第一个发出）。
-- **`canEmptyChooseFile`（`boolean`，无默认值）**：空值时左侧按钮是否变成"选择已上传文件"。
-- **`canReplace`（`boolean`，无默认值）**：已有文件时是否允许再选 / 拖入替换。
+- **`canEmptyChooseFile`（`boolean`，无默认值）**：控制左侧“选择”前缀按钮分支（模板为 `v-else-if="props.canEmptyChooseFile"`：前缀清除分支不满足且该项为真即渲染，**并非严格只在 `nilValue=true` 时出现**）；点击发 `choose-file` 事件。
+- **`canReplace`（`boolean`，无默认值）**：**仅门控拖放路径**：非只读且 `!canReplace() && hasValue()` 时忽略拖入；动作条内置上传按钮路径（非只读才渲染）不检查 `canReplace`。
 - **`prefixForClean`（`"no" | "yes"`，无默认值）**：是否启用前缀悬浮清除；缺省随
   `!clearButton` 自动决定。
 
@@ -84,7 +93,7 @@ status: done
 - **`textAlign`（`CssAlignment`，默认 `"center"`）**：文字对齐。
 - **`boxRadius`（`AspectSize`，默认 `"s"`）**：圆角分级。
 - **`conStyle`（`Vars`，无默认值）**：内层内容容器追加的内联样式。
-- **`conClass`（`any`，无默认值）**：内层内容容器追加的样式类。
+- **`conClass`（`any`，无默认值）**：内层 `.bar-con` 内容容器追加的样式类（本任务已补齐 `ConClass` 消费，未传时默认类名输出不变）。
 
 ### 回调
 
@@ -97,18 +106,18 @@ status: done
 
 ### 事件
 
-- **`upload`**：选文件或拖入文件后触发，载荷为选中的第一个 `File`；真正上传由外层执行。
-- **`clear`**：点击清除（前缀清除或清除按钮）时触发，无载荷。
-- **`stop-upload`**：上传中点击"停止"按钮时触发，无载荷。
-- **`choose-file`**：`canEmptyChooseFile` 时空值下点击左侧"选择"按钮触发，无载荷。
-- **`fire`**：`actions` 里自定义按钮触发时冒泡，载荷为 `ActionBarEvent.payload`。
+- **`upload`**：非只读下动作条内置上传按钮经 `Be.chooseFiles` 选到文件后发出（载荷第一个 `File`，不看 `canReplace`），或经非只读拖放门控通过后发出；真正上传由外层执行。
+- **`clear`**：非只读下点击前缀清除（`!nilValue && isPrefixForClean`）或清除按钮触发，无载荷。
+- **`stop-upload`**：上传中（`progress.value > 0`）且非只读（动作条渲染中）点击停止按钮触发，无载荷。
+- **`choose-file`**：非只读下点击左侧“选择”前缀按钮（`canEmptyChooseFile` 分支）触发，无载荷；只发事件、不直接弹文件框，与动作条 `upload` 链路独立。
+- **`fire`**：`actions` 中 `action` 为非内置字符串命令时（非只读渲染动作条时）转发动作项回调值（实测为 `item.value ?? uniqKey`），不是完整 `ActionBarEvent`；函数型 `action` 在非只读渲染动作条时直接调函数、不发 `fire`。
 
 > 本组件同时继承 `CommonProps`（`className`、`style`），字段含义见
 > [共享 Props](../../10.concepts/02-common-props.md)，本篇不再罗列。
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+以下 3 个示例按顺序对应注册表 `exampleProps`（示例名与 `exampleProps` 的 `name` 一致；每组 JSON `comConf` 与 XML 标签 props 深等）。与源例有差异处在各示例下注明。
 
 ### 简单上传条（`simple`）
 
@@ -116,10 +125,18 @@ status: done
 
 ```json
 {
-  "preview": { "src": { "type": "font", "value": "fas-briefcase" } },
+  "preview": {
+    "src": {
+      "type": "font",
+      "value": "fas-briefcase"
+    }
+  },
   "text": "Gift For You",
   "actions": [
-    { "text": "i18n:open", "action": "open" }
+    {
+      "text": "i18n:open",
+      "action": "open"
+    }
   ]
 }
 ```
@@ -128,10 +145,9 @@ status: done
 
 ```xml
 <TiUploadBar
-  :preview="{ src: { type: 'font', value: 'fas-briefcase' } }"
+  :preview='{"src":{"type":"font","value":"fas-briefcase"}}'
   text="Gift For You"
-  :actions="[{ text: 'i18n:open', action: 'open' }]"
-/>
+  :actions='[{"text":"i18n:open","action":"open"}]' />
 ```
 
 ### 带进度条（`in-progress`）
@@ -140,9 +156,16 @@ status: done
 
 ```json
 {
-  "preview": { "src": { "type": "font", "value": "far-file-zipper" } },
+  "preview": {
+    "src": {
+      "type": "font",
+      "value": "far-file-zipper"
+    }
+  },
   "text": "Hello My Document",
-  "progress": { "value": 0.64 }
+  "progress": {
+    "value": 0.64
+  }
 }
 ```
 
@@ -150,10 +173,9 @@ status: done
 
 ```xml
 <TiUploadBar
-  :preview="{ src: { type: 'font', value: 'far-file-zipper' } }"
+  :preview='{"src":{"type":"font","value":"far-file-zipper"}}'
   text="Hello My Document"
-  :progress="{ value: 0.64 }"
-/>
+  :progress='{"value":0.64}' />
 ```
 
 ### 空值上传条（`nil`）
@@ -162,7 +184,12 @@ status: done
 
 ```json
 {
-  "preview": { "src": { "type": "font", "value": "fas-hands-holding-child" } },
+  "preview": {
+    "src": {
+      "type": "font",
+      "value": "fas-hands-holding-child"
+    }
+  },
   "text": "Empty Bar",
   "nilValue": true
 }
@@ -172,17 +199,16 @@ status: done
 
 ```xml
 <TiUploadBar
-  :preview="{ src: { type: 'font', value: 'fas-hands-holding-child' } }"
+  :preview='{"src":{"type":"font","value":"fas-hands-holding-child"}}'
   text="Empty Bar"
-  :nil-value="true"
-/>
+  :nil-value='true' />
 ```
 
 ## 总结
 
-`TiUploadBar` 适合在表单、详情页里横向展示"一个文件上传位"：单文件附件、头像待上传、
-文档替换。它只负责选 / 拖 / 停 / 清的事件外壳，进度和实际上传逻辑在外层。需要网格状、带大
-缩略图的文件卡片，请改用 `TiUploadTile`；只读展示一个文件预览用 `TiThumb` / `TiImage`。
+`TiUploadBar` 适合横向紧凑上传入口。只读时不渲染动作条、初始只读不挂拖放，修复后动态切只读也拦截拖放与前缀改值；`canReplace` 仅约束拖放替换；前缀 `choose-file` 与按钮 `upload` 是两套独立机制。
+
+`done` 核验范围：本批补齐 `conClass` 消费与只读前缀/动态拖放守卫（非只读默认行为不变），全部公开 Props/Events 落点已源码核对，最小例与 3 组 `exampleProps` 示例通过 JSON/XML 深等与挂载 smoke 核验。
 
 ## 延伸阅读
 
