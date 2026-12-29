@@ -142,6 +142,7 @@
   //-------------------------------------------------------
   const isInRenderZone = computed(() => useLargeScrolling(scrolling));
   const TopClass = computed(() => CssUtils.mergeClassName(props.className));
+  const TopStyle = computed(() => CssUtils.toStyle(props.style));
   //-------------------------------------------------------
   const _table_column_map = computed(() => buildTableColumnsMap(props));
   const AllTableColumns = computed(() => {
@@ -400,7 +401,7 @@
   //-------------------------------------------------------
 </script>
 <template>
-  <div class="ti-table" :class="TopClass">
+  <div class="ti-table" :class="TopClass" :style="TopStyle">
     <slot name="head">
       <TiTextSnippet
         v-if="props.head"

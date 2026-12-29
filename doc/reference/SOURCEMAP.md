@@ -257,7 +257,7 @@ status: done
 | --- | --- |
 | `src/lib/view/falls/TiFalls.vue`、`src/lib/view/falls/ti-falls-index.ts`、`src/lib/view/falls/ti-falls-types.ts` | [TiFalls 瀑布贴](30.components/view/ti-falls.md) |
 | `src/lib/view/html-page/TiHtmlPage.vue`、`src/lib/view/html-page/html-page-index.ts`、`src/lib/view/html-page/html-page-types.ts` | [TiHtmlPage HTML页面](30.components/view/ti-html-page.md) |
-| `src/lib/view/lbs-map/TiLbsMap.vue`、`src/lib/view/lbs-map/draw/`、`src/lib/view/lbs-map/gis/` | [TiLbsMap 地图](30.components/view/ti-lbs-map.md) |
+| `src/lib/view/lbs-map/TiLbsMap.vue`、`src/lib/view/lbs-map/use-lbs-map.ts`、`src/lib/view/lbs-map/use-lbs-map-tiles.ts`、`src/lib/view/lbs-map/draw/`、`src/lib/view/lbs-map/gis/` | [TiLbsMap 地图](30.components/view/ti-lbs-map.md) |
 | `src/lib/view/list/TiList.vue`、`src/lib/view/list/ti-list-index.ts`、`src/lib/view/list/ti-list-types.ts` | [TiList 列表](30.components/view/ti-list.md) |
 | `src/lib/view/loading/TiLoading.vue`、`src/lib/view/loading/ti-loading-index.ts` | [TiLoading 加载标牌](30.components/view/ti-loading.md) |
 | `src/lib/view/process/TiProcess.vue`、`src/lib/view/process/ti-process-index.ts`、`src/lib/view/process/ti-process-types.ts` | [TiProcess 处理过程](30.components/view/ti-process.md) |

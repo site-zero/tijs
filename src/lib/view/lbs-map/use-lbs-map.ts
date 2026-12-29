@@ -5,6 +5,7 @@ import { Icons, Num } from "../../../core";
 import { useKeep } from "../../_features";
 import { translateCoordsForLatlngObj } from "./gis/use-lbs-coords";
 import { tidyLatLngData } from "./gis/use-lbs-support";
+import { resolveLbsMapTileLayerInputs } from "./use-lbs-map-tiles";
 import {
   getLbsMapStdTileLayer,
   isLngLatObj,
@@ -132,7 +133,7 @@ export function useLbsMap(
     if (/^(https?:\/\/|\/)/.test(src)) {
       return src;
     }
-    return `${props.imageIconBase}${src}`;
+    return `${props.imageIconBase ?? ""}${src}`;
   }
   //--------------------------------------
   function GeoStr(v?: number) {
@@ -184,13 +185,19 @@ export function useLbsMap(
   //--------------------------------------
   // 数据转换方法
   //--------------------------------------
-  const _val_coords = props.valueCoords ?? "WGS84";
-  //--------------------------------------
   function trans_obj_from_tiles_to_value(obj: LngLatObj) {
-    return translateCoordsForLatlngObj(_dc.baseTileCoords, _val_coords, obj);
+    return translateCoordsForLatlngObj(
+      _dc.baseTileCoords,
+      props.valueCoords ?? "WGS84",
+      obj
+    );
   }
   function trans_obj_from_value_to_tiles(obj: LngLatObj) {
-    return translateCoordsForLatlngObj(_val_coords, _dc.baseTileCoords, obj);
+    return translateCoordsForLatlngObj(
+      props.valueCoords ?? "WGS84",
+      _dc.baseTileCoords,
+      obj
+    );
   }
   //--------------------------------------
   // 地图控制方法
@@ -325,18 +332,15 @@ export function useLbsMap(
 }
 
 export function getBaseTileCoords(props: LbsMapProps): LbsMapValueCoords {
-  if (_.isEmpty(props.tileLayer)) {
-    return "WGS84";
-  }
-  let tl = _.first(_.concat(props.tileLayer ?? []));
+  const tl = _.first(resolveLbsMapTileLayerInputs(props));
   if (!tl) {
     return "WGS84";
   }
-  let tile: LbsMapTileLayer;
+  let tile: LbsMapTileLayer | undefined;
   if (isLbsMapStdTileType(tl)) {
     tile = getLbsMapStdTileLayer(tl);
-  } else {
+  } else if (typeof tl === "object") {
     tile = tl;
   }
-  return tile.coords ?? "WGS84";
+  return tile?.coords ?? "WGS84";
 }

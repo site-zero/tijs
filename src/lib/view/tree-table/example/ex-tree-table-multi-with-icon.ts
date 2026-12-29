@@ -10,6 +10,8 @@ export default {
     multi: true,
     currentId: null,
     checkedIds: {},
+    columns: [{ name: 'id', width: 80 }, { name: 'pid', width: 80 }, { name: 'text' }],
+    isNodeOpen: 5,
     canSelect: false,
     showChecker: true,
     data: getListData({ icon: true, tip: false }),
