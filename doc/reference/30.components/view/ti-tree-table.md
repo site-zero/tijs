@@ -93,9 +93,7 @@ status: draft
 
 ## 更多例子
 
-`TiTreeTableInfo.exampleProps` 共 5 项（`simple`、`with_icon`、`with_tip`、`multi_with_icon`、`multi_with_tip`）。原例有 `columns:[]`/缺 `columns`、数据缺 `id`/`pid`、`currentId:3` 错位；已修示例源码：`mock_data.ts` 每项补 `id`（同 `value` 1..6）与 `pid`（2,3→1、4,5→2、6→3，单根多层树），5 例统一 `columns`（`id` 80、`pid` 80、`text`）与 `isNodeOpen:5`（无展开按钮现状下全层级可见）。
-
-下面逐项给出与修正后注册表**结构一致、且字段值一致的最小 `data` 节选**（`data` 每项只展示非长提示字段，`icon`/`tip` 按源码 `getListData` 参数附加，完整长 `tip` 字符串与生成函数见 `src/lib/view/tree-table/example/mock_data.ts`）。它们不再是「换成一套假层级配置冒充注册表」，而是真实反映修正后注册示例的数据、列与交互开关。
+`TiTreeTableInfo.exampleProps` 共 5 项（`simple`、`with_icon`、`with_tip`、`multi_with_icon`、`multi_with_tip`）。源例 `data` 由同目录 `mock_data.ts` 的 `getListData` 生成 6 行（`id` 为 1..6，`pid` 关系：2,3→1、4,5→2、6→3）。文档各例统一保留源例第 1、3 两行（根 `id=1` 与子节点 `id=3`，`pid: 1` 引用闭合；`simple` 的 `currentId: 3` 与 `checkedIds` 键 `"3"` 仍在候选内），并保留 `columns` 的 `id`、`pid`、`text` 三列以在无展开箭头 UI 的现状下看清层级。每组 JSON 与 XML 字段和值严格等价（内联同一组数据）。
 
 ### 简单树状表格（`simple`）
 
@@ -106,20 +104,27 @@ status: draft
   "columns": [{"name":"id","width":80},{"name":"pid","width":80},{"name":"text"}],
   "isNodeOpen": 5,
   "className": "border-solid fit-parent",
-  "size": "b",
   "currentId": 3,
   "checkedIds": {"3":true},
-  "data": [{"id":1,"value":1,"text":"This is a DOG"},{"id":2,"value":2,"pid":1,"text":"This is a CAT"},{"id":3,"value":3,"pid":1,"text":"This is a HIPPO"}]
+  "data": [{"id":1,"value":1,"text":"This is a DOG"},{"id":3,"value":3,"pid":1,"text":"This is a HIPPO"}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTreeTable :columns="columns" :is-node-open="5" :data="treeData" :current-id="3" :checked-ids="{ '3': true }" />
+<TiTreeTable
+  :columns='[{"name":"id","width":80},{"name":"pid","width":80},{"name":"text"}]'
+  :is-node-open="5"
+  class-name="border-solid fit-parent"
+  :current-id="3"
+  :checked-ids='{"3":true}'
+  :data='[{"id":1,"value":1,"text":"This is a DOG"},{"id":3,"value":3,"pid":1,"text":"This is a HIPPO"}]' />
 ```
 
-> `comConf` 完整 `data` 为 `getListData({ icon: false, tip: false })` 的 6 项（以上列前 3 项示意，`id`/`value`/`pid`/`text` 字段一致）；`simple` 的 `columns`、`isNodeOpen`、`className`、`size`、`currentId`、`checkedIds` 与注册表完全一致。
+省略源例 `size`（`ex-tree-table-simple.ts` 第 13 行）：`TreeTableProps` 类型未声明 `size`（`ti-tree-table-types.ts` 为 `Omit<TableProps, 'data'>` 等交叉类型），为使精简配置直接通过严格 `TreeTableProps` 类型断言而移除。 `data` 补为上述源字段精简的 2 行，补齐原 JSON 节选写全必填键。
+
+> 文档为精简示意（data 保留父子闭合的 2 个代表节点并省略类型外的 size）；完整数据与源配置见源码 `src/lib/view/tree-table/example/ex-tree-table-simple.ts`（exampleProps key：`simple`）。
 
 ### 带图标（`with_icon`）
 
@@ -130,19 +135,27 @@ status: draft
   "columns": [{"name":"id","width":80},{"name":"pid","width":80},{"name":"text"}],
   "isNodeOpen": 5,
   "className": "border-dashed fit-parent",
-  "size": "b",
   "currentId": null,
-  "checkedIds": {}
+  "checkedIds": {},
+  "data": [{"id":1,"value":1,"text":"This is a DOG","icon":"fas-dog"},{"id":3,"value":3,"pid":1,"text":"This is a HIPPO","icon":"fas-hippo"}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTreeTable :columns="columns" :is-node-open="5" class="border-dashed fit-parent" size="b" :data="treeData" />
+<TiTreeTable
+  :columns='[{"name":"id","width":80},{"name":"pid","width":80},{"name":"text"}]'
+  :is-node-open="5"
+  class-name="border-dashed fit-parent"
+  :current-id="null"
+  :checked-ids='{}'
+  :data='[{"id":1,"value":1,"text":"This is a DOG","icon":"fas-dog"},{"id":3,"value":3,"pid":1,"text":"This is a HIPPO","icon":"fas-hippo"}]' />
 ```
 
-> `with_icon` 注册表 `data` 为 `getListData({ icon: true, tip: false })`（6 项带 `icon`、无 `tip`），行数据图标字段当前只作普通字段存在于节点数据中；`getRowIcon` 不再像原错误文档那样配置不存在的树图标渲染承诺。
+省略源例 `size`（`ex-tree-table-with-icon.ts` 第 12 行）：`TreeTableProps` 类型未声明 `size`（`ti-tree-table-types.ts` 为 `Omit<TableProps, 'data'>` 等交叉类型），为使精简配置直接通过严格 `TreeTableProps` 类型断言而移除。 原 JSON 节选漏写的 `data` 已补 2 行（对应 `icon: true, tip: false`，含 `icon`）。
+
+> 文档为精简示意（data 补齐源例 2 行含 icon 数据并省略类型外的 size）；完整数据与源配置见源码 `src/lib/view/tree-table/example/ex-tree-table-with-icon.ts`（exampleProps key：`with_icon`）。
 
 ### 带备注（`with_tip`）
 
@@ -153,19 +166,27 @@ status: draft
   "columns": [{"name":"id","width":80},{"name":"pid","width":80},{"name":"text"}],
   "isNodeOpen": 5,
   "className": "tip-block fit-parent",
-  "size": "m",
   "currentId": null,
-  "checkedIds": {}
+  "checkedIds": {},
+  "data": [{"id":1,"value":1,"text":"This is a DOG","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"id":3,"value":3,"pid":1,"text":"This is a HIPPO","tip":"Hippo like bath"}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTreeTable :columns="columns" :is-node-open="5" class="tip-block fit-parent" size="m" :data="treeData" />
+<TiTreeTable
+  :columns='[{"name":"id","width":80},{"name":"pid","width":80},{"name":"text"}]'
+  :is-node-open="5"
+  class-name="tip-block fit-parent"
+  :current-id="null"
+  :checked-ids='{}'
+  :data='[{"id":1,"value":1,"text":"This is a DOG","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"id":3,"value":3,"pid":1,"text":"This is a HIPPO","tip":"Hippo like bath"}]' />
 ```
 
-> `with_tip` 注册表 `data` 为 `getListData({ icon: false, tip: true })`（6 项带 `tip`、无 `icon`）。
+省略源例 `size`（`ex-tree-table-with-tip.ts` 第 13 行）：`TreeTableProps` 类型未声明 `size`（`ti-tree-table-types.ts` 为 `Omit<TableProps, 'data'>` 等交叉类型），为使精简配置直接通过严格 `TreeTableProps` 类型断言而移除。 原 JSON 节选漏写的 `data` 已补 2 行（对应 `icon: false, tip: true`，保留原 `tip` 文案）。
+
+> 文档为精简示意（data 补齐源例 2 行含 tip 数据并省略类型外的 size）；完整数据与源配置见源码 `src/lib/view/tree-table/example/ex-tree-table-with-tip.ts`（exampleProps key：`with_tip`）。
 
 ### 多选带图标（`multi_with_icon`）
 
@@ -180,17 +201,29 @@ status: draft
   "currentId": null,
   "checkedIds": {},
   "canSelect": false,
-  "showChecker": true
+  "showChecker": true,
+  "data": [{"id":1,"value":1,"text":"This is a DOG","icon":"fas-dog"},{"id":3,"value":3,"pid":1,"text":"This is a HIPPO","icon":"fas-hippo"}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTreeTable :columns="columns" :is-node-open="5" :multi="true" :can-select="false" :show-checker="true" :data="treeData" />
+<TiTreeTable
+  :columns='[{"name":"id","width":80},{"name":"pid","width":80},{"name":"text"}]'
+  :is-node-open="5"
+  class-name="border-dotted fit-parent"
+  :multi="true"
+  :current-id="null"
+  :checked-ids='{}'
+  :can-select="false"
+  :show-checker="true"
+  :data='[{"id":1,"value":1,"text":"This is a DOG","icon":"fas-dog"},{"id":3,"value":3,"pid":1,"text":"This is a HIPPO","icon":"fas-hippo"}]' />
 ```
 
-> 与注册表 `multi_with_icon` 的非 `data` 字段完全一致；`data` 为 `getListData({ icon: true, tip: false })` 6 项。注意该示例 `canSelect: false` 且 `showChecker: true`。
+原 JSON 节选漏写的必填 `data` 已补 2 行（对应 `icon: true, tip: false`）；`canSelect: false`、`showChecker: true` 等交互开关与源例一致。
+
+> 文档为精简示意（data 补齐源例 2 行含 icon 数据）；完整数据与源配置见源码 `src/lib/view/tree-table/example/ex-tree-table-multi-with-icon.ts`（exampleProps key：`multi_with_icon`）。
 
 ### 多选带备注（`multi_with_tip`）
 
@@ -203,17 +236,27 @@ status: draft
   "className": "tip-block border-dotted fit-parent",
   "multi": true,
   "currentId": null,
-  "checkedIds": {}
+  "checkedIds": {},
+  "data": [{"id":1,"value":1,"text":"This is a DOG","icon":"fas-dog","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"id":3,"value":3,"pid":1,"text":"This is a HIPPO","icon":"fas-hippo","tip":"Hippo like bath"}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTreeTable :columns="columns" :is-node-open="5" :multi="true" class="tip-block border-dotted fit-parent" :data="treeData" />
+<TiTreeTable
+  :columns='[{"name":"id","width":80},{"name":"pid","width":80},{"name":"text"}]'
+  :is-node-open="5"
+  class-name="tip-block border-dotted fit-parent"
+  :multi="true"
+  :current-id="null"
+  :checked-ids='{}'
+  :data='[{"id":1,"value":1,"text":"This is a DOG","icon":"fas-dog","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"id":3,"value":3,"pid":1,"text":"This is a HIPPO","icon":"fas-hippo","tip":"Hippo like bath"}]' />
 ```
 
-> 与注册表 `multi_with_tip` 的非 `data` 字段完全一致（原示例缺 `columns`，本次已补）；`data` 为 `getListData({ icon: true, tip: true })` 6 项。这 5 个示例的 `data` 都来自同一批树形 mock 数据，交互参数（多选、勾选、提示块类等）的差异如上如实展示，**不再宣称它们与 `TiTree` 同名示例的配置一一对应**。
+原 JSON 节选漏写的必填 `data` 已补 2 行（源例 `multi_with_tip` 为 `getListData({ icon: true, tip: true })`，同时含 `icon` 与 `tip`）。
+
+> 文档为精简示意（data 补齐源例 2 行含 icon 与 tip 数据）；完整数据与源配置见源码 `src/lib/view/tree-table/example/ex-tree-table-multi-with-tip.ts`（exampleProps key：`multi_with_tip`）。
 
 ## 总结
 

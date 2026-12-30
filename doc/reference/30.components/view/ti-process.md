@@ -75,7 +75,7 @@ status: draft
 
 ## 更多例子
 
-`simple` 与 `abortable` 下方 JSON 是与注册表 `comConf` **完整一致**的全部字段（含全部 31 行 `logs`）；`list` 的 `listData` 源码在模块加载时循环生成 100 行对象（前 20 行 `icon` 为 `{ type: 'font', value: 'fas-check', logicType: 'success' }` 图标对象、其余 80 行为 `'fas-hourglass-start'` 字符串），下方 JSON 只展示第 1 行作节选，已明确标注。
+下面覆盖该组件 3 种典型配置模式。`simple` 与 `abortable` 的 `logs` 源码各为 31 行重复步骤字符串，文档只保留前 2 行作精简示意，XML 与 JSON 字段和值严格等价（事件监听写法见上文「事件」小节）。`list` 的 `listData` 源码在模块加载时循环生成 100 行对象（前 20 行 `icon` 为 `{ type: 'font', value: 'fas-check', logicType: 'success' }` 图标对象、其余 80 行为 `'fas-hourglass-start'` 字符串），下方 JSON 与行内 XML 沿用原节选的第 1 行，完整日志与源配置见各小节指向的源码文件。
 
 ### 简单（`simple`）
 
@@ -86,17 +86,23 @@ status: draft
   "title": "Process Title",
   "fillMode": "fit",
   "progress": {"value":0.23},
-  "logs": ["2021-05-01 12:00:00 - Start","2021-05-01 12:00:01 - Step 1","2021-05-01 12:00:02 - Step 2","2021-05-01 12:00:03 - Step 3","2021-05-01 12:00:04 - Step 4","2021-05-01 12:00:05 - Step 5","2021-05-01 12:00:06 - Step 6","2021-05-01 12:00:07 - Step 7","2021-05-01 12:00:08 - Step 8","2021-05-01 12:00:09 - Step 9","2021-05-01 12:00:09 - Step 10","2021-05-01 12:00:01 - Step 11","2021-05-01 12:00:02 - Step 12","2021-05-01 12:00:03 - Step 13","2021-05-01 12:00:04 - Step 14","2021-05-01 12:00:05 - Step 15","2021-05-01 12:00:06 - Step 16","2021-05-01 12:00:07 - Step 17","2021-05-01 12:00:08 - Step 18","2021-05-01 12:00:09 - Step 19","2021-05-01 12:00:09 - Step 20","2021-05-01 12:00:01 - Step 21","2021-05-01 12:00:02 - Step 22","2021-05-01 12:00:03 - Step 23","2021-05-01 12:00:04 - Step 24","2021-05-01 12:00:05 - Step 25","2021-05-01 12:00:06 - Step 26","2021-05-01 12:00:07 - Step 27","2021-05-01 12:00:08 - Step 28","2021-05-01 12:00:09 - Step 29","2021-05-01 12:00:10 - End"]
+  "logs": ["2021-05-01 12:00:00 - Start","2021-05-01 12:00:01 - Step 1"]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiProcess title="Process Title" fill-mode="fit" :progress="{ value: 0.23 }" :logs="logs" />
+<TiProcess
+  title="Process Title"
+  fill-mode="fit"
+  :progress='{"value":0.23}'
+  :logs='["2021-05-01 12:00:00 - Start","2021-05-01 12:00:01 - Step 1"]' />
 ```
 
-> `logs` 变量对应上方 JSON 中的 31 行数组。
+`logs` 为真值数组即会在挂载时渲染 `.part-logs` 并挂接滚动观察器，前 2 行已足以演示日志区；原 `:logs="logs"` 变量引用改为与 JSON 等值的行内数组。
+
+> 文档为精简示意（logs 保留源例前 2 行）；完整数据与源配置见源码 `src/lib/view/process/example/ex-process-simple.ts`（exampleProps key：`simple`）。
 
 ### 可中止（`abortable`）
 
@@ -108,15 +114,22 @@ status: draft
   "fillMode": "fit",
   "progress": {"type":"warn","value":0.69},
   "abort": {"icon":"far-circle-stop","type":"info"},
-  "logs": ["2021-05-01 12:00:00 - Start","2021-05-01 12:00:01 - Step 1","2021-05-01 12:00:02 - Step 2","2021-05-01 12:00:03 - Step 3","2021-05-01 12:00:04 - Step 4","2021-05-01 12:00:05 - Step 5","2021-05-01 12:00:06 - Step 6","2021-05-01 12:00:07 - Step 7","2021-05-01 12:00:08 - Step 8","2021-05-01 12:00:09 - Step 9","2021-05-01 12:00:09 - Step 10","2021-05-01 12:00:01 - Step 11","2021-05-01 12:00:02 - Step 12","2021-05-01 12:00:03 - Step 13","2021-05-01 12:00:04 - Step 14","2021-05-01 12:00:05 - Step 15","2021-05-01 12:00:06 - Step 16","2021-05-01 12:00:07 - Step 17","2021-05-01 12:00:08 - Step 18","2021-05-01 12:00:09 - Step 19","2021-05-01 12:00:09 - Step 20","2021-05-01 12:00:01 - Step 21","2021-05-01 12:00:02 - Step 22","2021-05-01 12:00:03 - Step 23","2021-05-01 12:00:04 - Step 24","2021-05-01 12:00:05 - Step 25","2021-05-01 12:00:06 - Step 26","2021-05-01 12:00:07 - Step 27","2021-05-01 12:00:08 - Step 28","2021-05-01 12:00:09 - Step 29","2021-05-01 12:00:10 - End"]
+  "logs": ["2021-05-01 12:00:00 - Start","2021-05-01 12:00:01 - Step 1"]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiProcess title="Abortable Processing" fill-mode="fit" :progress="{ type: 'warn', value: 0.69 }" :abort="{ icon: 'far-circle-stop', type: 'info' }" :logs="logs" @abort="onAbort" />
+<TiProcess
+  title="Abortable Processing"
+  fill-mode="fit"
+  :progress='{"type":"warn","value":0.69}'
+  :abort='{"icon":"far-circle-stop","type":"info"}'
+  :logs='["2021-05-01 12:00:00 - Start","2021-05-01 12:00:01 - Step 1"]' />
 ```
+
+> 文档为精简示意（logs 保留源例前 2 行）；完整数据与源配置见源码 `src/lib/view/process/example/ex-process-abortable.ts`（exampleProps key：`abortable`）。
 
 ### 状态列表（`list`）
 
@@ -136,10 +149,18 @@ status: draft
 **Vue 标签**
 
 ```xml
-<TiProcess title="Processing With Status" fill-mode="fit" :progress="{ type: 'info', value: 0.4 }" :abort="{ icon: 'fas-pause', type: 'warn' }" :list-current-row-index="0" :list-data="listData" @abort="onAbort" />
+<TiProcess
+  title="Processing With Status"
+  fill-mode="fit"
+  :progress='{"type":"info","value":0.4}'
+  :abort='{"icon":"fas-pause","type":"warn"}'
+  :list-current-row-index="0"
+  :list-data='[{"icon":{"type":"font","value":"fas-check","logicType":"success"},"text":"Demo 0","value":"~/demo_0.js"}]' />
 ```
 
-> `listData` 变量在源码中是由脚本生成的 100 行数组，上方 JSON 只列第 1 项（`Demo 0`），挂载初值 `listCurrentRowIndex: 0` 因 watch 无 `immediate` 不会在挂载时触发滚动。
+> `listData` 在源码中由脚本生成 100 行数组，上方 JSON 与行内 XML 数组均只列第 1 项（`Demo 0`），挂载初值 `listCurrentRowIndex: 0` 因 watch 无 `immediate` 不会在挂载时触发滚动。
+
+> 文档为精简示意（listData 已节选源例首行，未再截断）；完整数据与源配置见源码 `src/lib/view/process/example/ex-process-list.ts`（exampleProps key：`list`）。
 
 ## 总结
 

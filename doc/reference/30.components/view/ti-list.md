@@ -133,7 +133,7 @@ status: draft
 
 ## 更多例子
 
-以下 5 个示例按顺序对应注册表 `exampleProps`（示例名与 `exampleProps` 的 `name` 一致；每组 JSON `comConf` 与 XML 标签 props 深等）。与源例有差异处在各示例下注明。
+下面覆盖该组件 5 种典型配置模式；文档中 `data` 只保留精简示意（保留源例前 2 行），选区初值同步收敛到保留行内，每组 JSON 配置与 Vue 标签字段和值严格等价。完整 6 行候选数据与源配置见各小节末尾指向的源码文件（数据由同目录 `mock_data.ts` 的 `getListData` 生成）。
 
 ### 简单列表（`simple`）
 
@@ -143,36 +143,9 @@ status: draft
 {
   "className": "border-solid fit-parent",
   "size": "b",
-  "currentId": 3,
-  "checkedIds": [
-    3
-  ],
-  "data": [
-    {
-      "value": 1,
-      "text": "This is a DOG"
-    },
-    {
-      "value": 2,
-      "text": "This is a CAT"
-    },
-    {
-      "value": 3,
-      "text": "This is a HIPPO"
-    },
-    {
-      "value": 4,
-      "text": "This is a FROG"
-    },
-    {
-      "value": 5,
-      "text": "This is a LIZARD"
-    },
-    {
-      "value": 6,
-      "text": "This is a FISH"
-    }
-  ]
+  "currentId": 1,
+  "checkedIds": [1],
+  "data": [{"value":1,"text":"This is a DOG"},{"value":2,"text":"This is a CAT"}]
 }
 ```
 
@@ -182,10 +155,14 @@ status: draft
 <TiList
   class-name="border-solid fit-parent"
   size="b"
-  :current-id='3'
-  :checked-ids='[3]'
-  :data='[{"value":1,"text":"This is a DOG"},{"value":2,"text":"This is a CAT"},{"value":3,"text":"This is a HIPPO"},{"value":4,"text":"This is a FROG"},{"value":5,"text":"This is a LIZARD"},{"value":6,"text":"This is a FISH"}]' />
+  :current-id="1"
+  :checked-ids='[1]'
+  :data='[{"value":1,"text":"This is a DOG"},{"value":2,"text":"This is a CAT"}]' />
 ```
+
+与源例差异：源例 `currentId: 3`、`checkedIds: [3]`（`ex-list-simple.ts` 第 12–13 行）指向第 3 行；精简后只保留前 2 行，初值改为行 `1`。
+
+> 文档为精简示意（data 保留源例前 2 行，初值收敛到保留行）；完整数据与源配置见源码 `src/lib/view/list/example/ex-list-simple.ts`（exampleProps key：`simple`）。
 
 ### 带图标列表（`with_icon`）
 
@@ -197,37 +174,7 @@ status: draft
   "size": "b",
   "currentId": null,
   "checkedIds": {},
-  "data": [
-    {
-      "value": 1,
-      "text": "This is a DOG",
-      "icon": "fas-dog"
-    },
-    {
-      "value": 2,
-      "text": "This is a CAT",
-      "icon": "fas-cat"
-    },
-    {
-      "value": 3,
-      "text": "This is a HIPPO",
-      "icon": "fas-hippo"
-    },
-    {
-      "value": 4,
-      "text": "This is a FROG",
-      "icon": "fas-frog"
-    },
-    {
-      "value": 5,
-      "text": "This is a LIZARD"
-    },
-    {
-      "value": 6,
-      "text": "This is a FISH",
-      "icon": "fas-fish"
-    }
-  ]
+  "data": [{"value":1,"text":"This is a DOG","icon":"fas-dog"},{"value":2,"text":"This is a CAT","icon":"fas-cat"}]
 }
 ```
 
@@ -237,10 +184,12 @@ status: draft
 <TiList
   class-name="border-dashed fit-parent"
   size="b"
-  :current-id='null'
+  :current-id="null"
   :checked-ids='{}'
-  :data='[{"value":1,"text":"This is a DOG","icon":"fas-dog"},{"value":2,"text":"This is a CAT","icon":"fas-cat"},{"value":3,"text":"This is a HIPPO","icon":"fas-hippo"},{"value":4,"text":"This is a FROG","icon":"fas-frog"},{"value":5,"text":"This is a LIZARD"},{"value":6,"text":"This is a FISH","icon":"fas-fish"}]' />
+  :data='[{"value":1,"text":"This is a DOG","icon":"fas-dog"},{"value":2,"text":"This is a CAT","icon":"fas-cat"}]' />
 ```
+
+> 文档为精简示意（data 保留源例前 2 行（均含 icon））；完整数据与源配置见源码 `src/lib/view/list/example/ex-list-with-icon.ts`（exampleProps key：`with_icon`）。
 
 ### 带备注列表（`with_tip`）
 
@@ -252,35 +201,7 @@ status: draft
   "size": "m",
   "currentId": null,
   "checkedIds": {},
-  "data": [
-    {
-      "value": 1,
-      "text": "This is a DOG",
-      "tip": "Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "
-    },
-    {
-      "value": 2,
-      "text": "This is a CAT",
-      "tip": "Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."
-    },
-    {
-      "value": 3,
-      "text": "This is a HIPPO",
-      "tip": "Hippo like bath"
-    },
-    {
-      "value": 4,
-      "text": "This is a FROG"
-    },
-    {
-      "value": 5,
-      "text": "This is a LIZARD"
-    },
-    {
-      "value": 6,
-      "text": "This is a FISH"
-    }
-  ]
+  "data": [{"value":1,"text":"This is a DOG","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"value":2,"text":"This is a CAT","tip":"Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."}]
 }
 ```
 
@@ -290,10 +211,12 @@ status: draft
 <TiList
   class-name="tip-block fit-parent"
   size="m"
-  :current-id='null'
+  :current-id="null"
   :checked-ids='{}'
-  :data='[{"value":1,"text":"This is a DOG","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"value":2,"text":"This is a CAT","tip":"Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."},{"value":3,"text":"This is a HIPPO","tip":"Hippo like bath"},{"value":4,"text":"This is a FROG"},{"value":5,"text":"This is a LIZARD"},{"value":6,"text":"This is a FISH"}]' />
+  :data='[{"value":1,"text":"This is a DOG","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"value":2,"text":"This is a CAT","tip":"Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."}]' />
 ```
+
+> 文档为精简示意（data 保留源例前 2 行（保留原 tip 文案））；完整数据与源配置见源码 `src/lib/view/list/example/ex-list-with-tip.ts`（exampleProps key：`with_tip`）。
 
 ### 多选带图标（`multi_with_icon`）
 
@@ -307,37 +230,7 @@ status: draft
   "checkedIds": {},
   "multi": true,
   "canSelect": true,
-  "data": [
-    {
-      "value": 1,
-      "text": "This is a DOG",
-      "icon": "fas-dog"
-    },
-    {
-      "value": 2,
-      "text": "This is a CAT",
-      "icon": "fas-cat"
-    },
-    {
-      "value": 3,
-      "text": "This is a HIPPO",
-      "icon": "fas-hippo"
-    },
-    {
-      "value": 4,
-      "text": "This is a FROG",
-      "icon": "fas-frog"
-    },
-    {
-      "value": 5,
-      "text": "This is a LIZARD"
-    },
-    {
-      "value": 6,
-      "text": "This is a FISH",
-      "icon": "fas-fish"
-    }
-  ]
+  "data": [{"value":1,"text":"This is a DOG","icon":"fas-dog"},{"value":2,"text":"This is a CAT","icon":"fas-cat"}]
 }
 ```
 
@@ -347,12 +240,14 @@ status: draft
 <TiList
   class-name="border-dotted fit-parent"
   size="b"
-  :current-id='null'
+  :current-id="null"
   :checked-ids='{}'
-  :multi='true'
-  :can-select='true'
-  :data='[{"value":1,"text":"This is a DOG","icon":"fas-dog"},{"value":2,"text":"This is a CAT","icon":"fas-cat"},{"value":3,"text":"This is a HIPPO","icon":"fas-hippo"},{"value":4,"text":"This is a FROG","icon":"fas-frog"},{"value":5,"text":"This is a LIZARD"},{"value":6,"text":"This is a FISH","icon":"fas-fish"}]' />
+  :multi="true"
+  :can-select="true"
+  :data='[{"value":1,"text":"This is a DOG","icon":"fas-dog"},{"value":2,"text":"This is a CAT","icon":"fas-cat"}]' />
 ```
+
+> 文档为精简示意（data 保留源例前 2 行（均含 icon））；完整数据与源配置见源码 `src/lib/view/list/example/ex-list-multi-with-icon.ts`（exampleProps key：`multi_with_icon`）。
 
 ### 多选带备注（`multi_with_tip`）
 
@@ -363,46 +258,9 @@ status: draft
   "className": "tip-block border-dotted fit-parent",
   "size": "m",
   "multi": true,
-  "currentId": 4,
-  "checkedIds": {
-    "1": true,
-    "4": true,
-    "5": true
-  },
-  "data": [
-    {
-      "value": 1,
-      "text": "This is a DOG",
-      "icon": "fas-dog",
-      "tip": "Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "
-    },
-    {
-      "value": 2,
-      "text": "This is a CAT",
-      "icon": "fas-cat",
-      "tip": "Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."
-    },
-    {
-      "value": 3,
-      "text": "This is a HIPPO",
-      "icon": "fas-hippo",
-      "tip": "Hippo like bath"
-    },
-    {
-      "value": 4,
-      "text": "This is a FROG",
-      "icon": "fas-frog"
-    },
-    {
-      "value": 5,
-      "text": "This is a LIZARD"
-    },
-    {
-      "value": 6,
-      "text": "This is a FISH",
-      "icon": "fas-fish"
-    }
-  ]
+  "currentId": 1,
+  "checkedIds": {"1":true,"2":true},
+  "data": [{"value":1,"text":"This is a DOG","icon":"fas-dog","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"value":2,"text":"This is a CAT","icon":"fas-cat","tip":"Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."}]
 }
 ```
 
@@ -412,11 +270,15 @@ status: draft
 <TiList
   class-name="tip-block border-dotted fit-parent"
   size="m"
-  :multi='true'
-  :current-id='4'
-  :checked-ids='{"1":true,"4":true,"5":true}'
-  :data='[{"value":1,"text":"This is a DOG","icon":"fas-dog","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"value":2,"text":"This is a CAT","icon":"fas-cat","tip":"Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."},{"value":3,"text":"This is a HIPPO","icon":"fas-hippo","tip":"Hippo like bath"},{"value":4,"text":"This is a FROG","icon":"fas-frog"},{"value":5,"text":"This is a LIZARD"},{"value":6,"text":"This is a FISH","icon":"fas-fish"}]' />
+  :multi="true"
+  :current-id="1"
+  :checked-ids='{"1":true,"2":true}'
+  :data='[{"value":1,"text":"This is a DOG","icon":"fas-dog","tip":"Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "},{"value":2,"text":"This is a CAT","icon":"fas-cat","tip":"Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."}]' />
 ```
+
+与源例差异：源例 `currentId: 4`、`checkedIds` 勾选键 `1/4/5`（`ex-list-multi-with-tip.ts` 第 12–17 行）；精简后只保留前 2 行，初值收敛为 `currentId: 1`、`checkedIds: {"1": true, "2": true}`，保持对象映射形式与多选非空勾选。
+
+> 文档为精简示意（data 保留源例前 2 行，初值收敛到保留行）；完整数据与源配置见源码 `src/lib/view/list/example/ex-list-multi-with-tip.ts`（exampleProps key：`multi_with_tip`）。
 
 ## 总结
 

@@ -93,7 +93,7 @@ status: draft
 
 ## 更多例子
 
-5 个注册表示例名称与顺序与 `TiTreeInfo.exampleProps` 完全一致（`simple`、`with_icon`、`with_tip`、`multi_with_icon`、`multi_with_tip`）。其中 `with_icon`、`multi_with_icon`、`multi_with_tip` 下方 JSON 是**完整 `comConf`**（注意源码中数字对象键 `{12: true}` 序列化为 JSON 字符串键 `"12"`）；`simple` 的 `data` 仅截取前 4 项（完整 14 项见源码），`with_tip` 仅截取前 4 项并省略运行时随机文案 `tip` 字段（其余字段完整一致），都已就近标明，不再统称「逐字一一对应」。
+下面覆盖该组件 5 种典型配置模式。扁平 `data` 不机械截前 2 行，而按演示最小完整性保留 `pid` 引用闭合的代表层级子集，`getRowIcon` 等被演示字段原样保留；每组 JSON 与 XML 字段和值严格等价，完整数据与源配置见各小节末尾源码指针。
 
 ### 简单树（`simple`）
 
@@ -106,17 +106,25 @@ status: draft
   "borderStyle": "dotted",
   "isNodeOpen": 5,
   "autoOpen": 1,
-  "data": [{"id":0,"text":"I am Root"},{"id":1,"text":"I am Child 1","pid":0},{"id":2,"text":"I am Child 2","pid":0},{"id":3,"text":"I am Child 3","pid":1}]
+  "data": [{"id":0,"text":"I am Root"},{"id":1,"text":"I am Child 1","pid":0},{"id":3,"text":"I am Child 3","pid":1}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTree class="fit-parent" size="t" border-style="dotted" :is-node-open="5" :auto-open="1" :data="treeData" />
+<TiTree
+  class-name="fit-parent"
+  size="t"
+  border-style="dotted"
+  :is-node-open="5"
+  :auto-open="1"
+  :data='[{"id":0,"text":"I am Root"},{"id":1,"text":"I am Child 1","pid":0},{"id":3,"text":"I am Child 3","pid":1}]' />
 ```
 
-> 上方 JSON 的 `className`、`size`、`borderStyle`、`isNodeOpen`、`autoOpen` 与注册表完全一致，`data` 是源码 14 个节点的前 4 项。
+保留源例 14 个节点中根 `id=0` → 子 `id=1`（`pid=0`）→ 孙 `id=3`（`pid=1`）三层共 3 个节点，演示多级展开且父引用完整。
+
+> 文档为精简示意（data 保留源例中父子闭合的 3 层代表节点）；完整数据与源配置见源码 `src/lib/view/tree/example/ex-tree-simple.ts`（exampleProps key：`simple`）。
 
 ### 带图标树（`with_icon`）
 
@@ -129,17 +137,23 @@ status: draft
   "borderStyle": "dotted",
   "isNodeOpen": 5,
   "getRowIcon": [["fas-folder-open",{"rowStatus":"open","rowIndent":0}],["fas-folder",{"rowStatus":"closed","rowIndent":0,"rowIcon":"[BLANK]"}]],
-  "data": [{"id":1,"text":"Mammal","icon":"fas-cake"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1},{"id":12,"text":"CAT","icon":"fas-cat","pid":1},{"id":13,"text":"HIPPO","icon":"fas-hippo","pid":1},{"id":2,"text":"Amphibian"},{"id":21,"text":"FROG","icon":"fas-frog","pid":2},{"id":22,"text":"LIZARD","icon":"fas-dragon","pid":2},{"id":3,"text":"Birds"},{"id":31,"text":"CROW","icon":"fas-crow","pid":3},{"id":32,"text":"DOVE","icon":"fas-dove","pid":3}]
+  "data": [{"id":1,"text":"Mammal","icon":"fas-cake"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1},{"id":12,"text":"CAT","icon":"fas-cat","pid":1}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTree class="fit-parent" size="b" border-style="dotted" :is-node-open="5" :get-row-icon="rowIconRules" :data="treeData" />
+<TiTree
+  class-name="fit-parent"
+  size="b"
+  border-style="dotted"
+  :is-node-open="5"
+  :get-row-icon='[["fas-folder-open",{"rowStatus":"open","rowIndent":0}],["fas-folder",{"rowStatus":"closed","rowIndent":0,"rowIcon":"[BLANK]"}]]'
+  :data='[{"id":1,"text":"Mammal","icon":"fas-cake"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1},{"id":12,"text":"CAT","icon":"fas-cat","pid":1}]' />
 ```
 
-> 与 `src/lib/view/tree/example/ex-tree-with-icon.ts` 的 `comConf` 完整一致。
+> 文档为精简示意（data 保留 1 个父节点与 2 个子节点（保留 icon 与 getRowIcon））；完整数据与源配置见源码 `src/lib/view/tree/example/ex-tree-with-icon.ts`（exampleProps key：`with_icon`）。
 
 ### 带备注树（`with_tip`）
 
@@ -151,17 +165,24 @@ status: draft
   "size": "m",
   "borderStyle": "dotted",
   "isNodeOpen": 5,
-  "data": [{"id":1,"text":"Mammal"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1},{"id":12,"text":"CAT","icon":"fas-cat","pid":1},{"id":13,"text":"HIPPO","icon":"fas-hippo","pid":1}]
+  "data": [{"id":1,"text":"Mammal"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTree class="fit-parent" size="m" border-style="dotted" :is-node-open="5" :data="treeData" />
+<TiTree
+  class-name="fit-parent"
+  size="m"
+  border-style="dotted"
+  :is-node-open="5"
+  :data='[{"id":1,"text":"Mammal"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1}]' />
 ```
 
-> 源码 `data` 共 10 项，各项 `tip` 由内置轻量示例生成器 `createLightChance()` 的 `sentence()` / `animal()` / `address()` / `company()` 在模块加载时随机生成，故上方只列前 4 项且省略随机 `tip` 值；其余键与源码一致。
+源例 `tip` 由 `createLightChance()` 在模块加载时随机生成（`ex-tree-with-tip.ts` 第 6、16–27 行），文档保留父子关联的 `id=1`、`id=11` 两行并省略随机 `tip` 文案以稳定复现。
+
+> 文档为精简示意（data 保留父子闭合的 2 个代表节点并省略随机 tip）；完整数据与源配置见源码 `src/lib/view/tree/example/ex-tree-with-tip.ts`（exampleProps key：`with_tip`）。
 
 ### 多选带图标（`multi_with_icon`）
 
@@ -178,17 +199,29 @@ status: draft
   "borderStyle": "dotted",
   "isNodeOpen": 5,
   "getRowIcon": [["fas-folder-open",{"rowStatus":"open","rowIndent":0}],["fas-folder",{"rowStatus":"closed","rowIndent":0,"rowIcon":"[BLANK]"}]],
-  "data": [{"id":1,"text":"Mammal","icon":"fas-cake"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1},{"id":12,"text":"CAT","icon":"fas-cat","pid":1},{"id":13,"text":"HIPPO","icon":"fas-hippo","pid":1},{"id":2,"text":"Amphibian"},{"id":21,"text":"FROG","icon":"fas-frog","pid":2},{"id":22,"text":"LIZARD","icon":"fas-dragon","pid":2},{"id":3,"text":"Birds"},{"id":31,"text":"CROW","icon":"fas-crow","pid":3},{"id":32,"text":"DOVE","icon":"fas-dove","pid":3}]
+  "data": [{"id":1,"text":"Mammal","icon":"fas-cake"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1},{"id":12,"text":"CAT","icon":"fas-cat","pid":1}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTree class="fit-parent" size="s" :multi="true" :show-checker="true" :can-check-item="{ pid: '![BLANK]' }" :checked-ids="{ 12: true }" border-style="dotted" :is-node-open="5" :get-row-icon="rowIconRules" :data="treeData" />
+<TiTree
+  class-name="fit-parent"
+  size="s"
+  :multi="true"
+  :show-checker="true"
+  :can-check-item='{"pid":"![BLANK]"}'
+  :checked-ids='{"12":true}'
+  border-style="dotted"
+  :is-node-open="5"
+  :get-row-icon='[["fas-folder-open",{"rowStatus":"open","rowIndent":0}],["fas-folder",{"rowStatus":"closed","rowIndent":0,"rowIcon":"[BLANK]"}]]'
+  :data='[{"id":1,"text":"Mammal","icon":"fas-cake"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1},{"id":12,"text":"CAT","icon":"fas-cat","pid":1}]' />
 ```
 
-> 与 `ex-tree-multi-with-icon.ts` 的 `comConf` 完整一致。
+保留父节点 `id=1` 与子节点 `id=11`、`id=12`，使 `checkedIds` 中的 `12`（源例第 18 行）仍在候选内且 `canCheckItem` 有命中与不命中的对照行。
+
+> 文档为精简示意（data 保留父子闭合且含勾选初值 id=12 的 3 个节点）；完整数据与源配置见源码 `src/lib/view/tree/example/ex-tree-multi-with-icon.ts`（exampleProps key：`multi_with_icon`）。
 
 ### 多选带备注（`multi_with_tip`）
 
@@ -205,17 +238,27 @@ status: draft
   "borderStyle": "dotted",
   "isNodeOpen": 5,
   "getRowIcon": [["fas-folder-open",{"rowStatus":"open","rowIndent":0}],["fas-folder",{"rowStatus":"closed","rowIndent":0,"rowIcon":"[BLANK]"}]],
-  "data": [{"id":1,"text":"Mammal","icon":"fas-cake","tip":"Mammals love nature"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1,"tip":"Dog is very loyal"},{"id":12,"text":"CAT","icon":"fas-cat","pid":1,"tip":"Cat enjoys calm moments"},{"id":13,"text":"HIPPO","icon":"fas-hippo","pid":1,"tip":"Hippo is unexpectedly gentle"},{"id":2,"text":"Amphibian","tip":"Amphibians adapt quickly"},{"id":21,"text":"FROG","icon":"fas-frog","pid":2,"tip":"Frog jumps with joy"},{"id":22,"text":"LIZARD","icon":"fas-dragon","pid":2,"tip":"Lizard moves with speed"},{"id":3,"text":"Birds","tip":"Birds fly with grace"},{"id":31,"text":"CROW","icon":"fas-crow","pid":3,"tip":"Crow oozes mystery"},{"id":32,"text":"DOVE","icon":"fas-dove","pid":3,"tip":"Dove brings pure peace"}]
+  "data": [{"id":1,"text":"Mammal","icon":"fas-cake","tip":"Mammals love nature"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1,"tip":"Dog is very loyal"},{"id":12,"text":"CAT","icon":"fas-cat","pid":1,"tip":"Cat enjoys calm moments"}]
 }
 ```
 
 **Vue 标签**
 
 ```xml
-<TiTree class="fit-parent" size="s" :multi="true" :show-checker="true" :can-check-item="{ pid: '![BLANK]' }" :checked-ids="{ 12: true }" border-style="dotted" :is-node-open="5" :get-row-icon="rowIconRules" :data="treeData" />
+<TiTree
+  class-name="fit-parent"
+  size="s"
+  :multi="true"
+  :show-checker="true"
+  :can-check-item='{"pid":"![BLANK]"}'
+  :checked-ids='{"12":true}'
+  border-style="dotted"
+  :is-node-open="5"
+  :get-row-icon='[["fas-folder-open",{"rowStatus":"open","rowIndent":0}],["fas-folder",{"rowStatus":"closed","rowIndent":0,"rowIcon":"[BLANK]"}]]'
+  :data='[{"id":1,"text":"Mammal","icon":"fas-cake","tip":"Mammals love nature"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1,"tip":"Dog is very loyal"},{"id":12,"text":"CAT","icon":"fas-cat","pid":1,"tip":"Cat enjoys calm moments"}]' />
 ```
 
-> 与 `ex-tree-multi-with-tip.ts` 的 `comConf` 完整一致（`getRowIcon` 也传入且 `tip` 为固定文案）。
+> 文档为精简示意（data 保留含勾选初值 id=12 的 3 个带 tip 节点）；完整数据与源配置见源码 `src/lib/view/tree/example/ex-tree-multi-with-tip.ts`（exampleProps key：`multi_with_tip`）。
 
 ## 总结
 
