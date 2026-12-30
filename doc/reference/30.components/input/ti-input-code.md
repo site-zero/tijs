@@ -61,6 +61,8 @@ status: done
 
 > 机械共享 Props（尺寸、颜色、样式、提示、禁用等横切字段）不在此逐一复制，见 [共享 Props](../../10.concepts/02-common-props.md)。`readonly` 因涉及本组只读契约在本篇「行为」单列。
 
+**内层透传机制**（下文标注「同 `TiInput`」的条目均适用）：`InputCodeProps` 继承 `InputBoxProps`（`ti-input-code-types.ts:9`）。`InputConfig`（`TiInputCode.vue:42-67`）经 `_.omit(props, ...)` 排除 `style`、`className`、`codeWidth`、`textStyle`、`gap`、`getDescription`、`hideDescription`、`tipListWidth` 共 8 个键；其余 Props 随 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`，契约同 [ti-input](ti-input.md)。模板在 `v-bind` 后固定 `:value="_.cloneDeep(_item)"` 与 `valueType="std-item"` 并监听 `@change="onBoxItemChange"`（`TiInputCode.vue:198-201`）：内层收标准项对象，外层 `change` 统一发编码标量 `it?.value || null`（`:116-119`），`tail` 插槽被右侧描述区占用。`InputConfig` 还会在 `tipFormat` 为假值时补 `'VT'`、按 `codeWidth`/`hideDescription` 重设 `mainBodyStyle`、合入 `customizeStyle().boxAspect`（`:54-65`）；各条默认覆盖差异见对应条目，不再逐条重复 Omit 声明。
+
 ### 数据
 
 - **`value`（`any`（标量编码），默认 `undefined`（组件层未设默认；内部 `_item` 初始 `null`））**：模型值是编码值本身（如 `'BO'`），不是整行对象。内部 `_item` 保存当前标准项，`value` 由底座 `props.value` 驱动加载。
@@ -72,20 +74,20 @@ status: done
 - **`valuePiping`（`string | string[]`，默认 `['$TRIM', '$CASE']`（默认管道））**：实际生效的值管道表达式（继承自 `ValuePipeProps`）：`InputConfig` 未 omit 它，透传给内层 box3 `useValuePipe`。默认管道下输入 `'zzz'` 经 `$TRIM` 和 `$CASE`（本组件 `valueCase` 默认 `'upperAll'`）发出 `'ZZZ'`；若自定义 `valuePiping: '$MY'` 并配 `pipeProcessers` 覆盖处理器，实测把 `'zzz'` 改写为 `'WT'`（`mustInOptions: false` 时外层 `change` 发 `'WT'`）。详见 [use-value-pipe](../../40.features/value/use-value-pipe.md)。
 - **`pipeContext`（`Vars`，默认 无）**：管道处理器执行的上下文变量对象，随 `valuePiping` 一起经 `InputConfig` 透传到内层底座管道。
 - **`pipeProcessers`（`Record<string, ValueProcesser>`，默认 无）**：自定义/覆盖管道处理器映射（如 `{ $MY: (s) => s === 'zzz' ? 'WT' : s }`），同名键覆盖内置处理器（`$TRIM` / `$CASE`），见 [use-value-pipe](../../40.features/value/use-value-pipe.md)。
-- **`getDisplayText`（`string`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`getText`（`string | Convertor<Vars, string | undefined>`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`getTip`（`string | Convertor<Vars, string | undefined>`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`getValue`（`((string | ((item: Vars, index: number) => any)) & (string | Convertor<Vars, any>))`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`hintVars`（`Vars`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`lookup`（`ItemLookupInput | ItemLookupInput[] | ItemMatcher`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`renderHint`（`string | ((vars: Vars) => string)`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`tipList`（`Omit<ListProps, "data">`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`dictVars`（`Vars`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`fixedOptions`（`Vars[] | (() => Vars[])`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`optionFilter`（`Record<string, any> | Record<string, any>[] | BoxOptionFilterMaker | "lookup"`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`optionFilterVars`（`Vars`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`optionKeepRaw`（`boolean`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`tipFormat`（`BoxDropItemFormat`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
+- **`getDisplayText`（`string`，默认 `undefined`）**：自定义显示文本字段表达式（非空优先，按 `|` 拆分取首个非 nil 值），同 `TiInput`。
+- **`getText`（`string | Convertor<Vars, string | undefined>`，默认 `undefined`）**：从原始行提取显示文本的字段名或函数（未配置回退标准 `text` 字段），同 `TiInput`。
+- **`getTip`（`string | Convertor<Vars, string | undefined>`，默认 `undefined`）**：从原始行提取提示文本的字段名或函数（未配置回退标准 `tip` 字段），同 `TiInput`。
+- **`getValue`（`((string | ((item: Vars, index: number) => any)) & (string | Convertor<Vars, any>))`，默认 `undefined`）**：从原始行提取编码值的字段名或函数（未配置回退标准 `value` 字段），同 `TiInput`。
+- **`hintVars`（`Vars`，默认 `undefined`）**：配合 `renderHint` 模板编译查询提示的变量映射，同 `TiInput`。
+- **`lookup`（`ItemLookupInput | ItemLookupInput[] | ItemMatcher`，默认 `undefined`）**：输入过滤与回车匹配候选时的查找字段表达式（如 `['=text', '=value']`），同 `TiInput`。
+- **`renderHint`（`string | ((vars: Vars) => string)`，默认 `undefined`）**：远程候选查询提示模板或生成函数（按 `${hint}` 与 `hintVars` 编译），同 `TiInput`。
+- **`tipList`（`Omit<ListProps, "data">`，默认 `undefined`）**：候选浮层列表配置（不含 `data`），同 `TiInput`。
+- **`dictVars`（`Vars`，默认 `undefined`）**：传给命名字典的变量（如 `#Name(=field)` 参数代入），同 `TiInput`。
+- **`fixedOptions`（`Vars[] | (() => Vars[])`，默认 `undefined`）**：固定附加在候选列表中的选项（不受普通过滤排除），同 `TiInput`。
+- **`optionFilter`（`Record<string, any> | Record<string, any>[] | BoxOptionFilterMaker | "lookup"`，默认 `undefined`）**：选项过滤条件（打开或输入时筛选候选），同 `TiInput`。
+- **`optionFilterVars`（`Vars`，默认 `undefined`）**：选项过滤器的额外变量上下文，同 `TiInput`。
+- **`optionKeepRaw`（`boolean`，默认 `undefined`）**：为 `true` 时内部 std-item 保留原始行引用，同 `TiInput`。
+- **`tipFormat`（`BoxDropItemFormat`，默认 `undefined`）**：候选行文本格式模板（如 `'T'`、`'VT'`）；**默认值被本组件覆盖**：`InputConfig` 在 `tipFormat` 为假值时自动补 `'VT'`（`TiInputCode.vue:54-56`），同 `TiInput`。
 
 ### 行为
 
@@ -93,25 +95,25 @@ status: done
 - **`canInput` / `trimed` / `autoSelect`（`boolean`，默认 `true` / `true` / `true`）**：`TiInputCode` 的 `withDefaults` 把这三项显式设为 `true`（`trimed` 开关在 `useValuePipe` 中仍未接线，`$TRIM` 恒执行；`autoSelect` 在 `TiInput` 本身无统一默认）。
 - **`tipShowTime` / `tipUseHint`（`string` / `boolean`，默认 `"focus"` / `false`）**：`tipShowTime` 默认 `'focus'`，`tipUseHint` 默认 `false`（与底座一致，默认加载走 `getData` 不走 `query`）。另外当 `InputConfig` 未设置 `tipFormat` 时组件内部补默认 `tipFormat: 'VT'`。
 - **`hideDescription`（`boolean`，默认 `false`）**：为 `true` 时不给主区域设置编码宽度 `mainBodyStyle`，并且**不渲染右侧描述区**；为 `false`（默认）时左侧按 `codeWidth` 定宽、右侧渲染描述文本。
-- **`showDebugInfo`（`boolean`，默认 无）**：调试信息开关：`InputConfig` 的 `_.omit` 列表未排除它（`TiInputCode.vue:43-53`），随 `v-bind="InputConfig"` 透传给内层 `TiInput` 由 box3 消费（`bunya` 外部样本也传了它）。
-- **`autoFocus`（`boolean`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`autoI18n`（`boolean`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`canInput`（`boolean`，默认 `true`）**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`clearOptionItemText`（`string`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`forceCookHint`（`boolean`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`forceShowSizeWhen`（`ForceShowBoxSizeWhen`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`fullsizeTipType`（`LogicType`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`keepEmptyValue`（`boolean`，默认 未设默认（`undefined`））**：未被 `InputConfig` omit（透传给内层 box3），但底座 box3 主提交链未读取 `keepEmptyValue`，不额外改变内层空串处理。
-- **`maxSize`（`number`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`openLink`（`string | Convertor<AnyOptionItem, string>`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`oversizeTipType`（`LogicType`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`safesizeTipType`（`LogicType`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`showSizeAt`（`ShowBoxSizeAt`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`showSizeWhen`（`ShowBoxSizeWhen`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`tipListWidth`（`string`，默认 未设默认（`undefined`））**：`tipListWidth` 在 `InputCodeProps` 类型链中声明，但被 `InputConfig` 的 `_.omit` 显式排除（`TiInputCode.vue:43-53`），不会经 `v-bind` 传给内层 `TiInput`；外观/提示需求请用本组件专用 Prop 或 `customizeStyle`。
-- **`tipShowDelay`（`number`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`showCleanOption`（`boolean`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`useTextWhenFocus`（`boolean`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
+- **`showDebugInfo`（`boolean`，默认 无）**：调试信息开关，透传给内层 `TiInput` 由 box3 消费（`bunya` 外部样本也传了它），同 `TiInput`。
+- **`autoFocus`（`boolean`，默认 `undefined`）**：挂载后自动聚焦，同 `TiInput`。
+- **`autoI18n`（`boolean`，默认 `undefined`）**：字典标准项文本自动 i18n 翻译（本组件未设默认，内层底座默认 `true`），同 `TiInput`。
+- **`canInput`（`boolean`，默认 `true`）**：是否允许在框里手输文本（本组件 `withDefaults` 显式设为 `true`，允许手输编码），同 `TiInput`。
+- **`clearOptionItemText`（`string`，默认 `undefined`）**：继承声明字段，底座 box3 未直接读取，不保证单独生效（同 `TiInput`）。
+- **`forceCookHint`（`boolean`，默认 `undefined`）**：为 `true` 时允许空 hint 也进入查询分支（空参数时 `dict.queryData` 仍回退 `getData(false)`），同 `TiInput`。
+- **`forceShowSizeWhen`（`ForceShowBoxSizeWhen`，默认 `undefined`）**：强制显示尺寸标记的条件档位（底座默认 `'oversize'`），同 `TiInput`。
+- **`fullsizeTipType`（`LogicType`，默认 `undefined`）**：达到 `maxSize` 满尺寸时的提示类型（底座默认 `'star'`），同 `TiInput`。
+- **`keepEmptyValue`（`boolean`，默认 `undefined`）**：未被 `InputConfig` omit（透传给内层 box3），但底座 box3 主提交链未读取 `keepEmptyValue`，不额外改变内层空串处理。
+- **`maxSize`（`number`，默认 `undefined`）**：触发尺寸标记的最大尺寸阈值，同 `TiInput`。
+- **`openLink`（`string | Convertor<AnyOptionItem, string>`，默认 `undefined`）**：「打开」链接模板或生成函数（点击打开对应链接），同 `TiInput`。
+- **`oversizeTipType`（`LogicType`，默认 `undefined`）**：超出 `maxSize` 时的提示类型（底座默认 `'danger'`），同 `TiInput`。
+- **`safesizeTipType`（`LogicType`，默认 `undefined`）**：安全尺寸范围内的提示类型（底座默认 `'tip'`），同 `TiInput`。
+- **`showSizeAt`（`ShowBoxSizeAt`，默认 `undefined`）**：尺寸标记显示位置（底座默认 `'top-right'`），同 `TiInput`。
+- **`showSizeWhen`（`ShowBoxSizeWhen`，默认 `undefined`）**：尺寸标记显示时机（底座默认 `'auto'`），同 `TiInput`。
+- **`tipListWidth`（`string`，默认 `undefined`）**：`tipListWidth` 在 `InputCodeProps` 类型链中声明，但被 `InputConfig` 的 `_.omit` 显式排除（`TiInputCode.vue:43-53`），不会经 `v-bind` 传给内层 `TiInput`；外观/提示需求请用本组件专用 Prop 或 `customizeStyle`。
+- **`tipShowDelay`（`number`，默认 `undefined`）**：候选提示面板显示延迟毫秒数（内层底座默认 `0`），同 `TiInput`。
+- **`showCleanOption`（`boolean`，默认 `undefined`）**：是否在候选列表中显示「清空」选项（底座默认 `false`），同 `TiInput`。
+- **`useTextWhenFocus`（`boolean`，默认 `undefined`）**：弹层展开时是否保持显示文本（底座在弹层展开且 `!useTextWhenFocus` 时显示 `std.value`）；本组件未设默认，左侧编码显示主要靠 `useRawValue: true`，同 `TiInput`。
 
 ### 外观
 
@@ -119,36 +121,36 @@ status: done
 - **`gap`（`string`，默认 `"t"`）**：编码区与右侧描述区之间的间距档位（影响 `marginLeft` 间距）。
 - **`descriptionPlaceholder`（`string`，默认 `''`（空串））**：当前没有选中项 `_item` 时右侧描述区显示的占位文本（如配 `'Choose State'`）；自定义实测有效。
 - **`textBoxStyle`（`Vars`，默认 无（内部回退 `{}`））**：右侧描述区的顶层样式 Prop：`CodeTextStyle` 以 `_.cloneDeep(props.textBoxStyle ?? {})` 为基础，叠加 `gap` 间距与 `customizeStyle` 返回的 `codeTextStyle` 后渲染到描述区 `:style`（`TiInputCode.vue:76-85`）。**顶层 Prop 名是 `textBoxStyle`**，不是 `codeTextStyle`。
-- **`align`（`CssAlignment`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`autoPrefixIcon`（`boolean`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`boxFontSize`（`AspectSize`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`boxPadding`（`AspectSize`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`boxRadius`（`AspectSize | "none"`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`clearOptionItemIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`clearOptionItemStyle`（`Vars`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`flexAuto`（`boolean`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`getIcon`（`string | Convertor<Vars, IconInput | undefined>`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`hideBorder`（`boolean`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`inputStyle`（`Vars`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`partMainStyle`（`Vars`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`placeholder`（`string`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`prefixHoverIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`prefixIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`prefixIconFor`（`BoxIconFor<any>`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`suffixHoverIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`suffixIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`suffixIconFor`（`BoxIconFor<any>`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`tipItemTagStyles`（`{ text?: Vars | undefined; tip?: Vars | undefined; value?: Vars | undefined; }`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`tipListMinWidth`（`string`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`type`（`LogicType`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`mainBodyStyle`（`Vars`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
-- **`width`（`string`，默认 未设默认（`undefined`））**：未被 `InputConfig` 的 `_.omit` 排除（`TiInputCode.vue:43-53`），随模板 `<TiInput v-bind="InputConfig">` 透传给内层 `TiInput`（内层固定 `valueType='std-item'`，相关默认覆盖见本篇「行为」），按 `TiInput` 同名 Prop 契约消费。
+- **`align`（`CssAlignment`，默认 `undefined`）**：输入框内容对齐方式，同 `TiInput`。
+- **`autoPrefixIcon`（`boolean`，默认 `undefined`）**：前缀图标自动开关；box3 不单独读取该开关，前缀图标显示仍看 `prefixIcon`/`prefixIconFor` 与当前项 `icon`，同 `TiInput`。
+- **`boxFontSize`（`AspectSize`，默认 `undefined`）**：输入框字号档位，同 `TiInput`。
+- **`boxPadding`（`AspectSize`，默认 `undefined`）**：输入框内边距档位，同 `TiInput`。
+- **`boxRadius`（`AspectSize | "none"`，默认 `undefined`）**：外框圆角大小，同 `TiInput`。
+- **`clearOptionItemIcon`（`IconInput | null`，默认 `undefined`）**：继承声明字段，底座 box3 未直接读取，不保证单独生效（同 `TiInput`）。
+- **`clearOptionItemStyle`（`Vars`，默认 `undefined`）**：继承声明字段，底座 box3 未直接读取，不保证单独生效（同 `TiInput`）。
+- **`flexAuto`（`boolean`，默认 `undefined`）**：是否让输入区域在 flex 容器中自动伸缩占据剩余宽度（底座默认 `true`），同 `TiInput`。
+- **`getIcon`（`string | Convertor<Vars, IconInput | undefined>`，默认 `undefined`）**：从原始行提取图标的字段名或函数（未配置回退标准 `icon` 字段），同 `TiInput`。
+- **`hideBorder`（`boolean`，默认 `undefined`）**：是否隐藏输入框边框，同 `TiInput`。
+- **`inputStyle`（`Vars`，默认 `undefined`）**：自定义输入框样式变量，同 `TiInput`。
+- **`partMainStyle`（`Vars`，默认 `undefined`）**：主部件（`.part-main`）自定义样式对象，同 `TiInput`。
+- **`placeholder`（`string`，默认 `undefined`）**：空值占位提示（如 `'Choose WT'`），同 `TiInput`。
+- **`prefixHoverIcon`（`IconInput | null`，默认 `undefined`）**：悬停时显示的前缀图标，同 `TiInput`。
+- **`prefixIcon`（`IconInput | null`，默认 `undefined`）**：自定义前缀图标（当前项有 `icon` 时优先显示当前项图标），同 `TiInput`。
+- **`prefixIconFor`（`BoxIconFor<any>`，默认 `undefined`）**：前缀图标用途（如 `'click'`、`'clear'`），同 `TiInput`。
+- **`suffixHoverIcon`（`IconInput | null`，默认 `undefined`）**：悬停时显示的后缀图标，同 `TiInput`。
+- **`suffixIcon`（`IconInput | null`，默认 `undefined`）**：自定义后缀图标，同 `TiInput`。
+- **`suffixIconFor`（`BoxIconFor<any>`，默认 `undefined`）**：后缀图标用途，同 `TiInput`。
+- **`tipItemTagStyles`（`{ text?: Vars | undefined; tip?: Vars | undefined; value?: Vars | undefined; }`，默认 `undefined`）**：候选行 `text`/`tip`/`value` 各部分的标签样式映射，同 `TiInput`。
+- **`tipListMinWidth`（`string`，默认 `undefined`）**：候选浮层最小宽度（与输入框宽度取较大者），同 `TiInput`。
+- **`type`（`LogicType`，默认 `undefined`）**：逻辑颜色类型（`LogicType`），同 `TiInput`。
+- **`mainBodyStyle`（`Vars`，默认 `undefined`）**：主区域自定义样式；**默认值被本组件覆盖**：默认（`codeWidth: '5em'` 且 `hideDescription: false`）下 `InputConfig` 将其重设为 `{ width: '5em', flex: '0 0 auto' }`（`TiInputCode.vue:57-62`），仅当 `codeWidth` 为假或 `hideDescription: true` 时保留传入值（另可被 `customizeStyle().boxAspect` 合并覆盖），同 `TiInput`。
+- **`width`（`string`，默认 `undefined`）**：外层宽度 CSS 值，同 `TiInput`。
 
 ### 回调
 
 - **`getDescription`（`(item: any) => string` 或函数字符串配置，默认 无（按内置回退））**：自定义从当前选中项计算右侧描述文本的函数。未设置时的内置回退规则（`TiInputCode.vue:87-106`）：`useRawValue: true`（默认）取 `text ?? tip ?? value`（如 `'Boat'`）；`useRawValue: false` 取 `tip ?? text ?? value`（同一条数据会优先显示 `tip` 如 `'TipFirst'`）。若 `_item` 不存在则回退 `descriptionPlaceholder ?? ''`。
 - **`customizeStyle`（`(rawItem: Vars | null) => InputCodeCustomizedStyle | undefined | void`，默认 无）**：返回动态外观覆盖对象 `InputCodeCustomizedStyle`（`ti-input-code-types.ts:5-8`）：其子键 **`boxAspect`**（合入内部输入框 `InputConfig`）与 **`codeTextStyle`**（合入右侧描述区 `CodeTextStyle`）**只是返回值字段、不是本组件顶层 Props**。回调第一个参数来自 `_rawItem`（`TiInputCode.vue:69-72`），`_rawItem` 只在 `updateItem()` 按 `props.value` 加载链写入（`:152` 起）：挂载 `'BO'` 后列表点选 `'WT'`（外部未同步改 `props.value`）时正常发 `change('WT')`、描述变 `'Weight'`，但回调最后收到的参数仍是 `'BO'` 的原始行；清空 `props.value` 也不刷新该参数。
-- **`onValueChange`（`(newVal: any) => void`，默认 无）**：继承自 `InputBoxProps`（`types-box-value.ts:22`）且未被 `InputConfig` omit，透传给内层 `TiInput` 并在内层 `emit('change')` **之前**调用（`use-ti-input-box3-api.ts`）。**载荷与外层 `change` 不同**：因内层写死 `valueType='std-item'`，`onValueChange` 收到的是内层标准项对象 `newVal`（实测选中 `'WT'` 时为 `{"text":"Weight","value":"WT"}` 形态的标准项对象），随后外层 `onBoxItemChange` 才向外发标量 `change('WT')`。只读或未变化时不触发。
+- **`onValueChange`（`(newVal: any) => void`，默认 无）**：继承自 `InputBoxProps`（`types-box-value.ts:22`），透传给内层并在其 `emit('change')` **之前**调用（`use-ti-input-box3-api.ts`）。**载荷与外层 `change` 不同**：因内层写死 `valueType='std-item'`，`onValueChange` 收到的是内层标准项对象 `newVal`（实测选中 `'WT'` 时为 `{"text":"Weight","value":"WT"}` 形态的标准项对象），随后外层 `onBoxItemChange` 才向外发标量 `change('WT')`。只读或未变化时不触发。
 - **iconFor 等回调**：底座自定义图标映射回调按 `use-box-icon` 规则执行（只读下仍会求图标，但改值提交被拦截）。
 
 ### 嵌套

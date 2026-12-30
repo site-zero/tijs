@@ -53,6 +53,8 @@ status: done
 
 > 机械共享 Props（尺寸、颜色、样式、提示、禁用等横切字段）不在此逐一复制，见 [共享 Props](../../10.concepts/02-common-props.md)。`readonly` 因涉及本组只读契约在本篇「行为」单列。
 
+**内层透传机制**（下文标注「同 `TiInput`」的条目均适用）：`DroplistProps = CommonProps & Omit<InputBoxProps, 'canInput' | 'trimed' | 'mustInOptions'>`（`ti-droplist-types.ts:6-7`），TS 类型层 Omit 仅排除 `canInput`、`trimed`、`mustInOptions` 三个键；其余 Props 经 `<TiInput v-bind="props" ...>`（`TiDroplist.vue:42`）整体透传给内层 `TiInput`，契约与 [ti-input](ti-input.md) 同名 Prop 一致。但内层在 `v-bind` 之后固定绑定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`（`TiDroplist.vue:43-45`），这三项经 props 传入会被固定值覆盖（绕过 TS 经 `$attrs` 强传的后门风险见「行为」）；事件只经 `@change="onInputChange"` 向外转发 `change`（`TiDroplist.vue:34-37,46`），其余内层事件不向外转发（见「事件」）。本组件 `withDefaults` 覆盖的默认值在对应条目单独标明；下文各条只写类型、默认值与职责/差异，不再逐条重复 Omit 与 `v-bind` 声明。
+
 ### 数据
 
 - **`value`（`any`，默认 `undefined`（透传底座 `props.value`））**：当前选中值。最小示例给 `'cat'`；下面同时如实说明候选外初值 `otter` 的 legacy 行为，便于理解存量代码表现。
@@ -67,15 +69,15 @@ status: done
 - **`tipUseHint`（`boolean`，默认 `false`）**：是否把输入框当前提示值用于远程候选查询：为 `false` 时加载走 `dict.getData(false)` 不调用 `query`；为 `true` 且 hint 非空时调用 `queryData`。
 - **`renderHint` / `hintVars`（`string` / `Vars`，默认 无）**：`BoxHintCookingProps` 的提示模板与变量：模板按 `${hint}` 与 `hintVars` 编译实际查询提示（`hint` 键覆盖同名 `hintVars`）；非空结果传给 `dict.query`。
 - **`forceCookHint`（`boolean`，默认 无（假值））**：为 `true` 时允许空 hint 也进入 `queryData` 分支；但 `dict-impl.ts` 的 `queryData` 对空参数回退 `getData(false)` 不调用 `query`——需配合 `renderHint` 烹饪出非空串才会触发 `query`。
-- **`dictVars`（`Vars`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`fixedOptions`（`Vars[] | (() => Vars[])`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`getDisplayText`（`string`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`optionFilter`（`Record<string, any> | Record<string, any>[] | BoxOptionFilterMaker | "lookup"`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`optionFilterVars`（`Vars`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`optionKeepRaw`（`boolean`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`tipList`（`Omit<ListProps, "data">`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`useRawValue`（`boolean`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`valueType`（`BoxValueType`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
+- **`dictVars`（`Vars`，默认 `undefined`）**：传给命名字典的变量（如 `#Name(=field)` 参数代入），同 `TiInput`。
+- **`fixedOptions`（`Vars[] | (() => Vars[])`，默认 `undefined`）**：固定附加在候选列表中的选项（不受普通过滤排除），同 `TiInput`。
+- **`getDisplayText`（`string`，默认 `undefined`）**：自定义显示文本字段表达式（非空优先，按 `|` 拆分取首个非 nil 值），同 `TiInput`。
+- **`optionFilter`（`Record<string, any> | Record<string, any>[] | BoxOptionFilterMaker | "lookup"`，默认 `undefined`）**：选项过滤条件（打开或输入时筛选候选），同 `TiInput`。
+- **`optionFilterVars`（`Vars`，默认 `undefined`）**：选项过滤器的额外变量上下文，同 `TiInput`。
+- **`optionKeepRaw`（`boolean`，默认 `undefined`）**：为 `true` 时内部 std-item 保留原始行引用，同 `TiInput`。
+- **`tipList`（`Omit<ListProps, "data">`，默认 `undefined`）**：候选浮层列表配置（不含 `data`），同 `TiInput`。
+- **`useRawValue`（`boolean`，默认 `undefined`）**：为 `true` 时显示文本取原始 `value`（等价 `getDisplayText: 'value'`），同 `TiInput`。
+- **`valueType`（`BoxValueType`，默认 `undefined`）**：选中后内层 `change` 载荷形态（`'val' | 'std-item' | 'raw-item'`，内层底座默认 `'val'`），本组件未固定，同 `TiInput`。
 
 ### 行为
 
@@ -84,55 +86,55 @@ status: done
 - **mustInOptions 与候选外初值的真实行为**：以模板固定 `:mustInOptions="true"` 与底座 `use-ti-input-box3-api.ts` 的 `tryNotifyChange` 为准：用户在候选里提交不存在值时会把提交值清为 `null` 发出（但由于 `canInput: false` 正常用户不会手输）。**关键区分：初值或外部受控 `value` 不在候选中并不走这条清空逻辑**——实测 `value: 'otter'` 配 `cat`/`dog` 候选时，内部 `_current_item` 为 `undefined`，`try-update-by-props` 只重载当前项不发 `change`，输入框显示层回退显示裸串 **`"otter"`** 且初始 0 次 `change`。主下拉功能不受影响，后续打开下拉选 `'dog'` 正常发 1 次 `change('dog')` 并显示 `'Dog'`。
 - **`readonly`（`boolean | Match`，默认 无（假值））**：透传给内层 `TiInput`：只读时无法打开候选、提交守卫拦截，不发 `change`。
 - **autoI18n / autoSelect / suffixIconFor / autoPrefixIcon**：`withDefaults` 明确设置的 4 项默认值：`autoI18n: true`、`autoSelect: false`、`suffixIconFor: 'load-options'`（右侧默认显示展开候选图标）、`autoPrefixIcon: true`（注意 box3 内部不读 `autoPrefixIcon` 开关本身，前缀图标显示仍看 `prefixIcon`/`prefixIconFor` 与当前项 `icon`）。此外 `tipShowTime` 默认 `'focus'`、`tipUseHint` 默认 `false`、`lookup` 默认 `() => ['=text', '=value']`。
-- **`autoFocus`（`boolean`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`autoI18n`（`boolean`，默认 `true`）**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`autoSelect`（`boolean`，默认 `false`）**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`clearOptionItemText`（`string`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`forceShowSizeWhen`（`ForceShowBoxSizeWhen`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`fullsizeTipType`（`LogicType`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`keepEmptyValue`（`boolean`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`maxSize`（`number`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`openLink`（`string | Convertor<AnyOptionItem, string>`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`oversizeTipType`（`LogicType`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`safesizeTipType`（`LogicType`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`showCleanOption`（`boolean`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`showDebugInfo`（`boolean`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`showSizeAt`（`ShowBoxSizeAt`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`showSizeWhen`（`ShowBoxSizeWhen`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`tipShowDelay`（`number`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`tipShowTime`（`BoxOptionsShowTime`，默认 `focus`）**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
+- **`autoFocus`（`boolean`，默认 `undefined`）**：挂载后自动聚焦，同 `TiInput`。
+- **`autoI18n`（`boolean`，默认 `true`）**：字典标准项文本按 `i18n:` 规则自动翻译（本组件 `withDefaults` 默认 `true`），同 `TiInput`。
+- **`autoSelect`（`boolean`，默认 `false`）**：提交/交互时自动选中（本组件 `withDefaults` 默认 `false`），同 `TiInput`。
+- **`clearOptionItemText`（`string`，默认 `undefined`）**：继承声明字段，底座 box3 未直接读取，不保证单独生效（同 `TiInput`）。
+- **`forceShowSizeWhen`（`ForceShowBoxSizeWhen`，默认 `undefined`）**：强制显示尺寸标记的条件档位（底座默认 `'oversize'`），同 `TiInput`。
+- **`fullsizeTipType`（`LogicType`，默认 `undefined`）**：达到 `maxSize` 满尺寸时的提示类型（底座默认 `'star'`），同 `TiInput`。
+- **`keepEmptyValue`（`boolean`，默认 `undefined`）**：透传给内层，但底座主提交链未读取该字段，不改变空串处理（同 `TiInput`）。
+- **`maxSize`（`number`，默认 `undefined`）**：触发尺寸标记的最大尺寸阈值，同 `TiInput`。
+- **`openLink`（`string | Convertor<AnyOptionItem, string>`，默认 `undefined`）**：「打开」链接模板或生成函数（点击打开对应链接），同 `TiInput`。
+- **`oversizeTipType`（`LogicType`，默认 `undefined`）**：超出 `maxSize` 时的提示类型（底座默认 `'danger'`），同 `TiInput`。
+- **`safesizeTipType`（`LogicType`，默认 `undefined`）**：安全尺寸范围内的提示类型（底座默认 `'tip'`），同 `TiInput`。
+- **`showCleanOption`（`boolean`，默认 `undefined`）**：是否在候选列表中显示「清空」选项（底座默认 `false`），同 `TiInput`。
+- **`showDebugInfo`（`boolean`，默认 `undefined`）**：调试信息开关（内层模板显式读取并绑定），同 `TiInput`。
+- **`showSizeAt`（`ShowBoxSizeAt`，默认 `undefined`）**：尺寸标记显示位置（底座默认 `'top-right'`），同 `TiInput`。
+- **`showSizeWhen`（`ShowBoxSizeWhen`，默认 `undefined`）**：尺寸标记显示时机（底座默认 `'auto'`），同 `TiInput`。
+- **`tipShowDelay`（`number`，默认 `undefined`）**：候选提示面板显示延迟毫秒数（内层底座默认 `0`），同 `TiInput`。
+- **`tipShowTime`（`BoxOptionsShowTime`，默认 `focus`）**：候选面板何时显示（本组件 `withDefaults` 默认 `'focus'`），同 `TiInput`。
 
 ### 外观
 
 - **`placeholder` / `tipListMinWidth` / `tipFormat`（`string`，默认 无（`tipFormat` 按展示需求设置））**：空值占位提示、候选浮层最小宽度与候选行文本/提示格式模板（如 `tipFormat: 'T'`）。
 - **`showDebugInfo` / `prefixIconFor`（`boolean` / `string`，默认 无）**：调试信息开关与自定义前缀图标用途（如 `'clear'` 清除图标——但注意点击内层图标发出的 `click:prefix-icon` 事件本组件**不向外转发**，清除值本身的 `change` 由底座正常发出）。
-- **`align`（`CssAlignment`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`boxFontSize`（`AspectSize`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`boxPadding`（`AspectSize`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`boxRadius`（`AspectSize | "none"`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`clearOptionItemIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`clearOptionItemStyle`（`Vars`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`flexAuto`（`boolean`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`hideBorder`（`boolean`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`inputStyle`（`Vars`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`mainBodyStyle`（`Vars`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`partMainStyle`（`Vars`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`placeholder`（`string`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`prefixHoverIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`suffixHoverIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`suffixIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`suffixIconFor`（`BoxIconFor<any>`，默认 `load-options`）**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`tipItemTagStyles`（`{ text?: Vars | undefined; tip?: Vars | undefined; value?: Vars | undefined; }`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`tipListMinWidth`（`string`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`tipListWidth`（`string`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`type`（`LogicType`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`width`（`string`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`autoPrefixIcon`（`boolean`，默认 `true`）**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
-- **`prefixIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：未被 `DroplistProps` 的 `Omit`（仅 Omit `canInput`/`trimed`/`mustInOptions`）排除，经 `<TiInput v-bind="props">`（`TiDroplist.vue:42`）透传给内层 `TiInput`；未被本组件固定绑定覆盖时按 `TiInput` 同名 Prop 契约消费（本组件固定 `:canInput="false"`、`:trimed="false"`、`:mustInOptions="true"`，向外转发 `change` 事件）。
+- **`align`（`CssAlignment`，默认 `undefined`）**：输入框内容对齐方式，同 `TiInput`。
+- **`boxFontSize`（`AspectSize`，默认 `undefined`）**：输入框字号档位，同 `TiInput`。
+- **`boxPadding`（`AspectSize`，默认 `undefined`）**：输入框内边距档位，同 `TiInput`。
+- **`boxRadius`（`AspectSize | "none"`，默认 `undefined`）**：外框圆角大小，同 `TiInput`。
+- **`clearOptionItemIcon`（`IconInput | null`，默认 `undefined`）**：继承声明字段，底座 box3 未直接读取，不保证单独生效（同 `TiInput`）。
+- **`clearOptionItemStyle`（`Vars`，默认 `undefined`）**：继承声明字段，底座 box3 未直接读取，不保证单独生效（同 `TiInput`）。
+- **`flexAuto`（`boolean`，默认 `undefined`）**：是否让输入区域在 flex 容器中自动伸缩占据剩余宽度（底座默认 `true`），同 `TiInput`。
+- **`hideBorder`（`boolean`，默认 `undefined`）**：是否隐藏输入框边框，同 `TiInput`。
+- **`inputStyle`（`Vars`，默认 `undefined`）**：自定义输入框样式变量，同 `TiInput`。
+- **`mainBodyStyle`（`Vars`，默认 `undefined`）**：主区域（`.main-body`）自定义样式对象，同 `TiInput`。
+- **`partMainStyle`（`Vars`，默认 `undefined`）**：主部件（`.part-main`）自定义样式对象，同 `TiInput`。
+- **`placeholder`（`string`，默认 `undefined`）**：空值占位提示（底座经 `api.Placeholder` 绑定到原生输入框），同 `TiInput`。
+- **`prefixHoverIcon`（`IconInput | null`，默认 `undefined`）**：悬停时显示的前缀图标，同 `TiInput`。
+- **`suffixHoverIcon`（`IconInput | null`，默认 `undefined`）**：悬停时显示的后缀图标，同 `TiInput`。
+- **`suffixIcon`（`IconInput | null`，默认 `undefined`）**：自定义后缀图标，同 `TiInput`。
+- **`suffixIconFor`（`BoxIconFor<any>`，默认 `load-options`）**：后缀图标用途（本组件 `withDefaults` 默认 `'load-options'`，显示展开候选图标），同 `TiInput`。
+- **`tipItemTagStyles`（`{ text?: Vars | undefined; tip?: Vars | undefined; value?: Vars | undefined; }`，默认 `undefined`）**：候选行 `text`/`tip`/`value` 各部分的标签样式映射，同 `TiInput`。
+- **`tipListMinWidth`（`string`，默认 `undefined`）**：候选浮层最小宽度（与输入框宽度取较大者），同 `TiInput`。
+- **`tipListWidth`（`string`，默认 `undefined`）**：候选浮层宽度（未设时取输入框宽度），同 `TiInput`。
+- **`type`（`LogicType`，默认 `undefined`）**：逻辑颜色类型（`LogicType`，影响配色档位），同 `TiInput`。
+- **`width`（`string`，默认 `undefined`）**：外层宽度 CSS 值，同 `TiInput`。
+- **`autoPrefixIcon`（`boolean`，默认 `true`）**：前缀图标自动开关（本组件 `withDefaults` 默认 `true`）；box3 不单独读取该开关，前缀图标显示仍看 `prefixIcon`/`prefixIconFor` 与当前项 `icon`。
+- **`prefixIcon`（`IconInput | null`，默认 `undefined`）**：自定义前缀图标（当前项有 `icon` 时优先显示当前项图标），同 `TiInput`。
 
 ### 回调
 
-- **`onValueChange`（`(newVal: any) => void`，默认 无）**：未被 `DroplistProps` 的 `Omit` 排除（只 Omit `canInput`/`trimed`/`mustInOptions`），随模板 `<TiInput v-bind="props">` 原样透传给内层 `TiInput`（`TiDroplist.vue:42`），在底座 `tryNotifyChange` 中**先于** `emit('change')` 执行（`use-ti-input-box3-api.ts`）。实测点选 `'dog'` 时触发序列精确为 `onValueChange('dog')` → `change('dog')`，载荷为标量 `'dog'`。
+- **`onValueChange`（`(newVal: any) => void`，默认 无）**：值提交回调（透传给内层，见上方「内层透传机制」）。在底座 `tryNotifyChange` 中**先于** `emit('change')` 执行；实测点选 `'dog'` 触发序列精确为 `onValueChange('dog')` → `change('dog')`，载荷为标量 `'dog'`。
 
 ### 嵌套
 
