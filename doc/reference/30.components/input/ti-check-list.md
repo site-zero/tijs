@@ -117,9 +117,9 @@ status: done
 
 ## 更多例子
 
-下面逐个对应 `ti-xxx-index.ts` 中的 `exampleProps`（示例名与注册表 `name` 保持一致，JSON 为 `comConf` 原文，Vue 为等价标签写法）。
+下面覆盖该组件几种典型配置模式；文档中候选只保留精简示意，完整数据与更多组合见对应源码 `example/` 文件。
 
-注册表源 `example/*.ts` 写的是 `data: getListData(...)` 并断言为 `CheckListProps`（`data` 并不是 `CheckListProps` 声明字段，靠运行时 `$attrs` fallthrough 到内层 `TiList` 才显示）。本组示例保留相同的选项数组内容，但统一改用组件正式声明的 `options` 字段（经字典标准化链消费，避免 TS 超额属性报错），示例名与注册表保持一致（`simple`、`with-icon`、`with-tip`）。
+注册表源 `example/*.ts` 写的是 `data: getListData(...)` 并断言为 `CheckListProps`（`data` 并不是 `CheckListProps` 声明字段，靠运行时 `$attrs` fallthrough 到内层 `TiList` 才显示）。本组示例候选取自源例 `getListData(...)` 的前 2 项，并沿用正式声明的 `options` 字段写法（经字典标准化链消费，避免 TS 超额属性报错），示例 `name` 与注册表保持一致（`simple`、`with-icon`、`with-tip`）。源例初值均为数组 `[1, 3]`，其中值 `3` 不在前 2 项候选内，三处 `value` 均按数组过滤收敛为 `[1]`。
 
 ### i18n:simple（`simple`）
 
@@ -129,8 +129,7 @@ status: done
 {
   "size": "b",
   "value": [
-    1,
-    3
+    1
   ],
   "options": [
     {
@@ -140,22 +139,6 @@ status: done
     {
       "value": 2,
       "text": "This is a CAT"
-    },
-    {
-      "value": 3,
-      "text": "This is a HIPPO"
-    },
-    {
-      "value": 4,
-      "text": "This is a FROG"
-    },
-    {
-      "value": 5,
-      "text": "This is a LIZARD"
-    },
-    {
-      "value": 6,
-      "text": "This is a FISH"
     }
   ]
 }
@@ -166,13 +149,14 @@ status: done
 ```xml
 <TiCheckList
   size="b"
-  :value="[1, 3]"
-  :options="[{value: 1, text: 'This is a DOG'}, {value: 2, text: 'This is a CAT'}, {value: 3, text: 'This is a HIPPO'}, {value: 4, text: 'This is a FROG'}, {value: 5, text: 'This is a LIZARD'}, {value: 6, text: 'This is a FISH'}]"
-  @change="onChange"
+  :value="[1]"
+  :options="[{value: 1, text: 'This is a DOG'}, {value: 2, text: 'This is a CAT'}]"
 />
 ```
 
-`size: 'b'`、`value: [1, 3]` 初始勾选第 1、3 项，行文本为 `options` 里的 `text`。
+`size: 'b'`、`value: [1]` 初始勾选保留候选中的第 1 项（源例 `value: [1, 3]` 的 `3` 不在精简候选内，已过滤），行文本为 `options` 里的 `text`。
+
+> 文档为精简示意（候选取源例 `getListData` 列表前 2 项并映射为 `options`）；完整候选与源配置见源码 `src/lib/input/checklist/example/ex-input-checklist-simple.ts`（exampleProps key：`simple`）。
 
 ### i18n:ti-check-list-example-with-icon（`with-icon`）
 
@@ -182,8 +166,7 @@ status: done
 {
   "size": "b",
   "value": [
-    1,
-    3
+    1
   ],
   "options": [
     {
@@ -195,25 +178,6 @@ status: done
       "value": 2,
       "text": "This is a CAT",
       "icon": "fas-cat"
-    },
-    {
-      "value": 3,
-      "text": "This is a HIPPO",
-      "icon": "fas-hippo"
-    },
-    {
-      "value": 4,
-      "text": "This is a FROG",
-      "icon": "fas-frog"
-    },
-    {
-      "value": 5,
-      "text": "This is a LIZARD"
-    },
-    {
-      "value": 6,
-      "text": "This is a FISH",
-      "icon": "fas-fish"
     }
   ]
 }
@@ -224,13 +188,14 @@ status: done
 ```xml
 <TiCheckList
   size="b"
-  :value="[1, 3]"
-  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog'}, {value: 2, text: 'This is a CAT', icon: 'fas-cat'}, {value: 3, text: 'This is a HIPPO', icon: 'fas-hippo'}, {value: 4, text: 'This is a FROG', icon: 'fas-frog'}, {value: 5, text: 'This is a LIZARD'}, {value: 6, text: 'This is a FISH', icon: 'fas-fish'}]"
-  @change="onChange"
+  :value="[1]"
+  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog'}, {value: 2, text: 'This is a CAT', icon: 'fas-cat'}]"
 />
 ```
 
-每行 `icon`（如 `'fas-dog'`）显示在行文本旁。
+每行 `icon`（如 `'fas-dog'`）显示在行文本旁；`value` 保留数组类型并收敛为候选内初值 `[1]`。
+
+> 文档为精简示意（候选取源例 `getListData` 列表前 2 项并映射为 `options`）；完整候选与源配置见源码 `src/lib/input/checklist/example/ex-input-checklist-with-icon.ts`（exampleProps key：`with-icon`）。
 
 ### i18n:ti-check-list-example-with-tip（`with-tip`）
 
@@ -240,8 +205,7 @@ status: done
 {
   "size": "b",
   "value": [
-    1,
-    3
+    1
   ],
   "options": [
     {
@@ -253,25 +217,6 @@ status: done
       "value": 2,
       "text": "This is a CAT",
       "icon": "fas-cat"
-    },
-    {
-      "value": 3,
-      "text": "This is a HIPPO",
-      "icon": "fas-hippo"
-    },
-    {
-      "value": 4,
-      "text": "This is a FROG",
-      "icon": "fas-frog"
-    },
-    {
-      "value": 5,
-      "text": "This is a LIZARD"
-    },
-    {
-      "value": 6,
-      "text": "This is a FISH",
-      "icon": "fas-fish"
     }
   ]
 }
@@ -282,13 +227,14 @@ status: done
 ```xml
 <TiCheckList
   size="b"
-  :value="[1, 3]"
-  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog'}, {value: 2, text: 'This is a CAT', icon: 'fas-cat'}, {value: 3, text: 'This is a HIPPO', icon: 'fas-hippo'}, {value: 4, text: 'This is a FROG', icon: 'fas-frog'}, {value: 5, text: 'This is a LIZARD'}, {value: 6, text: 'This is a FISH', icon: 'fas-fish'}]"
-  @change="onChange"
+  :value="[1]"
+  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog'}, {value: 2, text: 'This is a CAT', icon: 'fas-cat'}]"
 />
 ```
 
-包含 `tip` 备注字段的选项行，备注进入默认 `<abbr>` 区域或提示配置。
+源例 `ex-input-checklist-with-tip.ts:11` 实际调用 `getListData({ icon: true, tip: false })`（`tip` 参数为 `false`），故候选行含 `icon` 而不含 `tip` 字段（与源例实际生成字段一致，非漏写）；`value` 保留数组并收敛为 `[1]`。
+
+> 文档为精简示意（候选取源例 `getListData` 列表前 2 项并映射为 `options`）；完整候选与源配置见源码 `src/lib/input/checklist/example/ex-input-checklist-with-tip.ts`（exampleProps key：`with-tip`）。
 
 ## 总结
 

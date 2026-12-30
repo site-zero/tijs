@@ -177,9 +177,9 @@ Dicts.createDict(
 
 ## 更多例子
 
-下面逐个对应 `ti-xxx-index.ts` 中的 `exampleProps`（示例名与注册表 `name` 保持一致，JSON 为 `comConf` 原文，Vue 为等价标签写法）。
+下面覆盖该组件几种典型配置模式；其中字符串字典引用（如 `#Countries`）等非内联数组 `options` 不截断、不改初值，仅内联长候选数组示例保留源例前 2 项作精简示意，完整数据与更多组合见对应源码文件。
 
-本篇多个注册表示例引用外部命名字典字符串（如 `#Countries`、`#Currencies`、`#Quantities`、`#hello100` 等，具体以各 `exampleProps` 为准）。TiJS 仓库内只定义了字典配置机制、**未内置这些名称的数据**：直接复制到业务前必须先按 [字典模型](../../10.concepts/06-dict-model.md) 注册同名且数据字段匹配的字典，否则下拉候选为空。下面代码块与注册表 `exampleProps` 的 `name` 和 `comConf` 一致。
+本篇多个注册表示例引用外部命名字典字符串（如 `#Countries`、`#Currencies`、`#Quantities`、`#hello100` 等，具体以各 `exampleProps` 为准）。TiJS 仓库内只定义了字典配置机制、**未内置这些名称的数据**：直接复制到业务前必须先按 [字典模型](../../10.concepts/06-dict-model.md) 注册同名且数据字段匹配的字典，否则下拉候选为空。除 `droplist` 示例的内联 `options` 精简为源候选前 2 项外，其余示例（含字符串字典引用示例）均保持注册表 `exampleProps`（内联定义于 `src/lib/input/box3/ti-input-box3-meta.ts`）的 `name` 与 `comConf` 原样，且不做「精简示意」截断。
 
 ### i18n:simple（`simple`）
 
@@ -470,86 +470,6 @@ Dicts.createDict(
       "value": "cow",
       "text": "Cow",
       "icon": "fas-cow"
-    },
-    {
-      "value": "spider",
-      "text": "Spider",
-      "icon": "fas-spider"
-    },
-    {
-      "value": "frog",
-      "text": "Frog",
-      "icon": "fas-frog"
-    },
-    {
-      "value": "bugs",
-      "text": "Bugs",
-      "icon": "fas-bugs"
-    },
-    {
-      "value": "otter",
-      "text": "Otter",
-      "icon": "fas-otter"
-    },
-    {
-      "value": "feather",
-      "text": "Feather",
-      "icon": "fas-feather"
-    },
-    {
-      "value": "fish",
-      "text": "Fish",
-      "icon": "fas-fish"
-    },
-    {
-      "value": "dragon",
-      "text": "Dragon",
-      "icon": "fas-dragon"
-    },
-    {
-      "value": "locust",
-      "text": "Locust",
-      "icon": "fas-locust"
-    },
-    {
-      "value": "dove",
-      "text": "Dove",
-      "icon": "fas-dove"
-    },
-    {
-      "value": "crow",
-      "text": "Crow",
-      "icon": "fas-crow"
-    },
-    {
-      "value": "dog",
-      "text": "Dog",
-      "icon": "fas-dog"
-    },
-    {
-      "value": "worm",
-      "text": "Worm",
-      "icon": "fas-worm"
-    },
-    {
-      "value": "shrimp",
-      "text": "Shrimp",
-      "icon": "fas-shrimp"
-    },
-    {
-      "value": "mosquito",
-      "text": "Mosquito",
-      "icon": "fas-mosquito"
-    },
-    {
-      "value": "horse",
-      "text": "Horse",
-      "icon": "fas-horse"
-    },
-    {
-      "value": "cat",
-      "text": "Cat",
-      "icon": "fas-cat"
     }
   ]
 }
@@ -568,12 +488,13 @@ Dicts.createDict(
   :must-in-options="true"
   :auto-prefix-icon="true"
   :can-input="false"
-  :options="[{value: 'hippo', text: 'Hippo', icon: 'fas-hippo'}, {value: 'cow', text: 'Cow', icon: 'fas-cow'}, {value: 'spider', text: 'Spider', icon: 'fas-spider'}, {value: 'frog', text: 'Frog', icon: 'fas-frog'}, {value: 'bugs', text: 'Bugs', icon: 'fas-bugs'}, {value: 'otter', text: 'Otter', icon: 'fas-otter'}, {value: 'feather', text: 'Feather', icon: 'fas-feather'}, {value: 'fish', text: 'Fish', icon: 'fas-fish'}, {value: 'dragon', text: 'Dragon', icon: 'fas-dragon'}, {value: 'locust', text: 'Locust', icon: 'fas-locust'}, {value: 'dove', text: 'Dove', icon: 'fas-dove'}, {value: 'crow', text: 'Crow', icon: 'fas-crow'}, {value: 'dog', text: 'Dog', icon: 'fas-dog'}, {value: 'worm', text: 'Worm', icon: 'fas-worm'}, {value: 'shrimp', text: 'Shrimp', icon: 'fas-shrimp'}, {value: 'mosquito', text: 'Mosquito', icon: 'fas-mosquito'}, {value: 'horse', text: 'Horse', icon: 'fas-horse'}, {value: 'cat', text: 'Cat', icon: 'fas-cat'}]"
-  @change="onChange"
+  :options="[{value: 'hippo', text: 'Hippo', icon: 'fas-hippo'}, {value: 'cow', text: 'Cow', icon: 'fas-cow'}]"
 />
 ```
 
-通过 `canInput: false` 把可输入框降为纯下拉选择形态（它与 `TiDroplist` 的差异见 [ti-droplist](ti-droplist.md)）。
+通过 `canInput: false` 把可输入框降为纯下拉选择形态（它与 `TiDroplist` 的差异见 [ti-droplist](ti-droplist.md)）；源配置未设 `value` 初值，候选取源 `MOCK_ANIMALS` 数组前 2 项。
+
+> 文档为精简示意（候选保留源例前 2 项）；完整候选见源码 `src/lib/input/box3/example/mock-animals.ts`（`MOCK_ANIMALS` 常量数组），源示例配置见 `src/lib/input/box3/ti-input-box3-meta.ts` 中 `name` 为 `droplist` 的 `exampleProps` 项。
 
 ## 总结
 

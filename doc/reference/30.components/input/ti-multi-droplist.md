@@ -136,7 +136,7 @@ status: done
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应。
+下面覆盖该组件几种典型多选配置模式（对应注册表 `simple` / `with_icon` / `with_tip` 三项）；文档中候选只保留精简示意（内联 `options` 保留源例前 2 项），完整数据与更多组合见对应源码 `example/` 文件。多选初值 `value` 统一保持数组类型且落在保留候选内。
 
 ### 简单多选（`simple`）
 
@@ -144,27 +144,11 @@ status: done
 
 ```json
 {
-  "value": ["otter", "locust"],
+  "value": ["hippo"],
   "placeholder": "Choose one Animal",
   "options": [
-    { "value": "hippo", "text": "Hippo" },
-    { "value": "cow", "text": "Cow" },
-    { "value": "spider", "text": "Spider" },
-    { "value": "frog", "text": "Frog" },
-    { "value": "bugs", "text": "Bugs" },
-    { "value": "otter", "text": "Otter" },
-    { "value": "feather", "text": "Feather" },
-    { "value": "fish", "text": "Fish" },
-    { "value": "dragon", "text": "Dragon" },
-    { "value": "locust", "text": "Locust" },
-    { "value": "dove", "text": "Dove" },
-    { "value": "crow", "text": "Crow" },
-    { "value": "dog", "text": "Dog" },
-    { "value": "worm", "text": "Worm" },
-    { "value": "shrimp", "text": "Shrimp" },
-    { "value": "mosquito", "text": "Mosquito" },
-    { "value": "horse", "text": "Horse" },
-    { "value": "cat", "text": "Cat" }
+    {"value": "hippo", "text": "Hippo"},
+    {"value": "cow", "text": "Cow"}
   ]
 }
 ```
@@ -173,30 +157,15 @@ status: done
 
 ```xml
 <TiMultiDroplist
-  :value="['otter', 'locust']"
+  :value="['hippo']"
   placeholder="Choose one Animal"
-  :options="[
-    { value: 'hippo', text: 'Hippo' },
-    { value: 'cow', text: 'Cow' },
-    { value: 'spider', text: 'Spider' },
-    { value: 'frog', text: 'Frog' },
-    { value: 'bugs', text: 'Bugs' },
-    { value: 'otter', text: 'Otter' },
-    { value: 'feather', text: 'Feather' },
-    { value: 'fish', text: 'Fish' },
-    { value: 'dragon', text: 'Dragon' },
-    { value: 'locust', text: 'Locust' },
-    { value: 'dove', text: 'Dove' },
-    { value: 'crow', text: 'Crow' },
-    { value: 'dog', text: 'Dog' },
-    { value: 'worm', text: 'Worm' },
-    { value: 'shrimp', text: 'Shrimp' },
-    { value: 'mosquito', text: 'Mosquito' },
-    { value: 'horse', text: 'Horse' },
-    { value: 'cat', text: 'Cat' }
-  ]"
+  :options="[{value: 'hippo', text: 'Hippo'}, {value: 'cow', text: 'Cow'}]"
 />
 ```
+
+源例初值 `["otter", "locust"]` 均不在保留的前 2 项候选内，过滤后为空集，按规则回退为第 1 项候选组成的数组初值 `["hippo"]`（Vue 侧写 `:value="['hippo']"`，与 JSON 完全相等）。
+
+> 文档为精简示意（候选保留源例前 2 项）；完整候选与源配置见源码 `src/lib/input/multi-droplist/example/ex-multi-droplist-simple.ts`（exampleProps key：`simple`）。
 
 ### 选项带图标（`with_icon`）
 
@@ -204,26 +173,11 @@ status: done
 
 ```json
 {
-  "value": "otter",
+  "value": ["hippo"],
   "placeholder": "Choose one Animal",
   "options": [
-    { "value": "hippo", "text": "Hippo", "icon": "fas-hippo" },
-    { "value": "cow", "text": "Cow", "icon": "fas-cow" },
-    { "value": "spider", "text": "Spider", "icon": "fas-spider" },
-    { "value": "frog", "text": "Frog", "icon": "fas-frog" },
-    { "value": "bugs", "text": "Bugs", "icon": "fas-bugs" },
-    { "value": "otter", "text": "Otter", "icon": "fas-otter" },
-    { "value": "fish", "text": "Fish", "icon": "fas-fish" },
-    { "value": "dragon", "text": "Dragon", "icon": "fas-dragon" },
-    { "value": "locust", "text": "Locust", "icon": "fas-locust" },
-    { "value": "dove", "text": "Dove", "icon": "fas-dove" },
-    { "value": "crow", "text": "Crow", "icon": "fas-crow" },
-    { "value": "dog", "text": "Dog", "icon": "fas-dog" },
-    { "value": "worm", "text": "Worm", "icon": "fas-worm" },
-    { "value": "shrimp", "text": "Shrimp", "icon": "fas-shrimp" },
-    { "value": "mosquito", "text": "Mosquito", "icon": "fas-mosquito" },
-    { "value": "horse", "text": "Horse", "icon": "fas-horse" },
-    { "value": "cat", "text": "Cat", "icon": "fas-cat" }
+    {"value": "hippo", "text": "Hippo", "icon": "fas-hippo"},
+    {"value": "cow", "text": "Cow", "icon": "fas-cow"}
   ]
 }
 ```
@@ -232,29 +186,15 @@ status: done
 
 ```xml
 <TiMultiDroplist
-  value="otter"
+  :value="['hippo']"
   placeholder="Choose one Animal"
-  :options="[
-    { value: 'hippo', text: 'Hippo', icon: 'fas-hippo' },
-    { value: 'cow', text: 'Cow', icon: 'fas-cow' },
-    { value: 'spider', text: 'Spider', icon: 'fas-spider' },
-    { value: 'frog', text: 'Frog', icon: 'fas-frog' },
-    { value: 'bugs', text: 'Bugs', icon: 'fas-bugs' },
-    { value: 'otter', text: 'Otter', icon: 'fas-otter' },
-    { value: 'fish', text: 'Fish', icon: 'fas-fish' },
-    { value: 'dragon', text: 'Dragon', icon: 'fas-dragon' },
-    { value: 'locust', text: 'Locust', icon: 'fas-locust' },
-    { value: 'dove', text: 'Dove', icon: 'fas-dove' },
-    { value: 'crow', text: 'Crow', icon: 'fas-crow' },
-    { value: 'dog', text: 'Dog', icon: 'fas-dog' },
-    { value: 'worm', text: 'Worm', icon: 'fas-worm' },
-    { value: 'shrimp', text: 'Shrimp', icon: 'fas-shrimp' },
-    { value: 'mosquito', text: 'Mosquito', icon: 'fas-mosquito' },
-    { value: 'horse', text: 'Horse', icon: 'fas-horse' },
-    { value: 'cat', text: 'Cat', icon: 'fas-cat' }
-  ]"
+  :options="[{value: 'hippo', text: 'Hippo', icon: 'fas-hippo'}, {value: 'cow', text: 'Cow', icon: 'fas-cow'}]"
 />
 ```
+
+可运行性优先说明：源例 `ex-multi-droplist-with-icon.ts:8` 写的是标量 `value: 'otter'`（源例靠 `as MultiDroplistProps` 断言通过，组件运行时虽兼容标量包装，但多选语义初值应为值数组，且 `'otter'` 也不在精简后前 2 项候选内）。文档示例按规则写为合法数组 `["hippo"]`；本轮不改动 `src/` 源例文件，保留源例原状并在此注明差异。
+
+> 文档为精简示意（候选保留源例前 2 项，源例标量初值修正为数组初值）；完整候选与源配置见源码 `src/lib/input/multi-droplist/example/ex-multi-droplist-with-icon.ts`（exampleProps key：`with_icon`）。
 
 ### 选项带备注（`with_tip`）
 
@@ -262,27 +202,11 @@ status: done
 
 ```json
 {
-  "value": null,
+  "value": ["hippo"],
   "placeholder": "Choose one Animal",
   "options": [
-    { "value": "hippo", "text": "Hippo", "icon": "fas-hippo", "tip": "Hipo like water" },
-    { "value": "cow", "text": "Cow", "icon": "fas-cow", "tip": "Cow is a domestic animal" },
-    { "value": "spider", "text": "Spider", "icon": "fas-spider", "tip": "Spider has eight legs" },
-    { "value": "frog", "text": "Frog", "icon": "fas-frog", "tip": "Frog can jump high" },
-    { "value": "bugs", "text": "Bugs", "icon": "fas-bugs", "tip": "Bugs are small insects" },
-    { "value": "otter", "text": "Otter", "icon": "fas-otter", "tip": "Otters live in water" },
-    { "value": "feather", "text": "Feather", "icon": "fas-feather", "tip": "Feathers are soft" },
-    { "value": "fish", "text": "Fish", "icon": "fas-fish", "tip": "Fish live in water" },
-    { "value": "dragon", "text": "Dragon", "icon": "fas-dragon", "tip": "Dragons are mythical creatures" },
-    { "value": "locust", "text": "Locust", "icon": "fas-locust", "tip": "Locusts can destroy crops" },
-    { "value": "dove", "text": "Dove", "icon": "fas-dove", "tip": "Dove symbolizes peace" },
-    { "value": "crow", "text": "Crow", "icon": "fas-crow", "tip": "Crow is a bird" },
-    { "value": "dog", "text": "Dog", "icon": "fas-dog", "tip": "Dog is a loyal animal" },
-    { "value": "worm", "text": "Worm", "icon": "fas-worm", "tip": "Worms live in soil" },
-    { "value": "shrimp", "text": "Shrimp", "icon": "fas-shrimp", "tip": "Shrimps live in water" },
-    { "value": "mosquito", "text": "Mosquito", "icon": "fas-mosquito", "tip": "Mosquitoes can bite" },
-    { "value": "horse", "text": "Horse", "icon": "fas-horse", "tip": "Horses are fast runners" },
-    { "value": "cat", "text": "Cat", "icon": "fas-cat", "tip": "Cats are independent animals" }
+    {"value": "hippo", "text": "Hippo", "icon": "fas-hippo", "tip": "Hipo like water"},
+    {"value": "cow", "text": "Cow", "icon": "fas-cow", "tip": "Cow is a domestic animal"}
   ]
 }
 ```
@@ -291,30 +215,15 @@ status: done
 
 ```xml
 <TiMultiDroplist
-  :value="null"
+  :value="['hippo']"
   placeholder="Choose one Animal"
-  :options="[
-    { value: 'hippo', text: 'Hippo', icon: 'fas-hippo', tip: 'Hipo like water' },
-    { value: 'cow', text: 'Cow', icon: 'fas-cow', tip: 'Cow is a domestic animal' },
-    { value: 'spider', text: 'Spider', icon: 'fas-spider', tip: 'Spider has eight legs' },
-    { value: 'frog', text: 'Frog', icon: 'fas-frog', tip: 'Frog can jump high' },
-    { value: 'bugs', text: 'Bugs', icon: 'fas-bugs', tip: 'Bugs are small insects' },
-    { value: 'otter', text: 'Otter', icon: 'fas-otter', tip: 'Otters live in water' },
-    { value: 'feather', text: 'Feather', icon: 'fas-feather', tip: 'Feathers are soft' },
-    { value: 'fish', text: 'Fish', icon: 'fas-fish', tip: 'Fish live in water' },
-    { value: 'dragon', text: 'Dragon', icon: 'fas-dragon', tip: 'Dragons are mythical creatures' },
-    { value: 'locust', text: 'Locust', icon: 'fas-locust', tip: 'Locusts can destroy crops' },
-    { value: 'dove', text: 'Dove', icon: 'fas-dove', tip: 'Dove symbolizes peace' },
-    { value: 'crow', text: 'Crow', icon: 'fas-crow', tip: 'Crow is a bird' },
-    { value: 'dog', text: 'Dog', icon: 'fas-dog', tip: 'Dog is a loyal animal' },
-    { value: 'worm', text: 'Worm', icon: 'fas-worm', tip: 'Worms live in soil' },
-    { value: 'shrimp', text: 'Shrimp', icon: 'fas-shrimp', tip: 'Shrimps live in water' },
-    { value: 'mosquito', text: 'Mosquito', icon: 'fas-mosquito', tip: 'Mosquitoes can bite' },
-    { value: 'horse', text: 'Horse', icon: 'fas-horse', tip: 'Horses are fast runners' },
-    { value: 'cat', text: 'Cat', icon: 'fas-cat', tip: 'Cats are independent animals' }
-  ]"
+  :options="[{value: 'hippo', text: 'Hippo', icon: 'fas-hippo', tip: 'Hipo like water'}, {value: 'cow', text: 'Cow', icon: 'fas-cow', tip: 'Cow is a domestic animal'}]"
 />
 ```
+
+源例 `ex-multi-droplist-with-tip.ts:8` 初值为 `value: null`（空选态，组件清空按钮也会发 `null`）；为满足多选示例初值统一为数组且落在保留候选内的精简约定，文档写为数组初值 `["hippo"]`（Vue 侧 `:value="['hippo']"`），源例 `null` 空选行为见上文「介绍」与「控件参数 · 事件」。候选行完整保留源例的 `icon` 与 `tip` 字段原文。
+
+> 文档为精简示意（候选保留源例前 2 项，源例 `null` 初值改写为数组初值）；完整候选与源配置见源码 `src/lib/input/multi-droplist/example/ex-multi-droplist-with-tip.ts`（exampleProps key：`with_tip`）。
 
 > 注册表 `exampleProps` 实际只启用 `simple`、`with_icon`、`with_tip` 三项。
 > `ti-multi-droplist-index.ts` 的 `exampleProps` 数组末尾只有两行注释掉的引用
