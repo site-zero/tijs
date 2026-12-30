@@ -1,5 +1,7 @@
 import _ from 'lodash';
-import * as CryptoJS from 'crypto-js';
+import MD5 from 'crypto-js/md5';
+import SHA1 from 'crypto-js/sha1';
+import SHA256 from 'crypto-js/sha256';
 
 // CryptoJS 定义在 @types/crypto-js
 function __prepare_str(str: any) {
@@ -11,15 +13,15 @@ function __prepare_str(str: any) {
 
 export function md5(str: any) {
   let s = __prepare_str(str);
-  return CryptoJS.MD5(s).toString();
+  return MD5(s).toString();
 }
 
 export function sha1(str: any) {
   let s = __prepare_str(str);
-  return CryptoJS.SHA1(s).toString();
+  return SHA1(s).toString();
 }
 
 export function sha256(str: any) {
   let s = __prepare_str(str);
-  return CryptoJS.SHA256(s).toString();
+  return SHA256(s).toString();
 }

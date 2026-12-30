@@ -1,4 +1,3 @@
-import html2canvas from 'html2canvas';
 import _ from 'lodash';
 import { computed } from 'vue';
 import { IconInput, IconObj, Icons, Util, Vars } from '../../..';
@@ -18,6 +17,9 @@ async function renderHtmlToBase64(html: string): Promise<HTMLCanvasElement> {
   // 设置容器的 HTML 内容
   div.innerHTML = html;
 
+  // 用时动态加载 html2canvas，避免未使用截图功能的应用承担其首屏体积
+  const mod = await import('html2canvas');
+  const html2canvas = (mod as any).default ?? (mod as any);
   // 使用 html2canvas 渲染 DOM 为 canvas
   let canvas = await html2canvas(div, {
     backgroundColor: null,

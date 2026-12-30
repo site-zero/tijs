@@ -1,10 +1,7 @@
 import { ComPropExample } from '../../../../_type';
 import { TreeTableProps } from '../ti-tree-table-types';
-import { Chance } from 'chance';
 import { getListData } from './mock_data';
 
-// 创建一个 Chance 实例
-const cha = new Chance();
 
 export default {
   name: 'simple',

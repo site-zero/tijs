@@ -1,8 +1,7 @@
 import { SideBarItem } from "@site0/tijs";
-import { Chance } from "chance";
+import { createLightChance } from "../../../_mock/light-chance";
 
-// 创建一个 Chance 实例
-const chance = new Chance();
+const chance = createLightChance();
 
 // 生成用户的函数
 export function genItem(childCount = 0, depth = 0): SideBarItem {

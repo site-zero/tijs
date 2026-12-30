@@ -66,7 +66,6 @@ export const COM_TYPES = {
   GridFields: "TiGridFields",
   LayoutGrid: "TiLayoutGrid",
   LayoutTabs: "TiLayoutTabs",
-  MainFrame: "TiMainFrame",
   //------------------- VIEW
   Falls: "TiFalls",
   LbsMap: "TiLbsMap",

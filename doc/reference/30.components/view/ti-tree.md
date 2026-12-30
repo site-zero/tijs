@@ -161,7 +161,7 @@ status: draft
 <TiTree class="fit-parent" size="m" border-style="dotted" :is-node-open="5" :data="treeData" />
 ```
 
-> 源码 `data` 共 10 项，各项 `tip` 由 `chance.sentence()` / `chance.animal()` / `chance.address()` / `chance.company()` 在模块加载时随机生成，故上方只列前 4 项且省略随机 `tip` 值；其余键与源码一致。
+> 源码 `data` 共 10 项，各项 `tip` 由内置轻量示例生成器 `createLightChance()` 的 `sentence()` / `animal()` / `address()` / `company()` 在模块加载时随机生成，故上方只列前 4 项且省略随机 `tip` 值；其余键与源码一致。
 
 ### 多选带图标（`multi_with_icon`）
 

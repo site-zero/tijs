@@ -1,10 +1,9 @@
 import { ComPropExample } from '../../../../_type';
 import { TreeProps } from '../ti-tree-types';
-import { Chance } from 'chance';
+import { createLightChance } from '../../../_mock/light-chance';
 import { getListData } from './mock_data';
 
-// 创建一个 Chance 实例
-const cha = new Chance();
+const cha = createLightChance();
 
 export default {
   name: 'with_tip',

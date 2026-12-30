@@ -1,10 +1,9 @@
-import { Chance } from 'chance';
+import { createLightChance } from '../../../_mock/light-chance';
 import _ from 'lodash';
 import { Vars } from '../../../../_type';
 import * as DateTime from '../../../../core/time/datetime';
 
-// 创建一个 Chance 实例
-const chance = new Chance();
+const chance = createLightChance();
 
 export function generateIcon(): string {
   let icons = [

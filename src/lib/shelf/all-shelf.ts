@@ -8,7 +8,6 @@ import { TiLayoutGridInfo } from "./layout/grid/ti-layout-grid-index";
 import { TiLayoutTabsInfo } from "./layout/tabs/ti-layout-tabs-index";
 import { TiTimeSlotsInfo } from "./time-slots/ti-time-slots-index";
 import { TiWeeksInfo } from "./weeks/ti-weeks-index";
-//import { TiMainFrameInfo } from './main-frame/ti-main-frame-index';
 
 export default {
   TiForm: TiFormInfo,
