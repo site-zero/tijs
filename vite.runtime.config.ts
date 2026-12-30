@@ -27,6 +27,8 @@ export default defineConfig({
     lib: {
       entry: {
         "index": path.resolve(__dirname, "src/runtime/index.ts"),
+        // 伴随组件库配套物料入口：与 ./runtime 同次构建共享 common chunks（模块单例一致），无顶层预填副作用
+        "kit": path.resolve(__dirname, "src/kit/index.ts"),
         "groups/basic": path.resolve(__dirname, "src/runtime/groups/basic.ts"),
         "groups/layout": path.resolve(__dirname, "src/runtime/groups/layout.ts"),
         "groups/html-content": path.resolve(__dirname, "src/runtime/groups/html-content.ts"),
@@ -47,7 +49,8 @@ export default defineConfig({
     rollupOptions: {
       external: ["vue"],
       output: {
-        entryFileNames: (chunk) => (chunk.name === "index" ? "index.es.js" : `${chunk.name}.js`),
+        entryFileNames: (chunk) =>
+          chunk.name === "index" || chunk.name === "kit" ? `${chunk.name}.es.js` : `${chunk.name}.js`,
         chunkFileNames: "chunks/[name]-[hash].js",
       },
     },

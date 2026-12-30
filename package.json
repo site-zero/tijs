@@ -1,6 +1,6 @@
 {
   "name": "@site0/tijs",
-  "version": "1.11.11",
+  "version": "1.11.12",
   "description": "Web UI Libraray base on Vue",
   "repository": {
     "type": "git",
@@ -46,6 +46,11 @@
       "__import": "./dist/runtime/index.es.js",
       "import": "./dist/runtime/index.es.js",
       "default": "./dist/runtime/index.es.js"
+    },
+    "./kit": {
+      "types": "./types/kit/index.d.ts",
+      "import": "./dist/runtime/kit.es.js",
+      "default": "./dist/runtime/kit.es.js"
     },
     "./meta": {
       "types": "./types/meta/index.d.ts",
