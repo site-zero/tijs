@@ -27,6 +27,11 @@ import { GROUP_LOADERS, TiGroupComponents } from "./group-loaders";
 
 export { COM_GROUPS, COM_GROUP_MEMBERS, COM_GROUP_OF_COM_TYPE, mode_map };
 export type { ComGroup, ComMode };
+// 纯增量：供伴随组件库（如 ti-walnut）在 ./runtime 入口直接复用同一全局 i18n store 的语言包写入与键归一化
+export {
+  putAll as putI18nMessages,
+  toLangKey as toI18nLangKey,
+} from "../core/text/ti-i18n-store";
 export {
   ALL_TI_COMS,
   installTiComponents,
@@ -36,6 +41,7 @@ export {
   tiFindComponents,
   tiGetComponent,
   tiPutComponents,
+  updateInstalledComponentsLangs,
 };
 
 export interface TiInitOptions {
