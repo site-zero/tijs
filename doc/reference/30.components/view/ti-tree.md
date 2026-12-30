@@ -165,7 +165,7 @@ status: draft
   "size": "m",
   "borderStyle": "dotted",
   "isNodeOpen": 5,
-  "data": [{"id":1,"text":"Mammal"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1}]
+  "data": [{"id":1,"text":"Mammal","tip":"Mammals love nature"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1,"tip":"Dog is very loyal"}]
 }
 ```
 
@@ -177,13 +177,12 @@ status: draft
   size="m"
   border-style="dotted"
   :is-node-open="5"
-  :data='[{"id":1,"text":"Mammal"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1}]' />
+  :data='[{"id":1,"text":"Mammal","tip":"Mammals love nature"},{"id":11,"text":"DOG","icon":"fas-dog","pid":1,"tip":"Dog is very loyal"}]' />
 ```
 
-源例 `tip` 由 `createLightChance()` 在模块加载时随机生成（`ex-tree-with-tip.ts` 第 6、16–27 行），文档保留父子关联的 `id=1`、`id=11` 两行并省略随机 `tip` 文案以稳定复现。
+源例 `tip` 由 `createLightChance()` 在模块加载时随机生成（`ex-tree-with-tip.ts:6,16-27`），文档保留父子闭合的 `id=1`（Mammal）与 `id=11`（DOG）两个代表节点，并参照同源 `ex-tree-multi-with-tip.ts` 中对应 `id=1`/`id=11` 的真实文案补入固定示意 `tip`（`Mammals love nature`、`Dog is very loyal`）以便稳定复现。
 
-> 文档为精简示意（data 保留父子闭合的 2 个代表节点并省略随机 tip）；完整数据与源配置见源码 `src/lib/view/tree/example/ex-tree-with-tip.ts`（exampleProps key：`with_tip`）。
-
+> 文档为精简示意（data 保留父子闭合的 2 个代表节点；源例 tip 由随机函数生成，文档保留固定示意 tip 文案以便稳定复现）；完整数据与源配置见源码 `src/lib/view/tree/example/ex-tree-with-tip.ts`（exampleProps key：`with_tip`）。
 ### 多选带图标（`multi_with_icon`）
 
 **JSON 配置**

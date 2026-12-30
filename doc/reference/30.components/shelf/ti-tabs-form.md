@@ -176,7 +176,7 @@ status: done
 
 ## 更多例子
 
-下面示例取自源码 `ex-tabs-form-simple.ts`（`name` 为 `tabs`）；`fields` 保留两个完整页签分组、每组内保留 2 个代表字段，`data` 同步只留这 4 个保留字段的初始键。源例 `keepAt` 未在 `TabsFormProps` 声明，文档 JSON 与 Vue 标签统一改用已声明的 `keepTab`（Vue 标签写 `keep-tab`）；Vue 标签长结构以 `:fields="fields"` 引用上方同名数组，其余 Props 与 JSON 对应。完整字段见末尾源码指针。
+下面示例取自源码 `ex-tabs-form-simple.ts`（`name` 为 `tabs`）；`fields` 保留两个完整页签分组、每组内保留 2 个代表字段，`data` 同步只留这 4 个保留字段的初始键。源例 `keepAt` 未在 `TabsFormProps` 声明，文档 JSON 与 Vue 标签统一改用已声明的 `keepTab`（Vue 标签写 `keep-tab`）；Vue 标签的 `fields` 已内联为与 JSON 等价的字面量，其余 Props 与 JSON 对应。完整字段见末尾源码指针。
 
 ### 普通标签表单（`tabs`）
 
@@ -228,7 +228,7 @@ status: done
   default-com-type="TiInput"
   body-part-font-size="b"
   body-part-gap="b"
-  :fields="fields"
+  :fields="[{title: 'General', titleIcon: 'zmdi-bike', uniqKey: 'general', fields: [{title: 'Age', name: 'age', type: 'Integer', tip: 'This is Age'}, {title: 'Name', name: 'name', tip: 'This is Name', required: true}]}, {title: 'More', titleIcon: 'zmdi-pin-help', uniqKey: 'more', layoutHint: 1, fields: [{title: 'Habitat', name: 'habitat', comType: 'TiInput'}, {title: 'Diet', name: 'diet', comType: 'TiInput'}]}]"
 />
 ```
 

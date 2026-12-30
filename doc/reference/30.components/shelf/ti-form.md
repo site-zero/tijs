@@ -171,7 +171,7 @@ status: done
 
 ## 更多例子
 
-下面覆盖 `TiForm` 的典型配置模式；`fields` 按演示目标保留最小完整字段集，`data` 同步只留保留字段的键。Vue 标签 Props 键与 JSON 一一对应（短值内联字面量，长结构 `:fields="fields"` 引用上方同名数组）。完整字段见各示例源码指针。
+下面覆盖 `TiForm` 的典型配置模式；`fields` 按演示目标保留最小完整字段集，`data` 同步只留保留字段的键。Vue 标签 Props 键与 JSON 一一对应（长结构 `fields` 也已内联为与 JSON 等价的字面量）。完整字段见各示例源码指针。
 
 ### 简单表单（`simple`）
 
@@ -254,7 +254,7 @@ status: done
   title="Simple Form With Sticky Title"
   class-name="title-sticky"
   :max-field-name-width="100"
-  :fields="fields"
+  :fields="[{title: 'Species', name: 'species', required: true, comType: 'TiDroplist', comConf: {prefixIconForClean: true, options: [{value: 'otter', text: 'Otter', icon: 'fas-otter'}, {value: 'fish', text: 'Fish', icon: 'fas-fish'}, {value: 'dragon', text: 'Dragon', icon: 'fas-dragon'}]}}, {title: [['Fish Age', {'data.species': 'fish'}], ['Dragon Age', {'data.species': 'dragon'}], 'Age'], name: 'age', type: 'Integer', comType: 'TiInput'}, {title: '->${data.species<string:start>?} Name', name: 'name', comType: 'TiInput'}]"
 />
 ```
 

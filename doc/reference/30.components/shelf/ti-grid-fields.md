@@ -207,7 +207,7 @@ status: done
 
 ## 更多例子
 
-下面覆盖该组件典型配置模式；`fields` 非 `options` 候选，按演示语义保留最小完整结构（分组不截半、`sameline` 保留 3 列所需 3 字段），`data` 同步只留保留字段对应的键。Vue 标签 Props 键与 JSON 一致（短值内联字面量，长结构以 `:fields="fields"` 引用上方同名数组）。完整字段见各示例源码指针。
+下面覆盖该组件典型配置模式；`fields` 非 `options` 候选，按演示语义保留最小完整结构（分组不截半、`sameline` 保留 3 列所需 3 字段），`data` 同步只留保留字段对应的键。已精简示例的 `fields` 均已在 Vue 标签中内联为与 JSON 等价的字面量；保留未改的 `sameline` 沿用原变量引用写法。完整字段见各示例源码指针。
 
 ### 简单栅格（`simple`）
 
@@ -260,7 +260,7 @@ status: done
   layout-hint="[[6,1400],[5,1150],[4,900],[3,750],[2,500],1]"
   :max-field-name-width="60"
   :body-part-dense="true"
-  :fields="fields"
+  :fields="[{title: 'Id', name: 'id', tip: 'This is ID', fieldLayoutMode: 'h-wrap', className: 'is-warn', fieldTitleBy: {comType: 'TiHtmlSnippet', comConf: {content: '<b>Hello</b> <i class=&quot;zmdi zmdi-info&quot;></i>'}}, comType: 'TiLabel'}, {title: 'Age', name: 'age', type: 'Integer', tip: 'This is Age', fieldLayoutMode: 'h-bottom'}, {title: 'Title', name: 'title', tip: 'This is Title', tipIcon: 'zmdi-face', fieldLayoutMode: 'h-title-icon-prefix', disabled: {age: '[40,80]'}}]"
 />
 ```
 
@@ -311,7 +311,7 @@ status: done
   :max-field-name-width="120"
   field-layout-mode="h-wrap"
   default-com-type="TiInput"
-  :fields="fields"
+  :fields="[{title: 'General', rowSpan: 4, layoutHint: '[[3,600],[2,400],1]', groupAspect: 'bar', maxFieldNameWidth: 60, fields: [{title: 'Name', name: 'name'}, {title: 'Age', name: 'age'}, {title: 'Gender', name: 'gender'}, {title: 'Date of Birth', name: 'dob'}, {title: 'Place of Birth', name: 'birth_place'}]}, {title: 'Client', name: 'client', tip: 'This is Client'}, {title: 'City', name: 'city'}]"
 />
 ```
 
@@ -391,7 +391,7 @@ status: done
   :max-field-name-width="120"
   field-layout-mode="h-wrap"
   :default-field-title-by="{dynamic: true, comType: 'TiInput', comConf: {value: '=name', format: '=title'}}"
-  :fields="fields"
+  :fields="[{title: 'Name', name: 'name', required: true, comType: 'TiInput'}, {title: 'Age', name: 'age', type: 'Integer', comType: 'TiInput'}, {title: 'Title', name: 'title', comType: 'TiInput'}]"
 />
 ```
 
@@ -426,7 +426,7 @@ status: done
   :body-part-dense="true"
   default-com-type="TiInput"
   :field-status="{name: {type: 'ok'}, age: {type: 'error'}, title: {type: 'warn'}, client: {type: 'pending'}}"
-  :fields="fields"
+  :fields="[{title: 'Age', name: 'age', type: 'Integer', tip: 'This is Age'}, {title: 'Name', name: 'name', tip: 'This is Name', required: true}, {title: 'Title', name: 'title', tip: 'This is Title', tipIcon: 'zmdi-face', disabled: {age: '[40,80]'}}, {title: 'Client', name: 'client', tip: 'This is Client'}]"
 />
 ```
 

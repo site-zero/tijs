@@ -158,7 +158,7 @@ status: done
 
 ## 更多例子
 
-下面覆盖该组件几种典型配置模式。`simple`/`visibility`/`mode_v` 的 `items`（非 `options` 候选数组）按演示目标精简，Vue 标签 Props 键与 JSON 对应（长结构如 `:items="items"` 引用上方 JSON 同名数组）；其余小配置示例保留原样。完整条目见精简示例源码指针。
+下面覆盖该组件几种典型配置模式。`simple`/`visibility`/`mode_v` 的 `items`（非 `options` 候选数组）按演示目标精简，Vue 标签 Props 键与 JSON 对应（已精简示例的 `items` 已在 XML 中内联为与 JSON 等价的字面量；其余保留示例未改动）。完整条目见精简示例源码指针。
 
 ### 简单动作条（`simple`）
 
@@ -202,7 +202,7 @@ status: done
 <TiActionBar
   :vars="{saving: false}"
   top-item-aspect-mode="normal"
-  :items="items"
+  :items="[{icon: 'zmdi-floppy', text: 'i18n:save-change', altDisplay: {test: {saving: true}, icon: 'fas-spinner fa-pulse', text: 'i18n:saving'}, enabled: {changed: true}, action: 'save', shortcut: 'CTRL+S'}, {type: 'group', icon: 'fas-bars', items: [{type: 'action', icon: 'zmdi-refresh', text: 'i18n:refresh', altDisplay: {test: {reloading: true}, icon: 'zmdi-refresh zmdi-hc-spin', text: 'i18n:loading'}, action: 'reload', shortcut: 'CTRL+SHIFT+R'}, {text: 'Action A', action: {bus: true, name: 'do:action', payload: 'A'}}]}]"
 />
 ```
 
@@ -233,7 +233,7 @@ status: done
 ```xml
 <TiActionBar
   :vars="{ENABLE_CONSOLE: 'no'}"
-  :items="items"
+  :items="[{type: 'action', icon: 'zmdi-keyboard', text: 'i18n:console', action: 'bus:> open-console', shortcut: 'ALT+SHIFT+T', visible: {ENABLE_CONSOLE: 'yes'}}]"
 />
 ```
 
@@ -275,7 +275,7 @@ status: done
   layout-mode="V"
   top-item-aspect-mode="button"
   max-wrapper-width="10em"
-  :items="items"
+  :items="[{icon: 'zmdi-search', text: 'i18n:search', action: 'search'}, {type: 'group', icon: 'zmdi-settings', text: 'More', items: [{icon: 'zmdi-share', text: 'Share', action: 'share'}, {icon: 'zmdi-cloud-box', text: 'Load Setup', action: 'load_setup'}]}]"
 />
 ```
 

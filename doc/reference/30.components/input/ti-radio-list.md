@@ -201,12 +201,14 @@ status: done
     {
       "value": 1,
       "text": "This is a DOG",
-      "icon": "fas-dog"
+      "icon": "fas-dog",
+      "tip": "Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "
     },
     {
       "value": 2,
       "text": "This is a CAT",
-      "icon": "fas-cat"
+      "icon": "fas-cat",
+      "tip": "Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."
     }
   ]
 }
@@ -218,14 +220,13 @@ status: done
 <TiRadioList
   size="b"
   :value="2"
-  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog'}, {value: 2, text: 'This is a CAT', icon: 'fas-cat'}]"
+  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog', tip: 'Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. '}, {value: 2, text: 'This is a CAT', icon: 'fas-cat', tip: 'Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them.'}]"
 />
 ```
 
-源例 `ex-input-radio-with-tip.ts:11` 调用 `getListData({ icon: true, tip: false })`，`tip` 参数实为 `false`，故候选行带 `icon`、不含 `tip`（按源例实际字段保留）；初值 `value: 2` 在保留候选内保持不变。
+源例 `ex-input-radio-with-tip.ts:11` 误传 `tip: false` 未生成 `tip`，文档按 `with-tip` 演示意图补回源 `getListData`（`mock_data.ts:14,20`）的 `tip` 文案原文，初值 `value: 2` 在保留候选内保持不变（JSON 与 XML 均为标量 `2`）。
 
-> 文档为精简示意（候选取源例 `getListData` 列表前 2 项并映射为 `options`）；完整候选与源配置见源码 `src/lib/input/radiolist/example/ex-input-radio-with-tip.ts`（exampleProps key：`with-tip`）。
-
+> 文档为精简示意（候选取源 `getListData` 列表前 2 项并映射为 `options`，补回源例 `tip: false` 省略的源 `tip` 文案）；完整候选与源配置见源码 `src/lib/input/radiolist/example/ex-input-radio-with-tip.ts`（exampleProps key：`with-tip`）。
 ## 总结
 
 `TiRadioList` 是纵向单选列表，`value` 为标量 ID、清空载荷为 `null`。不要依赖 `minChecked`/`maxChecked` 限制（当前模板未接线）；若业务绝不允许取消选择，在 `change` 监听器里忽略 `null` 或在表单提交校验中兜底。多选场景用 `TiCheckList`，小尺寸按钮组用 `TiSwitcher`。

@@ -211,12 +211,14 @@ status: done
     {
       "value": 1,
       "text": "This is a DOG",
-      "icon": "fas-dog"
+      "icon": "fas-dog",
+      "tip": "Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. "
     },
     {
       "value": 2,
       "text": "This is a CAT",
-      "icon": "fas-cat"
+      "icon": "fas-cat",
+      "tip": "Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them."
     }
   ]
 }
@@ -228,14 +230,13 @@ status: done
 <TiCheckList
   size="b"
   :value="[1]"
-  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog'}, {value: 2, text: 'This is a CAT', icon: 'fas-cat'}]"
+  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog', tip: 'Dogs are natural chewers and bones provide them with a satisfying activity that can help clean their teeth and keep them mentally stimulated. '}, {value: 2, text: 'This is a CAT', icon: 'fas-cat', tip: 'Cats are obligate carnivores, which means that they require a diet high in protein and fish is a good source of protein for them.'}]"
 />
 ```
 
-源例 `ex-input-checklist-with-tip.ts:11` 实际调用 `getListData({ icon: true, tip: false })`（`tip` 参数为 `false`），故候选行含 `icon` 而不含 `tip` 字段（与源例实际生成字段一致，非漏写）；`value` 保留数组并收敛为 `[1]`。
+源例 `ex-input-checklist-with-tip.ts:11` 写了 `tip: false` 导致源例实际未生成 `tip`（与 `with-tip` 演示意图不符），文档按演示意图补回源 `getListData`（`mock_data.ts:14,20`）对应行的 `tip` 文案原文（保留在留下的前 2 项候选上），`value` 保持数组 `[1]`；源例文件未改。
 
-> 文档为精简示意（候选取源例 `getListData` 列表前 2 项并映射为 `options`）；完整候选与源配置见源码 `src/lib/input/checklist/example/ex-input-checklist-with-tip.ts`（exampleProps key：`with-tip`）。
-
+> 文档为精简示意（候选取源 `getListData` 列表前 2 项并映射为 `options`，补回源例 `tip: false` 省略的源 `tip` 文案）；完整候选与源配置见源码 `src/lib/input/checklist/example/ex-input-checklist-with-tip.ts`（exampleProps key：`with-tip`）。
 ## 总结
 
 需要纵向多选列表选 `TiCheckList`。要点：`readonly` 与 `minChecked`/`maxChecked` 已真正生效；字段映射用 `getValue`/`getText`（不是 `getOption*`）；行文本点击不带修饰键时可能替换选中集，多选切换用勾选框或 Ctrl/Meta；要常驻项用 `fixedValues`（注意初始显示不回写）与业务校验双保险。单选用 `TiRadioList`，按钮排布用 `TiSwitcher`。
