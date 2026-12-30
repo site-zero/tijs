@@ -203,6 +203,65 @@ const fields: FieldRefer[] = [["#INPUT", { name: "title", title: "标题" }]];
 - `comConf` 才是传给该组件的 Props 对象。
 - `ComRef` 是字段、弹窗等配置链使用的组件引用形状；拿到一份 `ComRef` 后仍由对应宿主渲染器或 `useFieldCom` / 组件查找链去渲染，不是浏览器或 Vue 原生认识的格式。机制见 [组件模型](../10.concepts/01-component-model.md)。
 
+## 按模式与分组两波加载（runtime 子路径）
+
+如果不希望默认一次性把全部 76 个组件的代码都拉进首屏，但仍想只在 JSON 里写 `comType` 字符串就能装配界面，可以改用包内的按需运行时入口 `@site0/tijs/runtime`。**原有老项目不改 `main.ts` 时完全不用看这一节**：包根 `@site0/tijs` 默认就是全量模式，行为保持不变。
+
+`@site0/tijs/runtime` 的工作分两步：
+
+1. `main.ts` 在 `app.mount` 前 `await tiInitComponents(app, { mode, lang })`。它按模式把命中的首屏分组并行 `import()` 拉进来，注入**真实 SFC**（挂载时同步渲染，没有 loading 闪烁，`.com` 就是原组件 SFC）；未命中的分组先在注册表放异步包装壳，并一次性注入核心 i18n 与全部 76 个组件的 i18n；传入了 `app` 时还会顺手完成全部全局组件注册，不需要再调 `installTiComponents`。
+2. 之后界面（模板 `<component :is>`、全局标签、或 schema 渲染器用 `tiGetComponent(comType).com`）一旦实际渲染到非首屏组件，Vue 异步组件机制会自动下载该组件所属的**整个分组** chunk；同组其他组件随后立即可用。下载完成后注册表中的 `.com` 会被原地升级为真实 SFC，后续再次渲染直接走同步路径。
+
+组件分组由 `COM_GROUPS` 定义（14 个字面量分组），`mode` 与分组的对应关系来自全局映射表 `mode_map`（`ComMode = keyof typeof mode_map`）：
+
+| 内置 `mode` | 关联的 `group` 列表 | 首屏组件数（全库 76 键） |
+| --- | --- | --- |
+| `'full'`（默认） | 全部 14 个分组（下表全部） | 76 |
+| `'site'`（展示网站模式） | `basic`、`layout`、`html-content` | 25 |
+| `'admin'`（管理后台模式） | `basic`、`layout`、`form-core`、`form-date`、`form-select`、`upload`、`filter`、`data-table` | 60 |
+
+14 个分组各包含哪些组件由 `COM_GROUP_MEMBERS` 精确给出（可用 `import { COM_GROUP_MEMBERS } from "@site0/tijs/runtime"` 现查），一句话概括：`basic`（12 个：按钮、图标、标签、标签组、面包屑、提示牌等基础小片）、`layout`（7 个：网格布局、标签页、侧栏、墙贴等容器）、`html-content`（6 个：HTML 片段/页面、iframe、图片、缩略图、瀑布流）、`form-core`（18 个：表单与常用文本/数值/勾选类输入）、`form-date`（4 个日期时间输入）、`form-select`（8 个下拉/选择类输入）、`upload`（2 个上传组件）、`filter`（5 个筛选/排序/分页）、`data-table`（4 个表格/树/列表视图），其余 `schedule`（3）、`form-advanced`（4）、`rich-edit`（1，即 `TiEditRich` 富文本）、`code-edit`（1，`TiCodeEditor`）、`map`（1，`TiLbsMap` 地图）不在 `site` 或 `admin` 的首屏组里，按需触发整组加载。
+
+`src/main.ts`（按需网站模式；`src/style.scss` 与样式顺序同前节）：
+
+```ts
+import { createApp } from "vue";
+import { tiInitComponents } from "@site0/tijs/runtime";
+import App from "./App.vue";
+import "./style.scss";
+import "@site0/tijs/style.css";
+
+async function bootstrap() {
+  const app = createApp(App);
+  // mode 可省略，默认是 'full'；这里显式指定 'site'，lang 默认 'zh-cn'
+  await tiInitComponents(app, { mode: "site", lang: "zh-cn" });
+  app.mount("#app");
+}
+
+void bootstrap();
+```
+
+`src/App.vue` 里照常混用首屏组件与非首屏组件——非首屏的 `<TiInputDate />` 无需你手动注册或 `import`，渲染时自动加载 `form-date` 分组：
+
+```xml
+<template>
+  <TiLabel value="首屏标签（site 首屏同步渲染）" />
+  <TiInputDate />
+</template>
+```
+
+进阶 API 与纯物料入口：
+
+- **扩展自定义模式**：`tiRegisterMode(name: string, groups: readonly ComGroup[])` 注册自定义分组组合，之后直接 `await tiInitComponents({ mode: "my-mode" })` 使用（`TiInitOptions.mode` 类型为 `ComMode | (string & {})`，自定义字符串可正常通过类型检查）：`tiRegisterMode("my-mode", ["basic", "layout"])` 注册后，`mode: "my-mode"` 的首屏预加载分组就是 `basic` 与 `layout`。
+- **预热某个组件所属分组**：`await tiPreloadComponent("TiInputDate")`（兼容 `"ti-input-date"` kebab 写法）会立即拉取该组件所在分组并返回真实 SFC，同时把注册表内该项升级为真身，适合在 hover/路由预取时提前预热。
+- **纯元数据物料面板（`@site0/tijs/meta`）**：给未来的「交互式 JSON 装配编辑器」用——`COM_TYPE_METAS` 以 76 个注册键索引全部组件的 `icon`/`text`/`i18n`/`exampleProps`/`group` 等纯数据，`tiGetComMeta(comType)` 按名字查询（兼容 kebab-case），`mode_map`/`COM_GROUPS`/`COM_GROUP_MEMBERS` 也可直接读取。该入口产物**不含任何 `.vue` 实现代码**，物料面板只看不挂载组件时不用下载组件运行时。
+
+**按模式加载的使用边界（重要，避免把按需组件重新静态拉回首屏）：**
+
+- **组件与注册表 API 从同一入口取**：走 `@site0/tijs/runtime` 时，组件装配和 `tiGetComponent`/`tiPutComponents` 等从该子路径引入，**不要再从包根 `@site0/tijs` 静态 `import` 组件或 `*Info`**——包根自带全量 76 键预填引用链，静态引入根入口会把全部组件 chunk 重新链接进首屏。
+- **老项目与 Walnut 系应用**：依赖 `ti-walnut` 或存量业务代码大量从包根静态导入组件/工具时，直接保留包根默认全量模式即可（零修改、行为不变）；若强行混用 `tiInitComponents({ mode: "site" })` 与包根静态组件引用，代码仍会被包根静态链拉进构建产物，且非首屏组 `.com` 会变成异步壳。未来若要这类大型混合工程进一步压缩首屏，需逐步收敛对包根的静态组件引用。
+- **JSON schema 配置写法不变**：`comType` 仍写 `"TiLabel"`、`"TiEditRich"` 等原字符串，`comConf` 字段与默认值完全不变；样式本期仍是全量 `@site0/tijs/style.css`（约 20 KB gzip），未按组分拆 CSS。
+
 ## 跑通后读什么
 
 - **先读概念篇按需补课**：[组件模型](../10.concepts/01-component-model.md)（注册表键、`dft` 回退现状）、[共享 Props](../10.concepts/02-common-props.md)、[事件绑定](../10.concepts/03-event-binding.md)、[国际化 i18n](../10.concepts/04-i18n.md)、[样式体系](../10.concepts/05-style-system.md)、[字典模型](../10.concepts/06-dict-model.md)。
@@ -224,5 +283,5 @@ yarn dev
 
 ## 延伸阅读
 
-- **源码入口**：包导出聚合 `src/core/ti-exports.ts`；组件注册表 `src/core/ti-coms.ts`（`installTiComponents` / `tiPutComponents` / `tiGetComponent`）；标准字段与列初始化 `src/lib/_features/field/init-ti-std-fields.ts`、`src/lib/_features/field/init-ti-std-columns.ts`；组件引用类型 `src/_type/core-types.ts`
-- **相关文档**：[分区导览](README.md)；[TiLabel 标签](../30.components/tile/ti-label.md)；[组件模型](../10.concepts/01-component-model.md)、[国际化 i18n](../10.concepts/04-i18n.md)、[样式体系](../10.concepts/05-style-system.md)
+- **源码入口**：包导出聚合 `src/core/ti-exports.ts`；组件注册表 `src/core/ti-coms.ts` 与 `src/core/registry-store.ts`（`installTiComponents` / `tiPutComponents` / `tiGetComponent`）；按需运行时 `src/runtime/index.ts` 与纯元数据入口 `src/meta/index.ts`；加载模式与分组 `src/core/load-mode.ts`；标准字段与列初始化 `src/lib/_features/field/init-ti-std-fields.ts`、`src/lib/_features/field/init-ti-std-columns.ts`；组件引用类型 `src/_type/core-types.ts`
+- **相关文档**：[分区导览](README.md)；[TiLabel 标签](../30.components/tile/ti-label.md)；[组件模型](../10.concepts/01-component-model.md)、[国际化 i18n](../10.concepts/04-i18n.md)、[样式体系](../10.concepts/05-style-system.md)、[构建与发布](../101.dev/04-build-and-release.md)

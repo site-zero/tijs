@@ -10,7 +10,7 @@ import {
   TiRawCom,
   Vars,
 } from "../../_type";
-import * as I18n from "../text/ti-i18n";
+import * as I18n from "../text/ti-i18n-store";
 
 export class TiComImpl implements TiCom {
   icon: string;
@@ -19,6 +19,7 @@ export class TiComImpl implements TiCom {
   text: string;
   i18n: I18nSet;
   tags: string[];
+  group: import("../load-mode").ComGroup;
   liveStyle: Vars;
   com: TiRawCom;
   events: string[];
@@ -42,6 +43,7 @@ export class TiComImpl implements TiCom {
       en_us: {},
     };
     this.tags = info.tags || [];
+    this.group = info.group ?? "basic";
     this.liveStyle = info.liveStyle ?? {};
     this.com = info.com;
     this.asInner = info.asInner ?? false;

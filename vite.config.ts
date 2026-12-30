@@ -43,7 +43,7 @@ export default defineConfig({
   },
   build: {
     // 单位是 KB
-    chunkSizeWarningLimit: 800,
+    chunkSizeWarningLimit: 1500,
     outDir: "dist",
     assetsDir: "./assert",
     lib: {
@@ -51,6 +51,7 @@ export default defineConfig({
       name: "Ti",
       fileName: (format) => `tijs.${format}.js`,
     },
+    formats: ["es"],
     sourcemap: true,
     rollupOptions: {
       external: ["vue"],

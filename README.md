@@ -12,7 +12,7 @@
 - 框架：Vue `3.5`。库构建的 `rollupOptions.external` 为 `["vue"]`（不打进产物），同时 `package.json` 的 `dependencies` 固定声明 `"vue": "3.5.21"`，**没有** `peerDependencies`；业务工程应确保运行时共用同一个 Vue 实例。
 - 语言与构建：TypeScript `5.9`、Vite `5.4`、Sass
 - 测试：Vitest，用例分布在 `src/test/` 的 `core`、`input`、`action`、`features`、`tile`、`validate` 等领域目录（含纯工具测试与 happy-dom 组件/竞态测试）。`npm test` 是 watch 模式，非 watch 全量用 `./node_modules/.bin/vitest run`。
-- 主要三方依赖：`lodash`、`crypto-js`、`json5`、`sprintf-js`、`chance`、`html2canvas`、`sortablejs`、`leaflet`（含 `leaflet.markercluster`）、`prosemirror` 系列（富文本编辑器底层）
+- 主要三方依赖：`lodash`、`crypto-js`（子路径导入）、`json5`、`sprintf-js`、`sortablejs`、`leaflet`（含 `leaflet.markercluster`）、`prosemirror` 系列（富文本编辑器底层）；`chance` 在 `devDependencies`（仅开发期 mock 参考，运行期示例用内置轻量替代模块），`html2canvas` 仅在截图函数内按需动态引用
 
 ## 在业务项目中使用
 
@@ -66,6 +66,7 @@ app.mount("#app");
 - 语言写入与 Vue 注册是两条独立动作：`updateInstalledComponentsLangs(lang)` 遍历全局注册表写消息表，不检查 Vue `app` 是否已安装组件。把 `installTiComponents` 放在 `app.mount` 前即可保证全局标签可解析；若自定义组件用 `tiPutComponents` 追加并希望自己的局部文案在同次语言合并中生效，应在该次语言合并前放入注册表。
 - 只想用单个组件、不想批量注册全局组件时，可在 `App.vue` 的 `<script setup lang="ts">` 中 `import { TiLabel } from "@site0/tijs"` 本地引入，并从 `main.ts` 省略 `installTiComponents`；对照示例见 [快速上手](./doc/reference/00.start-here/01-getting-started.md)。
 - 使用 `TiForm` / `TiGridFields` 的**字符串或元组标准字段引用**（如 `#INPUT`）前，需启动时调用一次 `init_ti_std_fields()`；`TiTable` 的标准列键引用同理需要 `init_ti_std_columns()`。完整配置对象字段/列不依赖这两个函数，重复调用会覆盖同键定义并打印重复告警。可编译运行的标准字段表单完整例见 [快速上手 · 标准字段表单闭环](./doc/reference/00.start-here/01-getting-started.md)。
+- **可选的按模式按需加载（不修改老项目行为）**：默认从包根导入就是 `full` 全量模式。若希望首屏只加载部分分组、其余组件在 JSON `comType` 渲染时自动按分组下载，可改用 `@site0/tijs/runtime` 的 `await tiInitComponents(app, { mode: "site" })`（内置 `full`/`site`/`admin`，可用 `tiRegisterMode` 扩展），以及纯元数据物料入口 `@site0/tijs/meta`；完整示例与边界见 [快速上手](./doc/reference/00.start-here/01-getting-started.md)。
 
 ### 继续查阅
 
@@ -79,7 +80,8 @@ app.mount("#app");
 | 命令 | 脚本（见 `package.json`） | 说明 |
 | --- | --- | --- |
 | `yarn install` | — | 安装依赖（仓库锁文件为 `yarn.lock`） |
-| `npm run build` / `yarn build` | `vue-tsc --noEmit && vite build && node scripts/safe-fs.mjs remove types && vue-tsc -p tsconfig.build.json && node scripts/finalize-dist.mjs` | 类型检查、打包到 `dist/`、安全清理并生成自包含 `types/` 声明树、收尾兼容产物与 `dist/sass/` |
+| `npm run build` / `yarn build` | `vue-tsc --noEmit && vite build && vite build --config vite.runtime.config.ts && vite build --config vite.meta.config.ts && vite build --config vite.umd.config.ts && node scripts/safe-fs.mjs remove types && vue-tsc -p tsconfig.build.json && node scripts/finalize-dist.mjs` | 类型检查、打包老根 ESM + `dist/runtime/` 按需入口 + `dist/meta/` 纯元数据入口 + UMD、生成自包含 `types/` 声明树、收尾兼容产物与 `dist/sass/` |
+| `node scripts/sync-com-groups.mjs` | — | 按各组件 `*-meta.ts` 的 `group` 与 `all-*.ts` 键同步生成 `com-metas.ts`、分组聚合与 `COM_GROUP_MEMBERS`（`--check` 只校验） |
 | `npm run test:package` | `node scripts/verify-package.mjs` | 先跑安全删除回归，再校验打包文件清单、exports 覆盖与声明/JS 引用闭包 |
 | `npm run test:safe-fs` | `node scripts/test-safe-fs.mjs` | 在隔离临时沙箱验证安全删除不穿透链接/junction |
 | `./node_modules/.bin/vitest run` | `vitest run` | 非 watch 跑全量单测；Vitest alias 把 `@site0/tijs` 指到 `dist/tijs.es.js`，跑前先 `npm run build` |
@@ -94,8 +96,12 @@ app.mount("#app");
 tijs/
 |-- src/                      # 全部源代码
 |   |-- core/                 # 通用工具与注册表（部分模块耦合 Vue 响应式/DOM/组件注册）
-|   |   |-- ti-coms.ts        # 组件注册表：installTiComponents / tiGetComponent / tiPutComponents 等
+|   |   |-- registry-store.ts # 纯注册表内核（ALL_TI_COMS / 安装 / 查询）
+|   |   |-- ti-coms.ts        # 老入口注册表公开函数转发
+|   |   |-- load-mode.ts      # COM_GROUPS / ComGroup / mode_map 加载模式与分组定义
 |   |   `-- ti-exports.ts     # 命名空间聚合导出：Str / I18n / DateTime / Match / Dicts / Num 等
+|   |-- runtime/              # ./runtime 按需加载运行时入口源码（tiInitComponents、groups/ 分组聚合）
+|   |-- meta/                 # ./meta 纯元数据物料入口源码（零 .vue 引用）
 |   |-- lib/                  # UI 组件层与特性 hooks、弹窗、Toast
 |   |   |-- action/ edit/ input/ shelf/ tile/ view/   # 六类组件及各自 all-*.ts 映射
 |   |   |-- _features/        # composable 复用钩子与标准字段/列初始化

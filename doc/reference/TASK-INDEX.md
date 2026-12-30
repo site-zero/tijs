@@ -219,7 +219,7 @@ void dataValidator;
 - **机制**：[组件模型](10.concepts/01-component-model.md)、[国际化 i18n](10.concepts/04-i18n.md)、[样式体系](10.concepts/05-style-system.md)。
 - **备选/不要走弯路**：`tiPutComponents` 在 `installTiComponents` 之前；`updateInstalledComponentsLangs` 在其后。
 ### 6.2 新增一个组件｜别名：新增组件、写组件、TiComInfo
-- **首选**：[新增一个组件](101.dev/02-add-component.md)（建目录 → 类型 → `TiComInfo` → 视图 → 注册）；布局 / 风格 / `init-vue` / 自检见 [write-tijs-com](../skill/write-tijs-com.skill.md)。
+- **首选**：[新增一个组件](101.dev/02-add-component.md)（建目录 → 类型 → `-meta.ts` 纯元数据与 `group` → `-index.ts` 组装 → 视图与注册 → 跑同步脚本）；布局 / 风格 / `init-vue` / 自检见 [write-tijs-com](../skill/write-tijs-com.skill.md)。
 - **最小示例**：[新增一个组件](101.dev/02-add-component.md)（第 2~6 步代码）。
 - **机制**：[源码布局](101.dev/01-source-layout.md)。
 - **备选/不要走弯路**：先定 race 与类型字符串、别改 `TiComRace`；范本 `action/button`、`input/text`、`view/table`；文档同步 `INDEX` / `SOURCEMAP` / 分区 README / `TASK-INDEX`。
@@ -233,6 +233,11 @@ void dataValidator;
 - **最小示例**：[文档与弃用规则 · 同步清单](101.dev/05-doc-and-deprecation.md)。
 - **机制**：[write-tijs-doc](../skill/write-tijs-doc.skill.md)（第 0 / 3 / 4 / 8 节）。
 - **备选/不要走弯路**：源码为准、冲突改文档；同步 `INDEX` / `SOURCEMAP` / 分区 README / `TASK-INDEX`；keywords 照抄 front-matter；`doc/note/`、`_old/` 不发布；弃用组件不写教程。
+### 6.5 减小首屏体积 / 按场景按需加载组件｜别名：摇树、按需加载、tree-shake、加载模式、加载分组、首屏体积大
+- **首选**：老项目不改代码默认 `full` 全量即可；新工程想精简首屏组件代码时从 `@site0/tijs/runtime` 引入 `tiInitComponents(app, { mode })`（内置 `full` / `site` / `admin` 三种模式或 `tiRegisterMode` 自定义），`main.ts` 在 `app.mount` 前 `await` 完成首屏分组加载；完整示例与「勿混引包根组件值」边界见 [快速上手](00.start-here/01-getting-started.md)。
+- **机制**：`COM_GROUPS`/`ComGroup` 分组与 `mode_map`/`ComMode` 模式映射、`tiInitComponents` 两波加载与原地升级见 [组件模型](10.concepts/01-component-model.md)；多入口构建分包与 `sideEffects` 白名单见 [构建与发布](101.dev/04-build-and-release.md)。
+- **物料面板元数据**：交互式 JSON 装配编辑器只读组件列表/图标/示例时用纯元数据子路径 `@site0/tijs/meta`（`tiGetComMeta` / `COM_TYPE_METAS`，零 `.vue` 实现）。
+- **备选/不要走弯路**：不要为了摇树删包根 `*Info` 或改 `comType` 写法；走 `./runtime` 时不要再从包根静态 import 组件或 `*Info`（会把全量链重新拉回）；依赖 `ti-walnut` 静态包根引用的混合工程保留默认 `full`。
 ## 延伸阅读
 - **源码入口**：本页不对应单个源码文件；反查用 [SOURCEMAP.md](SOURCEMAP.md)。
 - **相关入口**：[参考手册首页](README.md)；维护见 [write-tijs-doc](../skill/write-tijs-doc.skill.md)。

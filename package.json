@@ -1,6 +1,6 @@
 {
   "name": "@site0/tijs",
-  "version": "1.11.9",
+  "version": "1.11.10",
   "description": "Web UI Libraray base on Vue",
   "repository": {
     "type": "git",
@@ -20,6 +20,11 @@
     "ui"
   ],
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "**/*.scss",
+    "./dist/*.js"
+  ],
   "main": "./dist/tijs.umd.cjs",
   "module": "./dist/tijs.es.js",
   "types": "./types/index.d.ts",
@@ -35,6 +40,18 @@
       "import": "./dist/tijs.es.js",
       "require": "./dist/tijs.umd.cjs",
       "default": "./dist/tijs.es.js"
+    },
+    "./runtime": {
+      "types": "./types/runtime/index.d.ts",
+      "__import": "./dist/runtime/index.es.js",
+      "import": "./dist/runtime/index.es.js",
+      "default": "./dist/runtime/index.es.js"
+    },
+    "./meta": {
+      "types": "./types/meta/index.d.ts",
+      "__import": "./dist/meta/index.es.js",
+      "import": "./dist/meta/index.es.js",
+      "default": "./dist/meta/index.es.js"
     },
     "./package.json": "./package.json",
     "./index.d.ts": "./types/index.d.ts",
@@ -84,7 +101,7 @@
     "./types/*": "./types/*.d.ts"
   },
   "scripts": {
-    "build": "vue-tsc --noEmit && vite build && node scripts/safe-fs.mjs remove types && vue-tsc -p tsconfig.build.json && node scripts/finalize-dist.mjs",
+    "build": "vue-tsc --noEmit && vite build && vite build --config vite.runtime.config.ts && vite build --config vite.meta.config.ts && vite build --config vite.umd.config.ts && node scripts/safe-fs.mjs remove types && vue-tsc -p tsconfig.build.json && node scripts/finalize-dist.mjs",
     "preview": "vite preview",
     "test": "vitest --silent=false",
     "test:package": "node scripts/verify-package.mjs",

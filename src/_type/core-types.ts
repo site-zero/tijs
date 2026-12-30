@@ -929,6 +929,8 @@ export interface TiComInfo {
   i18n?: I18nSet;
   com: any;
   asInner?: boolean;
+  /** 所属加载分组（可选，用于按模式预加载与按组按需加载） */
+  group?: import("../core/load-mode").ComGroup;
   tags?: string[];
   install: (app: App<Element>) => void;
   defaultProps?: string;

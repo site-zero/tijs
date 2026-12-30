@@ -3,38 +3,15 @@ import { App } from "vue";
 import { COM_TYPES } from "../../lib-com-types";
 import TiFilterBar from "./TiFilterBar.vue";
 import example from "./example";
-
-const COM_TYPE = COM_TYPES.FilterBar;
-
-const en_us = {
-  "com-name": "Filter Bar",
-  "example-explain": "Explain",
-};
-const zh_cn = {
-  "com-name": "过滤条",
-  "example-explain": "自解释字段",
-};
+import { TiFilterBarMeta, en_us, zh_cn } from "./ti-filter-bar-meta";
+const COM_TYPE = "TiFilterBar";
 
 const TiFilterBarInfo: TiComInfo = {
-  icon: "zmdi-graphic-eq",
-  race: TiComRace.EDIT,
-  name: COM_TYPE,
-  text: "i18n:ti-filter-bar-com-name",
-  i18n: {
-    en_us: en_us,
-    en_uk: en_us,
-    zh_cn: zh_cn,
-    zh_hk: zh_cn,
-  },
+  ...TiFilterBarMeta,
   com: TiFilterBar,
   install: (app: App) => {
     app.component("TiFilterBar", TiFilterBar);
   },
-  liveStyle: {
-    maxWidth: "800px",
-  },
-  defaultProps: "simple",
-  exampleProps: [example.simple, example.explain],
 };
 
 export * from "./ti-filter-bar-types";

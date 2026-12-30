@@ -22,7 +22,8 @@
 ├── support/
 │   ├── xxx-xxx-xxx.ts      # 控件内部交互逻辑、数据转换或辅助函数
 │   └── index.ts            # support 成员的统一导出
-├── my-com-index.ts         # 「必」TiComInfo、控件导出、配置示例、i18n
+├── my-com-meta.ts          # 「必」纯元数据 MyComMeta（icon/race/name/i18n/group/示例，不含 SFC）与局部语言包
+├── my-com-index.ts         # 「必」把 MyComMeta + SFC + install 组装成 TiComInfo，统一导出
 ├── my-com-types.ts         # 「必」控件公开类型定义
 ├── MyCom.vue               # 「必」控件的 Vue 文件
 ├── my-com-api.ts           # 「选」控件逻辑较多时，从 Vue 文件中提取到这里
@@ -99,23 +100,26 @@ init-vue --dir src/lib/input/my-com --name MyCom api,scss
 > 每个部分都给出尽量简短的代码示意，让读者能直觉理解规则，不必再去翻完整源码。
 > 示例中的 `MyCom` 表示控件实现名，`my-com` 表示目录及 kebab-case 文件名。
 
-## `my-com-index.ts` 文件
+## `my-com-meta.ts` 与 `my-com-index.ts` 文件
 
-这个文件只负责控件元信息、语言包、示例和统一导出，不放业务逻辑。
+这两个文件只负责控件元信息、语言包、示例、安装器与统一导出，不放业务逻辑：
+
+- **`my-com-meta.ts` 放纯元数据 `MyComMeta`**：只声明 `icon`/`race`/`name`/`text`/`i18n`/`group`/`defaultProps`/`exampleProps`/`liveStyle`/`tags` 等**不引用 `.vue`** 的字段。它是按需运行时与物料面板（`@site0/tijs/meta`）静态读取的数据源。
+  - **禁止在 `-meta.ts` 中 import `.vue`、`defineAsyncComponent` 或 `'@site0/tijs'` / `_type` 目录桶**；`TiComInfo`、`ComGroup`、`XxxProps` 一律用 `import type` 从具体叶子文件导入，运行时枚举 `TiComRace` 从相对路径 `_type/core-types` 叶子导入。
+  - **`group` 字段必须按组件用途显式声明**：取值来自 `src/core/load-mode.ts` 的 `COM_GROUPS`（`ComGroup` 联合），一个组件只属于一个分组；归属同时决定 `site`/`admin` 模式的预加载与否及所属物理 chunk。
+- **`my-com-index.ts` 组装完整 `TiComInfo`**：展开 `...MyComMeta` 并补上 `com: MyCom`（SFC）与 `install`，供包根 `@site0/tijs` 兼容导出、静态命名导入与 `all-*.ts` 默认映射使用。保留非导出本地常量 `const COM_TYPE = "TiMyCom";` 供 `install` 与 `comType` 字面量快照检查使用。
 
 ### 组件命名要求
 
 - Vue 组件使用 `Ti` + PascalCase：`MyCom.vue`。
-- 目录和 TS 文件使用 kebab-case：`my-com/`、`my-com-index.ts`。
-- 注册信息使用 `MyComInfo: TiComInfo`。
-- 组件类型字符串在控件内直接声明为局部常量，不再经过 `COM_TYPES` 注册表：
-  `const COM_TYPE = "TiMyCom";`。历史代码仍写作 `COM_TYPES.MyCom`，迁移期修改旧控件时
-  与相邻文件保持一致。
+- 目录和 TS 文件使用 kebab-case：`my-com/`、`my-com-meta.ts`、`my-com-index.ts`。
+- 纯元数据导出为 `MyComMeta`，注册信息使用 `MyComInfo: TiComInfo`。
+- 组件类型字符串在 `-meta.ts` 中声明 `export const COM_TYPE = "TiMyCom"`（`-index.ts` 内另写非导出 `const COM_TYPE`），不再经过 `COM_TYPES` 注册表；
+  历史代码仍写作 `COM_TYPES.MyCom`，迁移期修改旧控件时与相邻文件保持一致。
 - `TiComInfo` 的 `icon` 与 `race` 字段给出控件图标和分类（如 `race: TiComRace.INPUT`）；
   `liveStyle` 等可选字段按实际需要提供。
 - 新增控件时，在对应类的 `all-*.ts` 中加入 `TiComSet` 映射和
-  `export * from "./my-com-index"`。新控件不再操作 `src/lib/lib-com-types.ts`；
-  只有修改仍依赖 `COM_TYPES` 注册表的旧控件时，才需要同步维护它。
+  `export * from "./my-com-index"`，随后**必须执行 `node scripts/sync-com-groups.mjs`** 同步生成 `src/core/com-metas.ts`、`src/runtime/groups/<group>.ts` 与 `load-mode.ts` 的 `COM_GROUP_MEMBERS` 标记块（不要手改这些生成文件；若新增了 `COM_GROUPS` 分组，同步脚本会强制检查 `mode_map.full` 覆盖全部组）。新控件不再操作 `src/lib/lib-com-types.ts`；只有修改仍依赖 `COM_TYPES` 注册表的旧控件时，才需要同步维护它。
 
 ### i18n 键规范
 
@@ -132,46 +136,57 @@ init-vue --dir src/lib/input/my-com --name MyCom api,scss
 - `defaultProps` 填写一个真实存在的示例名。
 - 示例较多或对象较大时，放到 `example/*.ts`，由 `example/index.ts` 导出后在 index 中引用。
 
-### 组件导出
+### 纯元数据与组件组装
 
-types、Vue 控件和控件信息都从这个文件统一导出：
+`my-com-meta.ts` 放纯元数据（示例路径相对 `src/lib/<类>/my-com/`，按目录深浅调整 `../` 层级）：
 
 ```ts
-const en_us = { "com-name": "My Com" };
-const zh_cn = { "com-name": "我的控件" };
+import type { TiComInfo } from "../../../_type/core-types";
+import { TiComRace } from "../../../_type/core-types";
+import type { ComGroup } from "../../../core/load-mode";
+
+export const COM_TYPE = "TiMyCom";
+export const en_us = { "com-name": "My Com" };
+export const zh_cn = { "com-name": "我的控件" };
+
+export const MyComMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
+  name: COM_TYPE,
+  race: TiComRace.ACTION,
+  icon: "fas-cube",
+  text: "i18n:ti-my-com-com-name",
+  i18n: { en_us, en_uk: en_us, zh_cn, zh_hk: zh_cn },
+  group: "basic",
+  defaultProps: "simple",
+  exampleProps: [{ name: "simple", text: "最小示例", comConf: {} }],
+};
+```
+
+`my-com-index.ts` 组装 SFC 与安装器并把 types、Vue 控件和控件信息统一导出：
+
+```ts
+import type { App } from "vue";
+import type { TiComInfo } from "../../../_type/core-types";
+import MyCom from "./MyCom.vue";
+import { MyComMeta } from "./my-com-meta";
+
 const COM_TYPE = "TiMyCom";
 
 const MyComInfo: TiComInfo = {
-  name: COM_TYPE,
-  text: "i18n:my-com-com-name",
-  i18n: { en_us, en_uk: en_us, zh_cn, zh_hk: zh_cn },
+  ...MyComMeta,
   com: MyCom,
   install: (app: App) => app.component(COM_TYPE, MyCom),
-  defaultProps: "simple",
-  exampleProps: [
-    {
-      name: "simple",
-      text: "i18n:my-com-example-simple",
-      comConf: {},
-    },
-  ],
 };
 
 export * from "./my-com-types";
 export { MyCom, MyComInfo };
 ```
 
-引用外部 i18n 或 example 时，只增加对应 import 和字段，不在 index 中复制内容：
+引用外部 i18n 或 example 时，在 `my-com-meta.ts` 中增加对应 import 和字段，不在两个文件中复制内容：
 
 ```ts
 import example from "./example";
 import i18n from "./i18n";
-
-const MyComInfo: TiComInfo = {
-  // ...
-  i18n,
-  exampleProps: [example.simple, example.advanced],
-};
+// 在 MyComMeta 对象中写：i18n, exampleProps: [example.simple, example.advanced]
 ```
 
 ## `my-com-types.ts` 文件
@@ -520,7 +535,8 @@ support/
 - types 文件：import → 简单载荷类型 → Emitter → Props → API 类型；
 - 组件 API：import → 模块常量与私有类型 → 模块级私有 helper → `useMyComApi` 中的
   数据模型 → 计算属性 → 事件响应 → 数据校验 → 数据改动 → 远程操作 → 暴露接口；
-- index 文件：import → 语言包 / 示例 → `COM_TYPE` → `TiComInfo` → export；
+- meta 文件：import（纯 `import type` 与叶子常量）→ `COM_TYPE` / 语言包 → `MyComMeta` → export；
+- index 文件：import（SFC、`MyComMeta`、纯类型）→ 非导出 `COM_TYPE` → `MyComInfo` → export；
 - support 文件：import → 私有常量与类型 → 私有 helper → 导出函数。
 
 import 按「外部包 → Vue → 仓库内部（`core/` / `_features/` / `_type/`）→ 本控件」分组，
@@ -606,11 +622,11 @@ function onFocus() {
 
 1. 逻辑复杂度与文件层级匹配：`vue` 能读懂就不拆；拆出 API 后仍复杂，再按交互职责拆
    `support/`。
-2. `index / types / vue` 三个必需文件齐全，可选目录都有真实内容，没有空壳文件。
-3. Props、Emitter、默认值、事件载荷和 `TiComInfo` 与实际源码一致。
+2. `meta / index / types / vue` 四个必需文件齐全，可选目录都有真实内容，没有空壳文件。
+3. Props、Emitter、默认值、事件载荷、`MyComMeta` 与 `MyComInfo` 与实际源码一致；`group` 取自 `COM_GROUPS` 且 `-meta.ts` 无 `.vue`/业务桶 import。
 4. 共享 Props 和 `_features/` 的现成能力已复用，没有在控件内重复造轮子。
 5. 示例能渲染，i18n key 存在且使用 kebab-case。
-6. 组件已加入对应类的 `all-*.ts`；新控件未改动 `COM_TYPES` 注册表。
+6. 组件已加入对应类的 `all-*.ts`；新控件未改动 `COM_TYPES` 注册表；已运行 `node scripts/sync-com-groups.mjs` 且 `--check` 通过。
 7. 内部状态、计算属性、暴露函数、内部函数和私有 helper 的命名符合本文约定。
 8. 组件 API 已按七个职责大组和同序的返回对象分组；函数使用无标题分割线，特殊说明
    使用 JSDoc，没有注释掉的死代码和调试残留；控件的数据监听集中在 Vue 接线。

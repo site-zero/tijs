@@ -176,7 +176,7 @@ function writeCaseFiles(caseDir, caseKey) {
         "",
       ].join("\n"),
     );
-  } else {
+  } else if (caseKey === "case-b") {
     fs.writeFileSync(
       path.join(caseDir, "src/main.ts"),
       [
@@ -207,6 +207,43 @@ function writeCaseFiles(caseDir, caseKey) {
         "const app = createApp(App);",
         "installTiComponents(app);",
         'app.mount("#app");',
+        "",
+      ].join("\n"),
+    );
+  } else {
+    const mode = caseKey === "case-c-site" ? "site" : "admin";
+    fs.writeFileSync(
+      path.join(caseDir, "src/main.ts"),
+      [
+        'import { createApp, defineComponent, h } from "vue";',
+        'import { tiInitComponents, tiGetComponent } from "@site0/tijs/runtime";',
+        'import "@site0/tijs/style.css";',
+        "const schema = [",
+        '  { comType: "TiLabel", comConf: {} },',
+        '  { comType: "TiForm", comConf: {} },',
+        '  { comType: "TiInputText", comConf: {} },',
+        '  { comType: "TiInputNum", comConf: {} },',
+        '  { comType: "TiDroplist", comConf: {} },',
+        '  { comType: "TiInputDate", comConf: {} },',
+        '  { comType: "TiCheck", comConf: {} },',
+        '  { comType: "TiButton", comConf: {} },',
+        '  { comType: "TiTable", comConf: {} },',
+        '  { comType: "TiPager", comConf: {} },',
+        "];",
+        "const App = defineComponent({",
+        "  setup() {",
+        '    return () => h("div", schema.map((item) => {',
+        "      const c = tiGetComponent(item.comType);",
+        '      return h((c && c.com) || "div", item.comConf);',
+        "    }));",
+        "  },",
+        "});",
+        "async function boot() {",
+        "  const app = createApp(App);",
+        `  await tiInitComponents(app, { mode: "${mode}", lang: "zh-cn" });`,
+        '  app.mount("#app");',
+        "}",
+        "boot();",
         "",
       ].join("\n"),
     );
@@ -257,7 +294,7 @@ function buildLibFingerprints() {
   return { pools: out, pkgSourceBytes: pkgBytes };
 }
 
-function analyzeDist(distDir) {
+function analyzeDist(distDir, wave1Groups = []) {
   const assetsDir = path.join(distDir, "assets");
   const html = fs.readFileSync(path.join(distDir, "index.html"), "utf8");
   const entryRel = [];
@@ -290,20 +327,24 @@ function analyzeDist(distDir) {
     files.set(rel, { raw, size: raw.length, gzip: zlib.gzipSync(raw, { level: 6 }).length, sources, sourcesContent });
   }
 
-  const sync = new Set();
-  const queue = entryRel.map((r) => (r.startsWith("assets/") ? r : `assets/${path.basename(r)}`));
   const staticImportRe = /(?:^|[;\n])\s*import\s*(?:[\s\S]*?from\s*)?["']([^"']+\.js)["']/g;
-  while (queue.length) {
-    const cur = queue.shift();
-    if (sync.has(cur) || !files.has(cur)) continue;
-    sync.add(cur);
-    const text = files.get(cur).raw.toString("utf8");
-    for (const m of text.matchAll(staticImportRe)) {
-      const spec = m[1];
-      const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(cur), spec));
-      if (files.has(resolved) && !sync.has(resolved)) queue.push(resolved);
+  function collectStaticClosure(startRels) {
+    const out = new Set();
+    const queue = startRels.map((r) => (r.startsWith("assets/") ? r : `assets/${path.basename(r)}`));
+    while (queue.length) {
+      const cur = queue.shift();
+      if (out.has(cur) || !files.has(cur)) continue;
+      out.add(cur);
+      const text = files.get(cur).raw.toString("utf8");
+      for (const m of text.matchAll(staticImportRe)) {
+        const spec = m[1];
+        const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(cur), spec));
+        if (files.has(resolved) && !out.has(resolved)) queue.push(resolved);
+      }
     }
+    return out;
   }
+  const sync = collectStaticClosure(entryRel);
 
   let syncBytes = 0;
   let syncGzip = 0;
@@ -342,7 +383,7 @@ function analyzeDist(distDir) {
     };
   }
 
-  return {
+  const result = {
     syncUnionKb: +(syncBytes / 1000).toFixed(2),
     syncUnionGzipKb: +(syncGzip / 1000).toFixed(2),
     totalJsKb: +(allBytes / 1000).toFixed(2),
@@ -353,6 +394,66 @@ function analyzeDist(distDir) {
     asyncOnlyFiles: asyncOnlyFiles.sort((a, b) => b.kb - a.kb),
     libHitsInSync: libHits,
   };
+
+  if (wave1Groups.length) {
+    const normSrc = (s) => s.split("\\").join("/");
+    const wave1ChunkStarts = [];
+    for (const [rel, info] of files.entries()) {
+      if (info.sources.some((s) => wave1Groups.some((g) => normSrc(s).endsWith(`/runtime/groups/${g}.js`)))) {
+        wave1ChunkStarts.push(rel);
+      }
+    }
+    const wave1Dyn = collectStaticClosure(wave1ChunkStarts);
+    const beforeMount = new Set([...sync, ...wave1Dyn]);
+    let bmBytes = 0;
+    let bmGzip = 0;
+    let bmVueCount = 0;
+    let allVueCount = 0;
+    const bmTextParts = [];
+    const allSources = new Set();
+    for (const [rel, info] of files.entries()) {
+      const vueSources = info.sources.map(normSrc).filter((s) => s.endsWith(".vue"));
+      for (const s of vueSources) allSources.add(s);
+      if (beforeMount.has(rel)) {
+        bmBytes += info.size;
+        bmGzip += info.gzip;
+        bmTextParts.push(info.raw.toString("utf8"));
+      }
+    }
+    const bmSourceSet = new Set();
+    for (const rel of beforeMount) {
+      for (const s of files.get(rel).sources.map(normSrc)) {
+        bmSourceSet.add(s);
+        if (s.endsWith(".vue")) bmVueCount++;
+      }
+    }
+    allVueCount = [...allSources].filter((s) => s.endsWith(".vue")).length;
+    const bmText = bmTextParts.join(" ");
+    const libHitsBeforeMount = {};
+    for (const lib of TRACKED_LIBS) {
+      const hits = [];
+      for (const lit of pools[lib]) {
+        if (bmText.includes(lit)) hits.push(lit);
+        if (hits.length >= 3) break;
+      }
+      libHitsBeforeMount[lib] = { present: hits.length > 0, sampleFingerprints: hits.slice(0, 2) };
+    }
+    result.beforeMount = {
+      wave1Groups,
+      wave1ChunkCount: wave1ChunkStarts.length,
+      chunkCount: beforeMount.size,
+      kb: +(bmBytes / 1000).toFixed(2),
+      gzipKb: +(bmGzip / 1000).toFixed(2),
+      vueSfcSourceCountInBeforeMount: bmVueCount,
+      vueSfcSourceCountTotal: allVueCount,
+      heavyModuleSourcesInBeforeMount: [...bmSourceSet].filter((s) =>
+        /TiLbsMap\.vue|TiEditRichProse\.vue|TiCodeEditor.*\.vue|node_modules\/(leaflet|prosemirror)/.test(s)
+      ),
+      libHitsBeforeMount,
+    };
+  }
+
+  return result;
 }
 
 function main() {
@@ -377,8 +478,18 @@ function main() {
 
   const fps = buildLibFingerprints();
   analyzeDist._fingerprints = fps;
+  const caseSpecs = [
+    { key: "case-a", groups: [] },
+    { key: "case-b", groups: [] },
+    { key: "case-c-site", groups: ["basic", "layout", "html-content"] },
+    {
+      key: "case-d-admin",
+      groups: ["basic", "layout", "form-core", "form-date", "form-select", "upload", "filter", "data-table"],
+    },
+  ];
   const cases = {};
-  for (const caseKey of ["case-a", "case-b"]) {
+  for (const spec of caseSpecs) {
+    const caseKey = spec.key;
     const caseDir = path.join(outDir, caseKey);
     writeCaseFiles(caseDir, caseKey);
     const nmDir = path.join(caseDir, "node_modules");
@@ -393,15 +504,18 @@ function main() {
     if (buildRes.code !== 0) {
       throw new Error(`${caseKey} vite build 失败（见 ${caseKey}-build.log）:\n${combined.slice(-3000)}`);
     }
-    const distInfo = analyzeDist(path.join(caseDir, "dist"));
+    const distInfo = analyzeDist(path.join(caseDir, "dist"), spec.groups);
     cases[caseKey] = {
       buildRc: buildRes.code,
       elapsedSec,
       hasChunkWarning: combined.includes("Some chunks are larger than"),
       ...distInfo,
     };
+    const bmText = distInfo.beforeMount
+      ? ` beforeMount=${distInfo.beforeMount.kb}KB(gz ${distInfo.beforeMount.gzipKb}KB, vueSFC ${distInfo.beforeMount.vueSfcSourceCountInBeforeMount}/${distInfo.beforeMount.vueSfcSourceCountTotal})`
+      : "";
     console.log(
-      `[${caseKey}] rc=0 warn=${cases[caseKey].hasChunkWarning} sync=${distInfo.syncUnionKb}KB(gz ${distInfo.syncUnionGzipKb}KB) totalJs=${distInfo.totalJsKb}KB(gz ${distInfo.totalJsGzipKb}KB) t=${elapsedSec}s`,
+      `[${caseKey}] rc=0 warn=${cases[caseKey].hasChunkWarning} sync=${distInfo.syncUnionKb}KB(gz ${distInfo.syncUnionGzipKb}KB)${bmText} totalJs=${distInfo.totalJsKb}KB(gz ${distInfo.totalJsGzipKb}KB) t=${elapsedSec}s`,
     );
     console.log(`  libHitsInSync: ${JSON.stringify(distInfo.libHitsInSync)}`);
   }

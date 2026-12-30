@@ -17,9 +17,9 @@
 
 ## 组件与注册表
 
-- 组件按六类划分，通过 `TiComInfo` 注册（`icon/race/name/text/i18n/com/install`）；
+- 组件按六类划分，通过 `TiComInfo` 注册（`icon/race/name/text/i18n/group/com/install`）；纯元数据在 `*-meta.ts`（含 `group`，禁 import `.vue`/桶），`XxxInfo` 在 `*-index.ts` 组装；
 - 范本：最简 `src/lib/action/button/`、完整 `src/lib/input/text/`、复杂 `src/lib/view/table/`；
-- 公共 Props 见 `doc/reference/10.concepts/02-common-props.md`；新增组件步骤见 `101.dev/02-add-component.md`。
+- 公共 Props 见 `doc/reference/10.concepts/02-common-props.md`；新增组件步骤见 `101.dev/02-add-component.md`；改 `group` 或新增组件后跑 `node scripts/sync-com-groups.mjs`。
 
 ## 纪律
 

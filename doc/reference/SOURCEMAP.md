@@ -13,7 +13,8 @@ status: done
 
 | 源码路径 | 文档 |
 | --- | --- |
-| `src/core/ti-coms.ts` | [组件模型](10.concepts/01-component-model.md)、[国际化 i18n](10.concepts/04-i18n.md) |
+| `src/core/ti-coms.ts`、`src/core/registry-store.ts`、`src/core/preload-default-coms.ts` | [组件模型](10.concepts/01-component-model.md)、[国际化 i18n](10.concepts/04-i18n.md) |
+| `src/core/load-mode.ts`、`src/core/com-metas.ts`、`src/runtime/index.ts`、`src/runtime/group-loaders.ts`、`src/runtime/groups/`、`src/meta/index.ts` | [组件模型](10.concepts/01-component-model.md)、[构建与发布](101.dev/04-build-and-release.md) |
 | `src/core/_top/ti-com.ts` | [组件模型](10.concepts/01-component-model.md)、[事件绑定](10.concepts/03-event-binding.md) |
 | `src/_type/core-types.ts` | [组件模型](10.concepts/01-component-model.md)、[共享 Props](10.concepts/02-common-props.md)、[事件绑定](10.concepts/03-event-binding.md) |
 | `src/core/text/ti-i18n.ts` | [国际化 i18n](10.concepts/04-i18n.md) |
@@ -269,11 +270,11 @@ status: done
 
 | 源码路径 | 文档 |
 | --- | --- |
-| `src/core/ti-coms.ts`、`src/core/ti-exports.ts`、`src/lib/_features/field/init-ti-std-fields.ts` | [快速上手](00.start-here/01-getting-started.md) |
-| `src/index.ts`、`src/lib/action/button/`、`src/lib/index.ts` | [仓库源码布局](101.dev/01-source-layout.md) |
-| `src/lib/action/button/ti-button-index.ts`、`src/lib/input/all-input.ts`、`src/lib/input/text/ti-input-text-index.ts` | [新增一个组件](101.dev/02-add-component.md) |
+| `src/core/ti-coms.ts`、`src/core/ti-exports.ts`、`src/core/registry-store.ts`、`src/runtime/index.ts`、`src/meta/index.ts`、`src/core/load-mode.ts`、`src/lib/_features/field/init-ti-std-fields.ts` | [快速上手](00.start-here/01-getting-started.md) |
+| `src/index.ts`、`src/lib/action/button/`、`src/lib/index.ts`、`src/core/registry-store.ts`、`src/core/ti-coms.ts`、`src/core/load-mode.ts`、`src/runtime/index.ts`、`src/meta/index.ts`、`src/lib/input/all-input.ts`、`src/lib/action/button/ti-button-meta.ts`、`src/lib/lib-com-types.ts` | [仓库源码布局](101.dev/01-source-layout.md) |
+| `src/lib/action/button/ti-button-index.ts`、`src/lib/action/button/ti-button-meta.ts`、`src/lib/input/all-input.ts`、`src/lib/input/text/ti-input-text-index.ts`、`src/core/load-mode.ts` | [新增一个组件](101.dev/02-add-component.md) |
 | `src/test/core/num.test.ts`、`src/test/setup.ts` | [Vitest 测试约定](101.dev/03-testing.md) |
-| `package.json`、`vite.config.ts`、`tsconfig.json`、`tsconfig.build.json`、`src/index.ts`、`src/assets/style/` | [构建与发布](101.dev/04-build-and-release.md) |
+| `package.json`、`vite.config.ts`、`vite.runtime.config.ts`、`vite.meta.config.ts`、`vite.umd.config.ts`、`tsconfig.json`、`tsconfig.build.json`、`src/index.ts`、`src/runtime/index.ts`、`src/meta/index.ts`、`src/core/load-mode.ts`、`src/core/registry-store.ts`、`src/assets/style/` | [构建与发布](101.dev/04-build-and-release.md) |
 | `src/lib/lib-com-types.ts` | [文档与弃用规则](101.dev/05-doc-and-deprecation.md) |
 
 ## 分区 README 源码回链
