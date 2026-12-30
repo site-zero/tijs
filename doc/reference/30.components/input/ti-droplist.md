@@ -145,9 +145,9 @@ status: done
 
 ## 更多例子
 
-下面逐个对应 `ti-xxx-index.ts` 中的 `exampleProps`（示例名与注册表 `name` 保持一致，JSON 为 `comConf` 原文，Vue 为等价标签写法）。
+下面覆盖该组件几种典型配置模式；文档中候选只保留精简示意（内联 `options` 保留源例前 2 项），完整数据与更多组合见对应源码 `example/` 文件。
 
-下面三个示例与注册表 `TiDroplistInfo.exampleProps` 的 `name`（注意后两个是下划线 `with_icon` / `with_tip`）和 `comConf` 一致；三者初值都是 `'otter'` 且各自的 `options` 候选里**都包含 `'otter'`**，初值合法。
+三个示例对应注册表 `TiDroplistInfo.exampleProps` 的 `simple` / `with_icon` / `with_tip`（注意后两个 `name` 为下划线命名）；源例初值均为 `'otter'`，不在保留的前 2 项候选内，精简后三处 `value` 均按规则收敛为第 1 项候选值 `'hippo'`。
 
 ### i18n:simple（`simple`）
 
@@ -155,7 +155,7 @@ status: done
 
 ```json
 {
-  "value": "otter",
+  "value": "hippo",
   "placeholder": "Choose one Animal",
   "options": [
     {
@@ -165,70 +165,6 @@ status: done
     {
       "value": "cow",
       "text": "Cow"
-    },
-    {
-      "value": "spider",
-      "text": "Spider"
-    },
-    {
-      "value": "frog",
-      "text": "Frog"
-    },
-    {
-      "value": "bugs",
-      "text": "Bugs"
-    },
-    {
-      "value": "otter",
-      "text": "Otter"
-    },
-    {
-      "value": "feather",
-      "text": "Feather"
-    },
-    {
-      "value": "fish",
-      "text": "Fish"
-    },
-    {
-      "value": "dragon",
-      "text": "Dragon"
-    },
-    {
-      "value": "locust",
-      "text": "Locust"
-    },
-    {
-      "value": "dove",
-      "text": "Dove"
-    },
-    {
-      "value": "crow",
-      "text": "Crow"
-    },
-    {
-      "value": "dog",
-      "text": "Dog"
-    },
-    {
-      "value": "worm",
-      "text": "Worm"
-    },
-    {
-      "value": "shrimp",
-      "text": "Shrimp"
-    },
-    {
-      "value": "mosquito",
-      "text": "Mosquito"
-    },
-    {
-      "value": "horse",
-      "text": "Horse"
-    },
-    {
-      "value": "cat",
-      "text": "Cat"
     }
   ]
 }
@@ -238,14 +174,13 @@ status: done
 
 ```xml
 <TiDroplist
-  value="otter"
+  value="hippo"
   placeholder="Choose one Animal"
-  :options="[{value: 'hippo', text: 'Hippo'}, {value: 'cow', text: 'Cow'}, {value: 'spider', text: 'Spider'}, {value: 'frog', text: 'Frog'}, {value: 'bugs', text: 'Bugs'}, {value: 'otter', text: 'Otter'}, {value: 'feather', text: 'Feather'}, {value: 'fish', text: 'Fish'}, {value: 'dragon', text: 'Dragon'}, {value: 'locust', text: 'Locust'}, {value: 'dove', text: 'Dove'}, {value: 'crow', text: 'Crow'}, {value: 'dog', text: 'Dog'}, {value: 'worm', text: 'Worm'}, {value: 'shrimp', text: 'Shrimp'}, {value: 'mosquito', text: 'Mosquito'}, {value: 'horse', text: 'Horse'}, {value: 'cat', text: 'Cat'}]"
-  @change="onChange"
+  :options="[{value: 'hippo', text: 'Hippo'}, {value: 'cow', text: 'Cow'}]"
 />
 ```
 
-候选 `options` 里本身包含 `otter`（水獭），所以 `value: 'otter'` 在这份注册表配置中是合法的候选内初值。
+> 文档为精简示意（候选保留源例前 2 项）；完整候选与源配置见源码 `src/lib/input/droplist/example/ex-droplist-simple.ts`（exampleProps key：`simple`）。
 
 ### i18n:ti-droplist-example-with-icon（`with_icon`）
 
@@ -253,7 +188,7 @@ status: done
 
 ```json
 {
-  "value": "otter",
+  "value": "hippo",
   "placeholder": "Choose one Animal",
   "prefixIconFor": "clear",
   "showCleanOption": true,
@@ -267,81 +202,6 @@ status: done
       "value": "cow",
       "text": "Cow",
       "icon": "fas-cow"
-    },
-    {
-      "value": "spider",
-      "text": "Spider",
-      "icon": "fas-spider"
-    },
-    {
-      "value": "frog",
-      "text": "Frog",
-      "icon": "fas-frog"
-    },
-    {
-      "value": "bugs",
-      "text": "Bugs",
-      "icon": "fas-bugs"
-    },
-    {
-      "value": "otter",
-      "text": "Otter",
-      "icon": "fas-otter"
-    },
-    {
-      "value": "fish",
-      "text": "Fish",
-      "icon": "fas-fish"
-    },
-    {
-      "value": "dragon",
-      "text": "Dragon",
-      "icon": "fas-dragon"
-    },
-    {
-      "value": "locust",
-      "text": "Locust",
-      "icon": "fas-locust"
-    },
-    {
-      "value": "dove",
-      "text": "Dove",
-      "icon": "fas-dove"
-    },
-    {
-      "value": "crow",
-      "text": "Crow",
-      "icon": "fas-crow"
-    },
-    {
-      "value": "dog",
-      "text": "Dog",
-      "icon": "fas-dog"
-    },
-    {
-      "value": "worm",
-      "text": "Worm",
-      "icon": "fas-worm"
-    },
-    {
-      "value": "shrimp",
-      "text": "Shrimp",
-      "icon": "fas-shrimp"
-    },
-    {
-      "value": "mosquito",
-      "text": "Mosquito",
-      "icon": "fas-mosquito"
-    },
-    {
-      "value": "horse",
-      "text": "Horse",
-      "icon": "fas-horse"
-    },
-    {
-      "value": "cat",
-      "text": "Cat",
-      "icon": "fas-cat"
     }
   ]
 }
@@ -351,16 +211,17 @@ status: done
 
 ```xml
 <TiDroplist
-  value="otter"
+  value="hippo"
   placeholder="Choose one Animal"
   prefix-icon-for="clear"
   :show-clean-option="true"
-  :options="[{value: 'hippo', text: 'Hippo', icon: 'fas-hippo'}, {value: 'cow', text: 'Cow', icon: 'fas-cow'}, {value: 'spider', text: 'Spider', icon: 'fas-spider'}, {value: 'frog', text: 'Frog', icon: 'fas-frog'}, {value: 'bugs', text: 'Bugs', icon: 'fas-bugs'}, {value: 'otter', text: 'Otter', icon: 'fas-otter'}, {value: 'fish', text: 'Fish', icon: 'fas-fish'}, {value: 'dragon', text: 'Dragon', icon: 'fas-dragon'}, {value: 'locust', text: 'Locust', icon: 'fas-locust'}, {value: 'dove', text: 'Dove', icon: 'fas-dove'}, {value: 'crow', text: 'Crow', icon: 'fas-crow'}, {value: 'dog', text: 'Dog', icon: 'fas-dog'}, {value: 'worm', text: 'Worm', icon: 'fas-worm'}, {value: 'shrimp', text: 'Shrimp', icon: 'fas-shrimp'}, {value: 'mosquito', text: 'Mosquito', icon: 'fas-mosquito'}, {value: 'horse', text: 'Horse', icon: 'fas-horse'}, {value: 'cat', text: 'Cat', icon: 'fas-cat'}]"
-  @change="onChange"
+  :options="[{value: 'hippo', text: 'Hippo', icon: 'fas-hippo'}, {value: 'cow', text: 'Cow', icon: 'fas-cow'}]"
 />
 ```
 
-`showCleanOption: true` 在候选里提供清空选项，`prefixIconFor: 'clear'` 显示清除图标；候选含 `otter` 图标配置。
+`showCleanOption: true` 在候选里提供清空选项，`prefixIconFor: 'clear'` 显示清除图标；保留的前 2 项候选均保留源例 `icon` 字段。
+
+> 文档为精简示意（候选保留源例前 2 项）；完整候选与源配置见源码 `src/lib/input/droplist/example/ex-droplist-with-icon.ts`（exampleProps key：`with_icon`）。
 
 ### i18n:ti-droplist-example-with-tip（`with_tip`）
 
@@ -368,7 +229,7 @@ status: done
 
 ```json
 {
-  "value": "otter",
+  "value": "hippo",
   "placeholder": "Choose one Animal",
   "prefixIconFor": "clear",
   "options": [
@@ -383,102 +244,6 @@ status: done
       "text": "Cow",
       "icon": "fas-cow",
       "tip": "Cow is a domestic animal"
-    },
-    {
-      "value": "spider",
-      "text": "Spider",
-      "icon": "fas-spider",
-      "tip": "Spider has eight legs"
-    },
-    {
-      "value": "frog",
-      "text": "Frog",
-      "icon": "fas-frog",
-      "tip": "Frog can jump high"
-    },
-    {
-      "value": "bugs",
-      "text": "Bugs",
-      "icon": "fas-bugs",
-      "tip": "Bugs are small insects"
-    },
-    {
-      "value": "otter",
-      "text": "Otter",
-      "icon": "fas-otter",
-      "tip": "Otters live in water"
-    },
-    {
-      "value": "feather",
-      "text": "Feather",
-      "icon": "fas-feather",
-      "tip": "Feathers are soft"
-    },
-    {
-      "value": "fish",
-      "text": "Fish",
-      "icon": "fas-fish",
-      "tip": "Fish live in water"
-    },
-    {
-      "value": "dragon",
-      "text": "Dragon",
-      "icon": "fas-dragon",
-      "tip": "Dragons are mythical creatures"
-    },
-    {
-      "value": "locust",
-      "text": "Locust",
-      "icon": "fas-locust",
-      "tip": "Locusts can destroy crops"
-    },
-    {
-      "value": "dove",
-      "text": "Dove",
-      "icon": "fas-dove",
-      "tip": "Dove symbolizes peace"
-    },
-    {
-      "value": "crow",
-      "text": "Crow",
-      "icon": "fas-crow",
-      "tip": "Crow is a bird"
-    },
-    {
-      "value": "dog",
-      "text": "Dog",
-      "icon": "fas-dog",
-      "tip": "Dog is a loyal animal"
-    },
-    {
-      "value": "worm",
-      "text": "Worm",
-      "icon": "fas-worm",
-      "tip": "Worms live in soil"
-    },
-    {
-      "value": "shrimp",
-      "text": "Shrimp",
-      "icon": "fas-shrimp",
-      "tip": "Shrimps live in water"
-    },
-    {
-      "value": "mosquito",
-      "text": "Mosquito",
-      "icon": "fas-mosquito",
-      "tip": "Mosquitoes can bite"
-    },
-    {
-      "value": "horse",
-      "text": "Horse",
-      "icon": "fas-horse",
-      "tip": "Horses are fast runners"
-    },
-    {
-      "value": "cat",
-      "text": "Cat",
-      "icon": "fas-cat",
-      "tip": "Cats are independent animals"
     }
   ]
 }
@@ -488,15 +253,16 @@ status: done
 
 ```xml
 <TiDroplist
-  value="otter"
+  value="hippo"
   placeholder="Choose one Animal"
   prefix-icon-for="clear"
-  :options="[{value: 'hippo', text: 'Hippo', icon: 'fas-hippo', tip: 'Hipo like water'}, {value: 'cow', text: 'Cow', icon: 'fas-cow', tip: 'Cow is a domestic animal'}, {value: 'spider', text: 'Spider', icon: 'fas-spider', tip: 'Spider has eight legs'}, {value: 'frog', text: 'Frog', icon: 'fas-frog', tip: 'Frog can jump high'}, {value: 'bugs', text: 'Bugs', icon: 'fas-bugs', tip: 'Bugs are small insects'}, {value: 'otter', text: 'Otter', icon: 'fas-otter', tip: 'Otters live in water'}, {value: 'feather', text: 'Feather', icon: 'fas-feather', tip: 'Feathers are soft'}, {value: 'fish', text: 'Fish', icon: 'fas-fish', tip: 'Fish live in water'}, {value: 'dragon', text: 'Dragon', icon: 'fas-dragon', tip: 'Dragons are mythical creatures'}, {value: 'locust', text: 'Locust', icon: 'fas-locust', tip: 'Locusts can destroy crops'}, {value: 'dove', text: 'Dove', icon: 'fas-dove', tip: 'Dove symbolizes peace'}, {value: 'crow', text: 'Crow', icon: 'fas-crow', tip: 'Crow is a bird'}, {value: 'dog', text: 'Dog', icon: 'fas-dog', tip: 'Dog is a loyal animal'}, {value: 'worm', text: 'Worm', icon: 'fas-worm', tip: 'Worms live in soil'}, {value: 'shrimp', text: 'Shrimp', icon: 'fas-shrimp', tip: 'Shrimps live in water'}, {value: 'mosquito', text: 'Mosquito', icon: 'fas-mosquito', tip: 'Mosquitoes can bite'}, {value: 'horse', text: 'Horse', icon: 'fas-horse', tip: 'Horses are fast runners'}, {value: 'cat', text: 'Cat', icon: 'fas-cat', tip: 'Cats are independent animals'}]"
-  @change="onChange"
+  :options="[{value: 'hippo', text: 'Hippo', icon: 'fas-hippo', tip: 'Hipo like water'}, {value: 'cow', text: 'Cow', icon: 'fas-cow', tip: 'Cow is a domestic animal'}]"
 />
 ```
 
-每个选项带 `tip` 说明字段（如 `'Hipo like water'`），在候选浮层中配合 `tipFormat` 显示。
+每个选项带 `icon` 与 `tip` 说明字段（如 `'Hipo like water'`，保留源例文案原文），在候选浮层中配合 `tipFormat` 显示。
+
+> 文档为精简示意（候选保留源例前 2 项）；完整候选与源配置见源码 `src/lib/input/droplist/example/ex-droplist-with-tip.ts`（exampleProps key：`with_tip`）。
 
 ## 总结
 

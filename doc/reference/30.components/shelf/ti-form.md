@@ -171,7 +171,7 @@ status: done
 
 ## 更多例子
 
-以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签已把 JSON 字段内联展开为字面量 Props，与 JSON 逐项相等（`@` 事件监听为外层宿主绑定除外）。
+下面覆盖 `TiForm` 的典型配置模式；`fields` 按演示目标保留最小完整字段集，`data` 同步只留保留字段的键。Vue 标签 Props 键与 JSON 一一对应（长结构 `fields` 也已内联为与 JSON 等价的字面量）。完整字段见各示例源码指针。
 
 ### 简单表单（`simple`）
 
@@ -180,27 +180,12 @@ status: done
 ```json
 {
   "changeMode": "diff",
-  "data": {
-    "species": "Tiger",
-    "age": 5,
-    "name": "Stripes",
-    "habitat": "Jungle",
-    "diet": "Carnivore",
-    "weight": "200 kg",
-    "height": "1.2 meters",
-    "color": "Orange with black stripes"
-  },
+  "data": {"species": "Tiger", "age": 5},
   "title": "Simple Form With Sticky Title",
   "className": "title-sticky",
   "fields": [
-    { "title": "Species", "name": "species", "required": true, "comType": "TiInput" },
-    { "title": "Age", "name": "age", "type": "Integer", "comType": "TiInput" },
-    { "title": "Name", "name": "name", "comType": "TiInput" },
-    { "title": "Habitat", "name": "habitat", "comType": "TiInput" },
-    { "title": "Diet", "name": "diet", "comType": "TiInput" },
-    { "title": "Weight", "name": "weight", "comType": "TiInput" },
-    { "title": "Height", "name": "height", "comType": "TiInput" },
-    { "title": "Color", "name": "color", "comType": "TiInput" }
+    {"title": "Species", "name": "species", "required": true, "comType": "TiInput"},
+    {"title": "Age", "name": "age", "type": "Integer", "comType": "TiInput"}
   ]
 }
 ```
@@ -209,13 +194,15 @@ status: done
 
 ```xml
 <TiForm
-  :change-mode="'diff'"
-  :data="formData"
+  change-mode="diff"
+  :data="{species: 'Tiger', age: 5}"
   title="Simple Form With Sticky Title"
   class-name="title-sticky"
-  :fields="fields"
+  :fields="[{title: 'Species', name: 'species', required: true, comType: 'TiInput'}, {title: 'Age', name: 'age', type: 'Integer', comType: 'TiInput'}]"
 />
 ```
+
+> 文档为精简示意（fields 保留源例前 2 个字段）；完整配置与源配置见源码 `src/lib/shelf/form/example/ex-form-simple.ts`（exampleProps key：`simple`）。
 
 ### 动态字段标题（`dynamic_title`）
 
@@ -224,16 +211,7 @@ status: done
 ```json
 {
   "changeMode": "diff",
-  "data": {
-    "species": "fish",
-    "age": 5,
-    "name": "Stripes",
-    "habitat": "Jungle",
-    "diet": "Carnivore",
-    "weight": "200 kg",
-    "height": "1.2 meters",
-    "color": "Orange with black stripes"
-  },
+  "data": {"species": "fish", "age": 5, "name": "Stripes"},
   "title": "Simple Form With Sticky Title",
   "className": "title-sticky",
   "maxFieldNameWidth": 100,
@@ -246,30 +224,23 @@ status: done
       "comConf": {
         "prefixIconForClean": true,
         "options": [
-          { "value": "otter", "text": "Otter", "icon": "fas-otter" },
-          { "value": "fish", "text": "Fish", "icon": "fas-fish" },
-          { "value": "dragon", "text": "Dragon", "icon": "fas-dragon" },
-          { "value": "locust", "text": "Locust", "icon": "fas-locust" },
-          { "value": "dove", "text": "Dove", "icon": "fas-dove" }
+          {"value": "otter", "text": "Otter", "icon": "fas-otter"},
+          {"value": "fish", "text": "Fish", "icon": "fas-fish"},
+          {"value": "dragon", "text": "Dragon", "icon": "fas-dragon"}
         ]
       }
     },
     {
       "title": [
-        ["Fish Age", { "data.species": "fish" }],
-        ["Dragon Age", { "data.species": "dragon" }],
+        ["Fish Age", {"data.species": "fish"}],
+        ["Dragon Age", {"data.species": "dragon"}],
         "Age"
       ],
       "name": "age",
       "type": "Integer",
       "comType": "TiInput"
     },
-    { "title": "->${data.species<string:start>?} Name", "name": "name", "comType": "TiInput" },
-    { "title": "Habitat", "name": "habitat", "comType": "TiInput" },
-    { "title": "Diet", "name": "diet", "comType": "TiInput" },
-    { "title": "Weight", "name": "weight", "comType": "TiInput" },
-    { "title": "Height", "name": "height", "comType": "TiInput" },
-    { "title": "Color", "name": "color", "comType": "TiInput" }
+    {"title": "->${data.species<string:start>?} Name", "name": "name", "comType": "TiInput"}
   ]
 }
 ```
@@ -278,16 +249,19 @@ status: done
 
 ```xml
 <TiForm
-  :data="formData"
+  change-mode="diff"
+  :data="{species: 'fish', age: 5, name: 'Stripes'}"
   title="Simple Form With Sticky Title"
   class-name="title-sticky"
   :max-field-name-width="100"
-  :fields="fields"
+  :fields="[{title: 'Species', name: 'species', required: true, comType: 'TiDroplist', comConf: {prefixIconForClean: true, options: [{value: 'otter', text: 'Otter', icon: 'fas-otter'}, {value: 'fish', text: 'Fish', icon: 'fas-fish'}, {value: 'dragon', text: 'Dragon', icon: 'fas-dragon'}]}}, {title: [['Fish Age', {'data.species': 'fish'}], ['Dragon Age', {'data.species': 'dragon'}], 'Age'], name: 'age', type: 'Integer', comType: 'TiInput'}, {title: '->${data.species<string:start>?} Name', name: 'name', comType: 'TiInput'}]"
 />
 ```
 
-> 示例里字段 `title` 用了 `TextArm` 数组与 `Tmpl` 模板两种动态写法：前者按 `data.species`
-> 匹配出不同标题，后者用模板串按值前缀拼标题，二者都随 `data` 实时重算。
+> 示例演示 `TextArm` 条件标题与 `Tmpl` 模板标题（均随 `data` 重算）。为让 `TextArm` 的 `fish` 与 `dragon`
+> 两个分支都能在页面上选中，`options` 保留覆盖这两个分支的前 3 项，`fields` 只留 3 个动态标题字段。
+
+> 文档为精简示意（options 保留覆盖两个动态标题分支的前 3 项，fields 保留 3 个动态标题字段）；完整配置与源配置见源码 `src/lib/shelf/form/example/ex-form-dynamic-title.ts`（exampleProps key：`dynamic_title`）。
 
 ## 总结
 

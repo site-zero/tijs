@@ -176,7 +176,7 @@ status: done
 
 ## 更多例子
 
-以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签把 JSON 字段展开为字面量 Props（其余字段与 JSON 逐项相等，`@` 事件监听为外层宿主绑定除外），唯一例外是源例含 `keepAt` 的示例：JSON 原样保留源字段 `keepAt` 而 Vue 标签给出修正后可运行的 `keep-tab`，详见该示例下方引用块。
+下面示例取自源码 `ex-tabs-form-simple.ts`（`name` 为 `tabs`）；`fields` 保留两个完整页签分组、每组内保留 2 个代表字段，`data` 同步只留这 4 个保留字段的初始键。源例 `keepAt` 未在 `TabsFormProps` 声明，文档 JSON 与 Vue 标签统一改用已声明的 `keepTab`（Vue 标签写 `keep-tab`）；Vue 标签的 `fields` 已内联为与 JSON 等价的字面量，其余 Props 与 JSON 对应。完整字段见末尾源码指针。
 
 ### 普通标签表单（`tabs`）
 
@@ -184,20 +184,11 @@ status: done
 
 ```json
 {
-  "data": {
-    "species": "Tiger",
-    "age": 5,
-    "name": "Stripes",
-    "habitat": "Jungle",
-    "diet": "Carnivore",
-    "weight": "200 kg",
-    "height": "1.2 meters",
-    "color": "Orange with black stripes"
-  },
+  "data": {"age": 5, "name": "Stripes", "habitat": "Jungle", "diet": "Carnivore"},
   "title": "Simple Form With Sticky Title",
   "className": "body-stretch title-sticky foot-sticky",
   "tabsAt": "top",
-  "keepAt": "Ti-Demo-Form-Tab-Current",
+  "keepTab": "Ti-Demo-Form-Tab-Current",
   "defaultComType": "TiInput",
   "bodyPartFontSize": "b",
   "bodyPartGap": "b",
@@ -207,14 +198,8 @@ status: done
       "titleIcon": "zmdi-bike",
       "uniqKey": "general",
       "fields": [
-        { "title": "Age", "name": "age", "type": "Integer", "tip": "This is Age" },
-        { "title": "Name", "name": "name", "tip": "This is Name", "required": true },
-        { "title": "Title", "name": "title", "tip": "This is Title", "tipIcon": "zmdi-face" },
-        { "title": "Brief", "name": "brief", "tip": "This is Brief" },
-        { "title": "Client", "name": "client", "tip": "This is Client" },
-        { "title": "Role", "name": "role", "tip": "This is Role" },
-        { "title": "Email", "name": "email" },
-        { "title": "Phone", "name": "phone", "tip": "This is Phone" }
+        {"title": "Age", "name": "age", "type": "Integer", "tip": "This is Age"},
+        {"title": "Name", "name": "name", "tip": "This is Name", "required": true}
       ]
     },
     {
@@ -223,11 +208,8 @@ status: done
       "uniqKey": "more",
       "layoutHint": 1,
       "fields": [
-        { "title": "Habitat", "name": "habitat", "comType": "TiInput" },
-        { "title": "Diet", "name": "diet", "comType": "TiInput" },
-        { "title": "Weight", "name": "weight", "comType": "TiInput" },
-        { "title": "Height", "name": "height", "comType": "TiInput" },
-        { "title": "Color", "name": "color", "comType": "TiInput" }
+        {"title": "Habitat", "name": "habitat", "comType": "TiInput"},
+        {"title": "Diet", "name": "diet", "comType": "TiInput"}
       ]
     }
   ]
@@ -238,16 +220,7 @@ status: done
 
 ```xml
 <TiTabsForm
-  :data="{
-  species: 'Tiger',
-  age: 5,
-  name: 'Stripes',
-  habitat: 'Jungle',
-  diet: 'Carnivore',
-  weight: '200 kg',
-  height: '1.2 meters',
-  color: 'Orange with black stripes',
-}"
+  :data="{age: 5, name: 'Stripes', habitat: 'Jungle', diet: 'Carnivore'}"
   title="Simple Form With Sticky Title"
   class-name="body-stretch title-sticky foot-sticky"
   tabs-at="top"
@@ -255,98 +228,16 @@ status: done
   default-com-type="TiInput"
   body-part-font-size="b"
   body-part-gap="b"
-  :fields="[
-  {
-    title: 'General',
-    titleIcon: 'zmdi-bike',
-    uniqKey: 'general',
-    fields: [
-      {
-        title: 'Age',
-        name: 'age',
-        type: 'Integer',
-        tip: 'This is Age',
-      },
-      {
-        title: 'Name',
-        name: 'name',
-        tip: 'This is Name',
-        required: true,
-      },
-      {
-        title: 'Title',
-        name: 'title',
-        tip: 'This is Title',
-        tipIcon: 'zmdi-face',
-      },
-      {
-        title: 'Brief',
-        name: 'brief',
-        tip: 'This is Brief',
-      },
-      {
-        title: 'Client',
-        name: 'client',
-        tip: 'This is Client',
-      },
-      {
-        title: 'Role',
-        name: 'role',
-        tip: 'This is Role',
-      },
-      {
-        title: 'Email',
-        name: 'email',
-      },
-      {
-        title: 'Phone',
-        name: 'phone',
-        tip: 'This is Phone',
-      },
-    ],
-  },
-  {
-    title: 'More',
-    titleIcon: 'zmdi-pin-help',
-    uniqKey: 'more',
-    layoutHint: 1,
-    fields: [
-      {
-        title: 'Habitat',
-        name: 'habitat',
-        comType: 'TiInput',
-      },
-      {
-        title: 'Diet',
-        name: 'diet',
-        comType: 'TiInput',
-      },
-      {
-        title: 'Weight',
-        name: 'weight',
-        comType: 'TiInput',
-      },
-      {
-        title: 'Height',
-        name: 'height',
-        comType: 'TiInput',
-      },
-      {
-        title: 'Color',
-        name: 'color',
-        comType: 'TiInput',
-      },
-    ],
-  },
-]"
+  :fields="[{title: 'General', titleIcon: 'zmdi-bike', uniqKey: 'general', fields: [{title: 'Age', name: 'age', type: 'Integer', tip: 'This is Age'}, {title: 'Name', name: 'name', tip: 'This is Name', required: true}]}, {title: 'More', titleIcon: 'zmdi-pin-help', uniqKey: 'more', layoutHint: 1, fields: [{title: 'Habitat', name: 'habitat', comType: 'TiInput'}, {title: 'Diet', name: 'diet', comType: 'TiInput'}]}]"
 />
 ```
 
-> **源例 `keepAt` 与演示 `keepTab` 的差异说明**：上方 JSON 原样保留注册表源例字段 `keepAt`
-> （`ex-tabs-form-simple.ts:22`），但 `TabsFormProps` 并未声明 `keepAt`，`props.keepTab` 读不到它——
-> 所以 JSON 原样运行不会启用页签记忆（`keepAt` 只会经表单配置层层下发）。下方 Vue 标签特意给出
-> **修正后的可运行写法 `keep-tab="Ti-Demo-Form-Tab-Current"`**（对应 JSON 把 `"keepAt"` 改名为
-> `"keepTab"` 即与 Vue 完全一致），并已实测 `keepTab` 能持久化恢复上次页签。
+> **与源例差异（`keepAt` 修正）**：源例在 `ex-tabs-form-simple.ts` L22 写了 `keepAt`，但 `TabsFormProps`
+> 并未声明该字段（源例用 `as TabsFormProps` 断言绕过了多余属性检查），运行时 `props.keepTab` 读不到它，页签记忆不会生效。
+> 为使文档示例可运行且通过类型检查，JSON 与 Vue 标签统一改为 `keepTab` / `keep-tab`（对应源例原本的演示意图），
+> 源例 `keepAt` 的现状不在本次文档任务中改动源码。
+
+> 文档为精简示意（fields 每个页签组保留 2 个字段，keepAt 修正为已声明的 keepTab）；完整配置与源配置见源码 `src/lib/shelf/form/example/ex-tabs-form-simple.ts`（exampleProps key：`tabs`）。
 
 ## 总结
 

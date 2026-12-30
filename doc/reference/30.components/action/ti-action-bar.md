@@ -158,8 +158,7 @@ status: done
 
 ## 更多例子
 
-以下示例与注册表 `exampleProps` 一一对应，先给 JSON 配置，再给等价的 Vue 标签
-写法。
+下面覆盖该组件几种典型配置模式。`simple`/`visibility`/`mode_v` 的 `items`（非 `options` 候选数组）按演示目标精简，Vue 标签 Props 键与 JSON 对应（已精简示例的 `items` 已在 XML 中内联为与 JSON 等价的字面量；其余保留示例未改动）。完整条目见精简示例源码指针。
 
 ### 简单动作条（`simple`）
 
@@ -167,26 +166,17 @@ status: done
 
 ```json
 {
-  "vars": { "saving": false },
+  "vars": {"saving": false},
   "topItemAspectMode": "normal",
   "items": [
     {
       "icon": "zmdi-floppy",
       "text": "i18n:save-change",
-      "altDisplay": {
-        "test": { "saving": true },
-        "icon": "fas-spinner fa-pulse",
-        "text": "i18n:saving"
-      },
-      "enabled": { "changed": true },
+      "altDisplay": {"test": {"saving": true}, "icon": "fas-spinner fa-pulse", "text": "i18n:saving"},
+      "enabled": {"changed": true},
       "action": "save",
       "shortcut": "CTRL+S"
     },
-    {},
-    { "icon": "fas-clock-rotate-left", "text": "i18n:restore", "action": "close" },
-    {},
-    { "text": "i18n:cancel", "action": "cancel" },
-    {},
     {
       "type": "group",
       "icon": "fas-bars",
@@ -195,23 +185,11 @@ status: done
           "type": "action",
           "icon": "zmdi-refresh",
           "text": "i18n:refresh",
-          "altDisplay": {
-            "test": { "reloading": true },
-            "icon": "zmdi-refresh zmdi-hc-spin",
-            "text": "i18n:loading"
-          },
+          "altDisplay": {"test": {"reloading": true}, "icon": "zmdi-refresh zmdi-hc-spin", "text": "i18n:loading"},
           "action": "reload",
           "shortcut": "CTRL+SHIFT+R"
         },
-        {},
-        {
-          "type": "group",
-          "text": "More 1111",
-          "items": [
-            { "text": "Action A", "action": { "bus": true, "name": "do:action", "payload": "A" } },
-            { "text": "Action B", "action": { "name": "do:action", "payload": "B" } }
-          ]
-        }
+        {"text": "Action A", "action": {"bus": true, "name": "do:action", "payload": "A"}}
       ]
     }
   ]
@@ -221,8 +199,14 @@ status: done
 **Vue 标签**
 
 ```xml
-<TiActionBar :vars="{ saving: false }" :items="items" @fire="onFire" />
+<TiActionBar
+  :vars="{saving: false}"
+  top-item-aspect-mode="normal"
+  :items="[{icon: 'zmdi-floppy', text: 'i18n:save-change', altDisplay: {test: {saving: true}, icon: 'fas-spinner fa-pulse', text: 'i18n:saving'}, enabled: {changed: true}, action: 'save', shortcut: 'CTRL+S'}, {type: 'group', icon: 'fas-bars', items: [{type: 'action', icon: 'zmdi-refresh', text: 'i18n:refresh', altDisplay: {test: {reloading: true}, icon: 'zmdi-refresh zmdi-hc-spin', text: 'i18n:loading'}, action: 'reload', shortcut: 'CTRL+SHIFT+R'}, {text: 'Action A', action: {bus: true, name: 'do:action', payload: 'A'}}]}]"
+/>
 ```
+
+> 文档为精简示意（items 保留 1 个保存动作与 1 个含 2 个命令项的分组）；完整配置与源配置见源码 `src/lib/action/actionbar/example/ex-simple.ts`（exampleProps key：`simple`）。
 
 ### 可见性（`visibility`）
 
@@ -230,32 +214,15 @@ status: done
 
 ```json
 {
-  "vars": { "saving": false, "ENABLE_CONSOLE": "no", "changed": false },
+  "vars": {"ENABLE_CONSOLE": "no"},
   "items": [
-    {
-      "name": "saving",
-      "type": "action",
-      "icon": "zmdi-floppy",
-      "text": "i18n:save-change",
-      "altDisplay": [
-        {
-          "test": { "saving": true },
-          "icon": "fas-spinner fa-pulse",
-          "text": "i18n:saving"
-        }
-      ],
-      "enabled": { "changed": true },
-      "action": "save",
-      "shortcut": "CTRL+S"
-    },
-    {},
     {
       "type": "action",
       "icon": "zmdi-keyboard",
       "text": "i18n:console",
       "action": "bus:> open-console",
       "shortcut": "ALT+SHIFT+T",
-      "visible": { "ENABLE_CONSOLE": "yes" }
+      "visible": {"ENABLE_CONSOLE": "yes"}
     }
   ]
 }
@@ -265,14 +232,15 @@ status: done
 
 ```xml
 <TiActionBar
-  :vars="{ saving: false, ENABLE_CONSOLE: 'no', changed: false }"
-  :items="items"
-  @fire="onFire"
+  :vars="{ENABLE_CONSOLE: 'no'}"
+  :items="[{type: 'action', icon: 'zmdi-keyboard', text: 'i18n:console', action: 'bus:> open-console', shortcut: 'ALT+SHIFT+T', visible: {ENABLE_CONSOLE: 'yes'}}]"
 />
 ```
 
-> 示例演示了 `visible` 表达式：当 `vars.ENABLE_CONSOLE` 为 `"yes"` 时，控制台条目
-> 才会显示。
+> 仅当 `vars.ENABLE_CONSOLE` 为 `"yes"` 时显示该条目（初值 `"no"` 隐藏）。源例其他条目的 `name` 字段
+> （`ex-visiblity.ts` L14）未在 `ActionBarItem` 声明，精简时已一并避开。
+
+> 文档为精简示意（items 保留演示 visible 的 1 个条目）；完整配置与源配置见源码 `src/lib/action/actionbar/example/ex-visiblity.ts`（exampleProps key：`visibility`）。
 
 ### 垂直模式（`mode_v`）
 
@@ -280,20 +248,21 @@ status: done
 
 ```json
 {
-  "vars": { "saving": false },
+  "vars": {"saving": false},
   "layoutMode": "V",
   "topItemAspectMode": "button",
   "maxWrapperWidth": "10em",
   "items": [
-    { "icon": "zmdi-search", "text": "i18n:search", "action": "search" },
-    {},
-    { "icon": "zmdi-time-restore", "text": "i18n:reset", "action": "reset" },
-    {},
-    { "type": "group", "icon": "zmdi-settings", "text": "More", "items": [
-      { "icon": "zmdi-share", "text": "Share", "action": "share" },
-      {},
-      { "icon": "zmdi-cloud-box", "text": "Load Setup", "action": "load_setup" }
-    ] }
+    {"icon": "zmdi-search", "text": "i18n:search", "action": "search"},
+    {
+      "type": "group",
+      "icon": "zmdi-settings",
+      "text": "More",
+      "items": [
+        {"icon": "zmdi-share", "text": "Share", "action": "share"},
+        {"icon": "zmdi-cloud-box", "text": "Load Setup", "action": "load_setup"}
+      ]
+    }
   ]
 }
 ```
@@ -302,13 +271,15 @@ status: done
 
 ```xml
 <TiActionBar
+  :vars="{saving: false}"
   layout-mode="V"
   top-item-aspect-mode="button"
   max-wrapper-width="10em"
-  :items="items"
-  @fire="onFire"
+  :items="[{icon: 'zmdi-search', text: 'i18n:search', action: 'search'}, {type: 'group', icon: 'zmdi-settings', text: 'More', items: [{icon: 'zmdi-share', text: 'Share', action: 'share'}, {icon: 'zmdi-cloud-box', text: 'Load Setup', action: 'load_setup'}]}]"
 />
 ```
+
+> 文档为精简示意（items 保留 2 个顶层项、分组内保留 2 个子项）；完整配置与源配置见源码 `src/lib/action/actionbar/example/ex-mode-v.ts`（exampleProps key：`mode_v`）。
 
 ### 布尔选项（`bool`）
 

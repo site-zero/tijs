@@ -207,7 +207,7 @@ status: done
 
 ## 更多例子
 
-以下 JSON 配置与注册表 `exampleProps` 一一对应（源例未改的 `comConf` 原样保留）；下方 Vue 标签已把 JSON 字段内联展开为字面量 Props，与 JSON 逐项相等（`@` 事件监听为外层宿主绑定除外）。
+下面覆盖该组件典型配置模式；`fields` 非 `options` 候选，按演示语义保留最小完整结构（分组不截半、`sameline` 保留 3 列所需 3 字段），`data` 同步只留保留字段对应的键。已精简示例的 `fields` 均已在 Vue 标签中内联为与 JSON 等价的字面量；保留未改的 `sameline` 沿用原变量引用写法。完整字段见各示例源码指针。
 
 ### 简单栅格（`simple`）
 
@@ -215,16 +215,7 @@ status: done
 
 ```json
 {
-  "data": {
-    "id": "Um5Cub2yX",
-    "name": "Mahanta Lloyd",
-    "title": "pamperedly schmitz enne",
-    "brief": "Earthy numerably abulia globus rosinweed. ",
-    "client": "192.168.12.211",
-    "age": 32,
-    "role": "staff",
-    "address": "stuck-uppishness pteromalid"
-  },
+  "data": {"id": "Um5Cub2yX", "title": "pamperedly schmitz enne", "age": 32},
   "defaultComType": "TiInput",
   "title": "<b style=\"color:red\">Hello</b> world",
   "titleType": "html",
@@ -240,26 +231,18 @@ status: done
       "tip": "This is ID",
       "fieldLayoutMode": "h-wrap",
       "className": "is-warn",
-      "fieldTitleBy": {
-        "comType": "TiHtmlSnippet",
-        "comConf": { "content": "<b>Hello</b> <i class=\"zmdi zmdi-info\"></i>" }
-      },
+      "fieldTitleBy": {"comType": "TiHtmlSnippet", "comConf": {"content": "<b>Hello</b> <i class=\"zmdi zmdi-info\"></i>"}},
       "comType": "TiLabel"
     },
-    { "title": "Age", "name": "age", "type": "Integer", "tip": "This is Age", "fieldLayoutMode": "h-bottom" },
-    { "title": "Name", "name": "name", "tip": "This is Name", "required": true, "colSpan": 20, "fieldLayoutMode": "v-wrap" },
-    { "title": "Title", "name": "title", "tip": "This is Title", "tipIcon": "zmdi-face", "fieldLayoutMode": "h-title-icon-prefix", "disabled": { "age": "[40,80]" } },
-    { "title": "Brief", "name": "brief", "tip": "This is Brief", "fieldLayoutMode": "h-title-icon-suffix" },
-    { "title": "Client", "name": "client", "tip": "This is Client", "fieldLayoutMode": "h-value-icon-prefix" },
-    { "title": "Role", "name": "role", "tip": "This is Role", "fieldLayoutMode": "h-value-icon-suffix" },
-    { "title": "Email", "name": "email", "fieldLayoutMode": "v-title-icon-prefix" },
-    { "title": "Phone", "name": "phone", "tip": "This is Phone", "fieldLayoutMode": "v-title-icon-suffix" },
-    { "title": "Address", "name": "address", "fieldLayoutMode": "v-value-icon-prefix" },
-    { "title": "City", "name": "city", "tip": "This is City", "fieldLayoutMode": "v-value-icon-suffix" },
-    { "title": "Country", "name": "country", "tip": "This is Country", "fieldLayoutMode": "h-wrap" },
-    { "title": "Occupation", "name": "occupation", "tip": "This is Occupation", "fieldLayoutMode": "h-wrap" },
-    { "title": "Company", "name": "company", "tip": "This is Company", "fieldLayoutMode": "v-wrap" },
-    { "title": "Department", "name": "department", "tip": "This is Department", "fieldLayoutMode": "h-bottom", "maxFieldNameWidth": 100 }
+    {"title": "Age", "name": "age", "type": "Integer", "tip": "This is Age", "fieldLayoutMode": "h-bottom"},
+    {
+      "title": "Title",
+      "name": "title",
+      "tip": "This is Title",
+      "tipIcon": "zmdi-face",
+      "fieldLayoutMode": "h-title-icon-prefix",
+      "disabled": {"age": "[40,80]"}
+    }
   ]
 }
 ```
@@ -268,18 +251,20 @@ status: done
 
 ```xml
 <TiGridFields
-  :data="formData"
+  :data="{id: 'Um5Cub2yX', title: 'pamperedly schmitz enne', age: 32}"
   default-com-type="TiInput"
-  title="<b style=\"color:red\">Hello</b> world"
+  :title="'<b style=&quot;color:red&quot;>Hello</b> world'"
   title-type="html"
   body-part-gap="b"
   body-part-font-size="m"
   layout-hint="[[6,1400],[5,1150],[4,900],[3,750],[2,500],1]"
   :max-field-name-width="60"
   :body-part-dense="true"
-  :fields="fields"
+  :fields="[{title: 'Id', name: 'id', tip: 'This is ID', fieldLayoutMode: 'h-wrap', className: 'is-warn', fieldTitleBy: {comType: 'TiHtmlSnippet', comConf: {content: '<b>Hello</b> <i class=&quot;zmdi zmdi-info&quot;></i>'}}, comType: 'TiLabel'}, {title: 'Age', name: 'age', type: 'Integer', tip: 'This is Age', fieldLayoutMode: 'h-bottom'}, {title: 'Title', name: 'title', tip: 'This is Title', tipIcon: 'zmdi-face', fieldLayoutMode: 'h-title-icon-prefix', disabled: {age: '[40,80]'}}]"
 />
 ```
+
+> 文档为精简示意（fields 保留 3 个代表布局字段，含 fieldTitleBy 与 disabled 所需的 age）；完整配置与源配置见源码 `src/lib/shelf/grid-fields/example/ex-grid-fields-simple.ts`（exampleProps key：`simple`）。
 
 ### 嵌套字段组（`nested`）
 
@@ -287,22 +272,7 @@ status: done
 
 ```json
 {
-  "data": {
-    "company_name": "Innovative Tech Solutions",
-    "job_title": "Senior Software Engineer",
-    "name": "Mahanta Lloyd",
-    "age": 32,
-    "gender": "Male",
-    "dob": "1991-04-15",
-    "birth_place": "London, UK",
-    "hobbies": ["Coding", "Mountain Biking", "Photography"],
-    "email": "mahanta.lloyd@example.com",
-    "phone": "+86 13910110054",
-    "address": "1234 Tech Park, Silicon Alley",
-    "city": "Beijing",
-    "postal_code": "100080",
-    "country": "China"
-  },
+  "data": {"name": "Mahanta Lloyd", "age": 32, "gender": "Male", "dob": "1991-04-15", "birth_place": "London, UK", "city": "Beijing"},
   "bodyPartGap": "b",
   "bodyPartFontSize": "m",
   "layoutHint": 1,
@@ -317,32 +287,15 @@ status: done
       "groupAspect": "bar",
       "maxFieldNameWidth": 60,
       "fields": [
-        { "title": "Name", "name": "name" },
-        { "title": "Age", "name": "age" },
-        { "title": "Gender", "name": "gender" },
-        { "title": "Date of Birth", "name": "dob" },
-        { "title": "Place of Birth", "name": "birth_place" }
+        {"title": "Name", "name": "name"},
+        {"title": "Age", "name": "age"},
+        {"title": "Gender", "name": "gender"},
+        {"title": "Date of Birth", "name": "dob"},
+        {"title": "Place of Birth", "name": "birth_place"}
       ]
     },
-    { "title": "Client", "name": "client", "tip": "This is Client" },
-    { "title": "City", "name": "city" },
-    { "title": "Country", "name": "country" },
-    { "title": "Hobbies", "name": "hobbies" },
-    {
-      "title": "Contact Info",
-      "rowSpan": 4,
-      "layoutHint": "[[3,600],[2,400],1]",
-      "maxFieldNameWidth": 60,
-      "fields": [
-        { "title": "Email Address", "name": "email" },
-        { "title": "Phone Number", "name": "phone" },
-        { "title": "Address", "name": "address" },
-        { "title": "Postal Code", "name": "postal_code" }
-      ]
-    },
-    { "title": "Company Name", "name": "company_name" },
-    { "title": "Job Title", "name": "job_title" },
-    { "title": "Department", "name": "department", "tip": "This is Department" }
+    {"title": "Client", "name": "client", "tip": "This is Client"},
+    {"title": "City", "name": "city"}
   ]
 }
 ```
@@ -351,16 +304,18 @@ status: done
 
 ```xml
 <TiGridFields
-  :data="formData"
+  :data="{name: 'Mahanta Lloyd', age: 32, gender: 'Male', dob: '1991-04-15', birth_place: 'London, UK', city: 'Beijing'}"
   body-part-gap="b"
   body-part-font-size="m"
   :layout-hint="1"
   :max-field-name-width="120"
   field-layout-mode="h-wrap"
   default-com-type="TiInput"
-  :fields="fields"
+  :fields="[{title: 'General', rowSpan: 4, layoutHint: '[[3,600],[2,400],1]', groupAspect: 'bar', maxFieldNameWidth: 60, fields: [{title: 'Name', name: 'name'}, {title: 'Age', name: 'age'}, {title: 'Gender', name: 'gender'}, {title: 'Date of Birth', name: 'dob'}, {title: 'Place of Birth', name: 'birth_place'}]}, {title: 'Client', name: 'client', tip: 'This is Client'}, {title: 'City', name: 'city'}]"
 />
 ```
+
+> 文档为精简示意（fields 保留 1 个完整分组 General 的 5 个子字段与 2 个组外字段）；完整配置与源配置见源码 `src/lib/shelf/grid-fields/example/ex-grid-fields-nested.ts`（exampleProps key：`nested`）。
 
 ### 整行字段（`sameline`）
 
@@ -410,33 +365,17 @@ status: done
 
 ```json
 {
-  "data": {
-    "name": "Mahanta Lloyd",
-    "age": 32,
-    "title": "pamperedly schmitz enne",
-    "brief": "Earthy numerably abulia globus rosinweed. ",
-    "city": "BeiJing",
-    "phone": "+86 13910110054",
-    "address": "stuck-uppishness pteromalid"
-  },
+  "data": {"name": "Mahanta Lloyd", "age": 32, "title": "pamperedly schmitz enne"},
   "bodyPartGap": "t",
   "bodyPartFontSize": "b",
   "layoutHint": 1,
   "maxFieldNameWidth": 120,
   "fieldLayoutMode": "h-wrap",
-  "defaultFieldTitleBy": {
-    "dynamic": true,
-    "comType": "TiInput",
-    "comConf": { "value": "=name", "format": "=title" }
-  },
+  "defaultFieldTitleBy": {"dynamic": true, "comType": "TiInput", "comConf": {"value": "=name", "format": "=title"}},
   "fields": [
-    { "title": "Name", "name": "name", "required": true, "comType": "TiInput" },
-    { "title": "Age", "name": "age", "type": "Integer", "comType": "TiInput" },
-    { "title": "Title", "name": "title", "comType": "TiInput" },
-    { "title": "Brief", "name": "brief", "comType": "TiInput" },
-    { "title": "City", "name": "city", "comType": "TiInput" },
-    { "title": "Phone", "name": "phone", "comType": "TiInput" },
-    { "title": "Address", "name": "address", "comType": "TiInput" }
+    {"title": "Name", "name": "name", "required": true, "comType": "TiInput"},
+    {"title": "Age", "name": "age", "type": "Integer", "comType": "TiInput"},
+    {"title": "Title", "name": "title", "comType": "TiInput"}
   ]
 }
 ```
@@ -445,16 +384,18 @@ status: done
 
 ```xml
 <TiGridFields
-  :data="formData"
+  :data="{name: 'Mahanta Lloyd', age: 32, title: 'pamperedly schmitz enne'}"
   body-part-gap="t"
   body-part-font-size="b"
   :layout-hint="1"
   :max-field-name-width="120"
   field-layout-mode="h-wrap"
-  :default-field-title-by="{ dynamic: true, comType: 'TiInput', comConf: { value: '=name', format: '=title' } }"
-  :fields="fields"
+  :default-field-title-by="{dynamic: true, comType: 'TiInput', comConf: {value: '=name', format: '=title'}}"
+  :fields="[{title: 'Name', name: 'name', required: true, comType: 'TiInput'}, {title: 'Age', name: 'age', type: 'Integer', comType: 'TiInput'}, {title: 'Title', name: 'title', comType: 'TiInput'}]"
 />
 ```
+
+> 文档为精简示意（fields 保留 defaultFieldTitleBy 引用的 name、title 及配对字段 age）；完整配置与源配置见源码 `src/lib/shelf/grid-fields/example/ex-grid-fields-editname.ts`（exampleProps key：`editname`）。
 
 ### 字段状态（`status`）
 
@@ -462,40 +403,16 @@ status: done
 
 ```json
 {
-  "data": {
-    "id": "Um5Cub2yX",
-    "name": "Mahanta Lloyd",
-    "title": "pamperedly schmitz enne",
-    "brief": "Earthy numerably abulia globus rosinweed. ",
-    "client": "192.168.12.211",
-    "age": 32,
-    "role": "staff",
-    "city": "BeiJing",
-    "country": "China",
-    "address": "stuck-uppishness pteromalid"
-  },
+  "data": {"name": "Mahanta Lloyd", "title": "pamperedly schmitz enne", "client": "192.168.12.211", "age": 32},
   "title": "Show Field Status",
   "bodyPartDense": true,
   "defaultComType": "TiInput",
-  "fieldStatus": {
-    "name": { "type": "ok" },
-    "age": { "type": "error" },
-    "title": { "type": "warn" },
-    "client": { "type": "pending" },
-    "city": { "type": "pending" }
-  },
+  "fieldStatus": {"name": {"type": "ok"}, "age": {"type": "error"}, "title": {"type": "warn"}, "client": {"type": "pending"}},
   "fields": [
-    { "title": "ID", "name": "id", "tip": "This is ID", "comType": "TiLabel" },
-    { "title": "Age", "name": "age", "type": "Integer", "tip": "This is Age" },
-    { "title": "Name", "name": "name", "tip": "This is Name", "required": true },
-    { "title": "Title", "name": "title", "tip": "This is Title", "tipIcon": "zmdi-face", "disabled": { "age": "[40,80]" } },
-    { "title": "Brief", "name": "brief", "tip": "This is Brief", "colSpan": 20 },
-    { "title": "Client", "name": "client", "tip": "This is Client" },
-    { "title": "Role", "name": "role", "tip": "This is Role" },
-    { "title": "Email", "name": "email" },
-    { "title": "Phone", "name": "phone", "tip": "This is Phone" },
-    { "title": "Address", "name": "address" },
-    { "title": "Location", "name": ["city", "country"], "type": "Object", "tip": "This is City", "comType": "TiLabel" }
+    {"title": "Age", "name": "age", "type": "Integer", "tip": "This is Age"},
+    {"title": "Name", "name": "name", "tip": "This is Name", "required": true},
+    {"title": "Title", "name": "title", "tip": "This is Title", "tipIcon": "zmdi-face", "disabled": {"age": "[40,80]"}},
+    {"title": "Client", "name": "client", "tip": "This is Client"}
   ]
 }
 ```
@@ -504,14 +421,16 @@ status: done
 
 ```xml
 <TiGridFields
-  :data="formData"
+  :data="{name: 'Mahanta Lloyd', title: 'pamperedly schmitz enne', client: '192.168.12.211', age: 32}"
   title="Show Field Status"
   :body-part-dense="true"
   default-com-type="TiInput"
-  :field-status="{ name: { type: 'ok' }, age: { type: 'error' }, title: { type: 'warn' }, client: { type: 'pending' }, city: { type: 'pending' } }"
-  :fields="fields"
+  :field-status="{name: {type: 'ok'}, age: {type: 'error'}, title: {type: 'warn'}, client: {type: 'pending'}}"
+  :fields="[{title: 'Age', name: 'age', type: 'Integer', tip: 'This is Age'}, {title: 'Name', name: 'name', tip: 'This is Name', required: true}, {title: 'Title', name: 'title', tip: 'This is Title', tipIcon: 'zmdi-face', disabled: {age: '[40,80]'}}, {title: 'Client', name: 'client', tip: 'This is Client'}]"
 />
 ```
+
+> 文档为精简示意（fields 与 fieldStatus 同步保留四类状态对应字段，略去重复的 city pending 项）；完整配置与源配置见源码 `src/lib/shelf/grid-fields/example/ex-grid-fields-status.ts`（exampleProps key：`status`）。
 
 ## 总结
 
