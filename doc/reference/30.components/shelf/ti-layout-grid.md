@@ -189,9 +189,7 @@ JSON 与 Vue 的 `layout`（含 `gridTemplateRows`）、`blocks`、`schema` 完�
 
 ## 更多例子
 
-注册表 `exampleProps` 仅含一个示例；下方 JSON 与源例一致（其中根内边距已随源码 `ex-simple.ts`
-同步从无效的 `style` 修正为 `gridStyle`），Vue 标签已把 JSON 字段内联展开为字面量 Props，
-与 JSON 逐项相等（`@` 事件监听为外层宿主绑定除外）。
+注册表 `exampleProps` 仅含此例。`blocks`/`schema` 非 `options` 候选：子栅格 `gridTemplateRows: "auto 1fr auto"` 需 `filter`/`list`/`pager` 三块填满，顶层另两块演示跨行与拖拽条，故保留完整最小结构。Vue 标签长结构以 `:blocks="blocks"`、`:schema="schema"` 引用上方同名结构，其余 Props 与 JSON 对应，并把原误写的 `:style` 修正为 `:grid-style`。
 
 ### 简单栅格布局（`simple`）
 
@@ -200,101 +198,30 @@ JSON 与 Vue 的 `layout`（含 `gridTemplateRows`）、`blocks`、`schema` 完�
 ```json
 {
   "className": "fit-parent as-card r-b",
-  "keepShown": {
-    "keepAt": "Ti-Demo-TiLayoutGrid-simple-Shown"
-  },
-  "keepSizes": {
-    "keepAt": "Ti-Demo-TiLayoutGrid-simple-Sizes"
-  },
-  "itemStyle": {
-    "backgroundColor": "#FFEE66"
-  },
-  "layout": {
-    "gridTemplateColumns": "1fr 2fr",
-    "gridTemplateRows": "1fr 1.8fr",
-    "gap": "10px"
-  },
+  "keepShown": {"keepAt": "Ti-Demo-TiLayoutGrid-simple-Shown"},
+  "keepSizes": {"keepAt": "Ti-Demo-TiLayoutGrid-simple-Sizes"},
+  "itemStyle": {"backgroundColor": "#FFEE66"},
+  "layout": {"gridTemplateColumns": "1fr 2fr", "gridTemplateRows": "1fr 1.8fr", "gap": "10px"},
   "blocks": [
     {
       "name": "search",
       "type": "grid",
-      "layout": {
-        "gridTemplateRows": "auto 1fr auto",
-        "gap": "0px"
-      },
-      "grid": {
-        "gridRow": "span 2"
-      },
-      "bar": {
-        "mode": "column",
-        "adjustIndex": 0,
-        "position": "next"
-      },
-      "blocks": [
-        {
-          "name": "filter"
-        },
-        {
-          "name": "list"
-        },
-        {
-          "name": "pager"
-        }
-      ]
+      "layout": {"gridTemplateRows": "auto 1fr auto", "gap": "0px"},
+      "grid": {"gridRow": "span 2"},
+      "bar": {"mode": "column", "adjustIndex": 0, "position": "next"},
+      "blocks": [{"name": "filter"}, {"name": "list"}, {"name": "pager"}]
     },
-    {
-      "name": "info"
-    },
-    {
-      "name": "detail",
-      "bar": {
-        "mode": "row",
-        "adjustIndex": 1,
-        "position": "prev"
-      }
-    }
+    {"name": "info"},
+    {"name": "detail", "bar": {"mode": "row", "adjustIndex": 1, "position": "prev"}}
   ],
   "schema": {
-    "filter": {
-      "comType": "TiLabel",
-      "comConf": {
-        "value": "过滤条"
-      }
-    },
-    "list": {
-      "comType": "TiRoadblock",
-      "comConf": {
-        "className": "is-info-r",
-        "text": "列表区",
-        "icon": "zmdi-format-list-bulleted"
-      }
-    },
-    "pager": {
-      "comType": "TiLabel",
-      "comConf": {
-        "value": "翻页条"
-      }
-    },
-    "info": {
-      "comType": "TiRoadblock",
-      "comConf": {
-        "className": "is-text",
-        "text": "信息区",
-        "icon": "zmdi-info"
-      }
-    },
-    "detail": {
-      "comType": "TiRoadblock",
-      "comConf": {
-        "className": "is-warn-r",
-        "text": "详情区",
-        "icon": "zmdi-navigation"
-      }
-    }
+    "filter": {"comType": "TiLabel", "comConf": {"value": "过滤条"}},
+    "list": {"comType": "TiRoadblock", "comConf": {"className": "is-info-r", "text": "列表区", "icon": "zmdi-format-list-bulleted"}},
+    "pager": {"comType": "TiLabel", "comConf": {"value": "翻页条"}},
+    "info": {"comType": "TiRoadblock", "comConf": {"className": "is-text", "text": "信息区", "icon": "zmdi-info"}},
+    "detail": {"comType": "TiRoadblock", "comConf": {"className": "is-warn-r", "text": "详情区", "icon": "zmdi-navigation"}}
   },
-  "gridStyle": {
-    "padding": "10px"
-  }
+  "gridStyle": {"padding": "10px"}
 }
 ```
 
@@ -303,15 +230,17 @@ JSON 与 Vue 的 `layout`（含 `gridTemplateRows`）、`blocks`、`schema` 完�
 ```xml
 <TiLayoutGrid
   class-name="fit-parent as-card r-b"
-  :keep-shown="{ keepAt: 'Ti-Demo-TiLayoutGrid-simple-Shown' }"
-  :keep-sizes="{ keepAt: 'Ti-Demo-TiLayoutGrid-simple-Sizes' }"
-  :style="{ padding: '10px' }"
-  :item-style="{ backgroundColor: '#FFEE66' }"
-  :layout="{ gridTemplateColumns: '1fr 2fr', gridTemplateRows: '1fr 1.8fr', gap: '10px' }"
+  :keep-shown="{keepAt: 'Ti-Demo-TiLayoutGrid-simple-Shown'}"
+  :keep-sizes="{keepAt: 'Ti-Demo-TiLayoutGrid-simple-Sizes'}"
+  :item-style="{backgroundColor: '#FFEE66'}"
+  :layout="{gridTemplateColumns: '1fr 2fr', gridTemplateRows: '1fr 1.8fr', gap: '10px'}"
   :blocks="blocks"
   :schema="schema"
+  :grid-style="{padding: '10px'}"
 />
 ```
+
+> 文档为精简示意（blocks/schema 保留最小完整嵌套结构，XML 改用 grid-style 对齐 JSON）；完整配置与源配置见源码 `src/lib/shelf/layout/grid/example/ex-simple.ts`（exampleProps key：`simple`）。
 
 ## 总结
 
