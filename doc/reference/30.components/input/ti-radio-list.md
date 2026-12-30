@@ -113,9 +113,9 @@ status: done
 
 ## 更多例子
 
-下面逐个对应 `ti-xxx-index.ts` 中的 `exampleProps`（示例名与注册表 `name` 保持一致，JSON 为 `comConf` 原文，Vue 为等价标签写法）。
+下面覆盖该组件几种典型配置模式；文档中候选只保留精简示意，完整数据与更多组合见对应源码 `example/` 文件。
 
-与 `TiCheckList` 相同：注册表源文件写的是 `data`（未在 `RadioListProps` 声明，靠 `$attrs` 落到 `TiList`），下面示例统一换成等价的正式 `options` 字段（数组内容不变），示例名与注册表 `simple` / `with-icon` / `with-tip` 一致。
+与 `TiCheckList` 相同：注册表源文件写的是 `data`（未在 `RadioListProps` 声明，靠 `$attrs` 落到 `TiList`），下面示例统一改用正式 `options` 字段，候选取源例 `getListData(...)` 前 2 项（数组内容取自源例候选本身），示例 `name` 与注册表 `simple` / `with-icon` / `with-tip` 一致。
 
 ### i18n:simple（`simple`）
 
@@ -133,22 +133,6 @@ status: done
     {
       "value": 2,
       "text": "This is a CAT"
-    },
-    {
-      "value": 3,
-      "text": "This is a HIPPO"
-    },
-    {
-      "value": 4,
-      "text": "This is a FROG"
-    },
-    {
-      "value": 5,
-      "text": "This is a LIZARD"
-    },
-    {
-      "value": 6,
-      "text": "This is a FISH"
     }
   ]
 }
@@ -160,12 +144,13 @@ status: done
 <TiRadioList
   size="b"
   :value="1"
-  :options="[{value: 1, text: 'This is a DOG'}, {value: 2, text: 'This is a CAT'}, {value: 3, text: 'This is a HIPPO'}, {value: 4, text: 'This is a FROG'}, {value: 5, text: 'This is a LIZARD'}, {value: 6, text: 'This is a FISH'}]"
-  @change="onChange"
+  :options="[{value: 1, text: 'This is a DOG'}, {value: 2, text: 'This is a CAT'}]"
 />
 ```
 
-初始 `value: 1` 选中 Dog；点击其他行 `.as-text` 切换标量值。
+初始 `value: 1` 选中保留候选第 1 行 Dog（在源例候选与精简候选内均合法，初值不变）；点击其他行 `.as-text` 切换标量值。
+
+> 文档为精简示意（候选取源例 `getListData` 列表前 2 项并映射为 `options`）；完整候选与源配置见源码 `src/lib/input/radiolist/example/ex-input-radio-simple.ts`（exampleProps key：`simple`）。
 
 ### i18n:ti-check-list-example-with-icon（`with-icon`）
 
@@ -174,7 +159,7 @@ status: done
 ```json
 {
   "size": "b",
-  "value": 3,
+  "value": 1,
   "options": [
     {
       "value": 1,
@@ -185,25 +170,6 @@ status: done
       "value": 2,
       "text": "This is a CAT",
       "icon": "fas-cat"
-    },
-    {
-      "value": 3,
-      "text": "This is a HIPPO",
-      "icon": "fas-hippo"
-    },
-    {
-      "value": 4,
-      "text": "This is a FROG",
-      "icon": "fas-frog"
-    },
-    {
-      "value": 5,
-      "text": "This is a LIZARD"
-    },
-    {
-      "value": 6,
-      "text": "This is a FISH",
-      "icon": "fas-fish"
     }
   ]
 }
@@ -214,13 +180,14 @@ status: done
 ```xml
 <TiRadioList
   size="b"
-  :value="3"
-  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog'}, {value: 2, text: 'This is a CAT', icon: 'fas-cat'}, {value: 3, text: 'This is a HIPPO', icon: 'fas-hippo'}, {value: 4, text: 'This is a FROG', icon: 'fas-frog'}, {value: 5, text: 'This is a LIZARD'}, {value: 6, text: 'This is a FISH', icon: 'fas-fish'}]"
-  @change="onChange"
+  :value="1"
+  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog'}, {value: 2, text: 'This is a CAT', icon: 'fas-cat'}]"
 />
 ```
 
-带行图标的单选列表。
+带行图标的单选列表；源例初值 `value: 3` 不在精简后前 2 项候选内，按规则收敛为第 1 项候选值 `value: 1`。
+
+> 文档为精简示意（候选取源例 `getListData` 列表前 2 项并映射为 `options`）；完整候选与源配置见源码 `src/lib/input/radiolist/example/ex-input-radio-with-icon.ts`（exampleProps key：`with-icon`）。
 
 ### i18n:ti-check-list-example-with-tip（`with-tip`）
 
@@ -240,25 +207,6 @@ status: done
       "value": 2,
       "text": "This is a CAT",
       "icon": "fas-cat"
-    },
-    {
-      "value": 3,
-      "text": "This is a HIPPO",
-      "icon": "fas-hippo"
-    },
-    {
-      "value": 4,
-      "text": "This is a FROG",
-      "icon": "fas-frog"
-    },
-    {
-      "value": 5,
-      "text": "This is a LIZARD"
-    },
-    {
-      "value": 6,
-      "text": "This is a FISH",
-      "icon": "fas-fish"
     }
   ]
 }
@@ -270,12 +218,13 @@ status: done
 <TiRadioList
   size="b"
   :value="2"
-  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog'}, {value: 2, text: 'This is a CAT', icon: 'fas-cat'}, {value: 3, text: 'This is a HIPPO', icon: 'fas-hippo'}, {value: 4, text: 'This is a FROG', icon: 'fas-frog'}, {value: 5, text: 'This is a LIZARD'}, {value: 6, text: 'This is a FISH', icon: 'fas-fish'}]"
-  @change="onChange"
+  :options="[{value: 1, text: 'This is a DOG', icon: 'fas-dog'}, {value: 2, text: 'This is a CAT', icon: 'fas-cat'}]"
 />
 ```
 
-带 `tip` 字段的单选列表。
+源例 `ex-input-radio-with-tip.ts:11` 调用 `getListData({ icon: true, tip: false })`，`tip` 参数实为 `false`，故候选行带 `icon`、不含 `tip`（按源例实际字段保留）；初值 `value: 2` 在保留候选内保持不变。
+
+> 文档为精简示意（候选取源例 `getListData` 列表前 2 项并映射为 `options`）；完整候选与源配置见源码 `src/lib/input/radiolist/example/ex-input-radio-with-tip.ts`（exampleProps key：`with-tip`）。
 
 ## 总结
 

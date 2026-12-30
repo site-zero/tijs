@@ -102,7 +102,7 @@ status: done
 
 ## 更多例子
 
-下面逐个对应 `ti-xxx-index.ts` 中的 `exampleProps`（示例名与注册表 `name` 保持一致，JSON 为 `comConf` 原文，Vue 为等价标签写法）。
+下面覆盖该组件几种典型配置模式（对应注册表 `simple`、`multi`、`icons`、`buttons` 四个示例）；文档中候选只保留精简示意（内联 `options` 保留源例前 2 项），完整数据与更多组合见对应源码 `example/` 文件。
 
 ### i18n:simple（`simple`）
 
@@ -127,16 +127,6 @@ status: done
       "value": "crow",
       "text": "Crow",
       "icon": "fas-crow"
-    },
-    {
-      "value": "dog",
-      "text": "Dog",
-      "icon": "fas-dog"
-    },
-    {
-      "value": "cat",
-      "text": "Cat",
-      "icon": "fas-cat"
     }
   ]
 }
@@ -153,12 +143,13 @@ status: done
   item-gap="t"
   item-radius="t"
   default-item-type="info"
-  :options="[{value: 'cow', text: 'Cow', icon: 'fas-cow'}, {value: 'crow', text: 'Crow', icon: 'fas-crow'}, {value: 'dog', text: 'Dog', icon: 'fas-dog'}, {value: 'cat', text: 'Cat', icon: 'fas-cat'}]"
-  @change="onChange"
+  :options="[{value: 'cow', text: 'Cow', icon: 'fas-cow'}, {value: 'crow', text: 'Crow', icon: 'fas-crow'}]"
 />
 ```
 
-默认单选按钮组，`value: 'cow'` 初始选中 `Cow`。
+默认单选按钮组，`value: 'cow'` 初始选中保留候选内的 `Cow`（源例 4 项候选精简为前 2 项 `cow`/`crow`，初值不变）。
+
+> 文档为精简示意（候选保留源例前 2 项）；完整候选与源配置见源码 `src/lib/input/switcher/example/ex-switcher-simple.ts`（exampleProps key：`simple`）。
 
 ### i18n:ti-switcher-example-multi（`multi`）
 
@@ -183,86 +174,6 @@ status: done
       "value": "cow",
       "text": "Cow",
       "icon": "fas-cow"
-    },
-    {
-      "value": "spider",
-      "text": "Spider",
-      "icon": "fas-spider"
-    },
-    {
-      "value": "frog",
-      "text": "Frog",
-      "icon": "fas-frog"
-    },
-    {
-      "value": "bugs",
-      "text": "Bugs",
-      "icon": "fas-bugs"
-    },
-    {
-      "value": "otter",
-      "text": "Otter",
-      "icon": "fas-otter"
-    },
-    {
-      "value": "feather",
-      "text": "Feather",
-      "icon": "fas-feather"
-    },
-    {
-      "value": "fish",
-      "text": "Fish",
-      "icon": "fas-fish"
-    },
-    {
-      "value": "dragon",
-      "text": "Dragon",
-      "icon": "fas-dragon"
-    },
-    {
-      "value": "locust",
-      "text": "Locust",
-      "icon": "fas-locust"
-    },
-    {
-      "value": "dove",
-      "text": "Dove",
-      "icon": "fas-dove"
-    },
-    {
-      "value": "crow",
-      "text": "Crow",
-      "icon": "fas-crow"
-    },
-    {
-      "value": "dog",
-      "text": "Dog",
-      "icon": "fas-dog"
-    },
-    {
-      "value": "worm",
-      "text": "Worm",
-      "icon": "fas-worm"
-    },
-    {
-      "value": "shrimp",
-      "text": "Shrimp",
-      "icon": "fas-shrimp"
-    },
-    {
-      "value": "mosquito",
-      "text": "Mosquito",
-      "icon": "fas-mosquito"
-    },
-    {
-      "value": "horse",
-      "text": "Horse",
-      "icon": "fas-horse"
-    },
-    {
-      "value": "cat",
-      "text": "Cat",
-      "icon": "fas-cat"
     }
   ]
 }
@@ -279,12 +190,13 @@ status: done
   item-gap="s"
   item-radius="m"
   default-item-type="info"
-  :options="[{value: 'hippo', text: 'Hippo', icon: 'fas-hippo'}, {value: 'cow', text: 'Cow', icon: 'fas-cow'}, {value: 'spider', text: 'Spider', icon: 'fas-spider'}, {value: 'frog', text: 'Frog', icon: 'fas-frog'}, {value: 'bugs', text: 'Bugs', icon: 'fas-bugs'}, {value: 'otter', text: 'Otter', icon: 'fas-otter'}, {value: 'feather', text: 'Feather', icon: 'fas-feather'}, {value: 'fish', text: 'Fish', icon: 'fas-fish'}, {value: 'dragon', text: 'Dragon', icon: 'fas-dragon'}, {value: 'locust', text: 'Locust', icon: 'fas-locust'}, {value: 'dove', text: 'Dove', icon: 'fas-dove'}, {value: 'crow', text: 'Crow', icon: 'fas-crow'}, {value: 'dog', text: 'Dog', icon: 'fas-dog'}, {value: 'worm', text: 'Worm', icon: 'fas-worm'}, {value: 'shrimp', text: 'Shrimp', icon: 'fas-shrimp'}, {value: 'mosquito', text: 'Mosquito', icon: 'fas-mosquito'}, {value: 'horse', text: 'Horse', icon: 'fas-horse'}, {value: 'cat', text: 'Cat', icon: 'fas-cat'}]"
-  @change="onChange"
+  :options="[{value: 'hippo', text: 'Hippo', icon: 'fas-hippo'}, {value: 'cow', text: 'Cow', icon: 'fas-cow'}]"
 />
 ```
 
-注册表源配置为 `value: 'cow'` + `multi: true`（标量初值被兼容包装出 1 个选中项），建议业务里多选初值写 `['cow']` 数组并受控回写。
+注册表源配置为 `value: 'cow'` + `multi: true`（源例标量初值在源组件内被兼容包装出 1 个选中项，且 `'cow'` 在精简前 2 项候选内故按原值类型保留），建议业务里多选初值写 `['cow']` 数组并受控回写。
+
+> 文档为精简示意（候选保留源例前 2 项）；完整候选与源配置见源码 `src/lib/input/switcher/example/ex-switcher-multi.ts`（exampleProps key：`multi`）。
 
 ### i18n:ti-switcher-example-icons（`icons`）
 
@@ -293,7 +205,6 @@ status: done
 ```json
 {
   "value": [
-    "frog",
     "spider"
   ],
   "multi": true,
@@ -318,38 +229,6 @@ status: done
     {
       "value": "spider",
       "icon": "fas-spider"
-    },
-    {
-      "value": "frog",
-      "icon": "fas-frog"
-    },
-    {
-      "value": "bugs",
-      "icon": "fas-bugs"
-    },
-    {
-      "value": "otter",
-      "icon": "fas-otter"
-    },
-    {
-      "value": "feather",
-      "icon": "fas-feather"
-    },
-    {
-      "value": "dragon",
-      "icon": "fas-dragon"
-    },
-    {
-      "value": "locust",
-      "icon": "fas-locust"
-    },
-    {
-      "value": "shrimp",
-      "icon": "fas-shrimp"
-    },
-    {
-      "value": "mosquito",
-      "icon": "fas-mosquito"
     }
   ]
 }
@@ -359,7 +238,7 @@ status: done
 
 ```xml
 <TiSwitcher
-  :value="['frog', 'spider']"
+  :value="['spider']"
   :multi="true"
   :nowrap="false"
   item-size="b"
@@ -369,12 +248,13 @@ status: done
   :max-checked="5"
   :item-style="{borderRadius: '50%', justifyContent: 'center', width: '50px', height: '50px'}"
   default-item-type="text"
-  :options="[{value: 'hippo', icon: 'fas-hippo'}, {value: 'spider', icon: 'fas-spider'}, {value: 'frog', icon: 'fas-frog'}, {value: 'bugs', icon: 'fas-bugs'}, {value: 'otter', icon: 'fas-otter'}, {value: 'feather', icon: 'fas-feather'}, {value: 'dragon', icon: 'fas-dragon'}, {value: 'locust', icon: 'fas-locust'}, {value: 'shrimp', icon: 'fas-shrimp'}, {value: 'mosquito', icon: 'fas-mosquito'}]"
-  @change="onChange"
+  :options="[{value: 'hippo', icon: 'fas-hippo'}, {value: 'spider', icon: 'fas-spider'}]"
 />
 ```
 
-多选图标按钮组，配 `minChecked: 1`（至少保留一个）与 `itemStyle` 圆形样式。
+多选图标按钮组，配 `minChecked: 1`（至少保留 1 项，精简后 2 项候选满足该下限语义）与 `itemStyle` 圆形样式。源例数组初值 `["frog", "spider"]` 中 `"frog"` 不在前 2 项候选（`hippo`、`spider`）内，过滤收敛为数组 `["spider"]`（JSON 与 XML 一致）。
+
+> 文档为精简示意（候选保留源例前 2 项）；完整候选与源配置见源码 `src/lib/input/switcher/example/ex-switcher-icons.ts`（exampleProps key：`icons`）。
 
 ### i18n:ti-switcher-example-buttons（`buttons`）
 
@@ -398,11 +278,6 @@ status: done
       "value": "warn",
       "text": "Warn",
       "type": "warn"
-    },
-    {
-      "value": "danger",
-      "text": "Danger",
-      "type": "danger"
     }
   ]
 }
@@ -418,12 +293,13 @@ status: done
   item-size="b"
   item-gap="b"
   item-radius="b"
-  :options="[{value: 'info', text: 'Info', type: 'info'}, {value: 'warn', text: 'Warn', type: 'warn'}, {value: 'danger', text: 'Danger', type: 'danger'}]"
-  @change="onChange"
+  :options="[{value: 'info', text: 'Info', type: 'info'}, {value: 'warn', text: 'Warn', type: 'warn'}]"
 />
 ```
 
-带 `type` 主题色的按钮组（`multi: true`，`value: 'info'` 单元素标量初态同 `multi` 示例说明）。
+带 `type` 主题色的按钮组（`multi: true`；候选保留前 2 项 `info`/`warn`，源例初值 `value: 'info'` 在候选内保持不变，单元素标量初态同 `multi` 示例说明）。
+
+> 文档为精简示意（候选保留源例前 2 项）；完整候选与源配置见源码 `src/lib/input/switcher/example/ex-switcher-buttons.ts`（exampleProps key：`buttons`）。
 
 ## 总结
 
