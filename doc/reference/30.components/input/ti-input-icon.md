@@ -95,5 +95,5 @@ status: done
   - `src/lib/input/icon/ti-input-icon-types.ts` —— `InputIconProps`（仅 `CommonProps`）。
   - `src/lib/input/icon/TiInputIcon.vue` —— 占位视图。
 - **相关文档**
-  - 颜色选择输入（占位）：[TiInputColor 颜色框](./ti-input-color.md)。
+  - 颜色选择输入：[TiInputColor 颜色框](./ti-input-color.md)。
   - 共享 Props：[共享 Props](../../10.concepts/02-common-props.md)。
