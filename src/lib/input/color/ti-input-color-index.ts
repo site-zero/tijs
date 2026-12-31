@@ -1,9 +1,8 @@
-import { App } from 'vue';
-import { TiComInfo, TiComRace } from '../../../_type';
-import { COM_TYPES } from '../../lib-com-types';
-import TiInputColor from './TiInputColor.vue';
-import example from './example';
-import { TiInputColorMeta, en_us, zh_cn } from "./ti-input-color-meta";
+import type { App } from "vue";
+import type { TiComInfo } from "../../../_type/core-types";
+import TiInputColor from "./TiInputColor.vue";
+import { TiInputColorMeta } from "./ti-input-color-meta";
+
 const COM_TYPE = "TiInputColor";
 
 const TiInputColorInfo: TiComInfo = {
@@ -14,5 +13,5 @@ const TiInputColorInfo: TiComInfo = {
   },
 };
 
-export * from './ti-input-color-types';
+export * from "./ti-input-color-types";
 export { TiInputColor, TiInputColorInfo };

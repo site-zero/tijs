@@ -85,7 +85,7 @@ status: done
 - [TiInputDateRange 日期范围](input/ti-input-date-range.md) —— 日期区间选择。
 - [TiInputDatetime 日期时间框](input/ti-input-datetime.md) —— 日期加时刻选择。
 - [TiInputTime 时间框](input/ti-input-time.md) —— 时刻分数字框录入。
-- [TiInputColor 颜色框](input/ti-input-color.md) —— 颜色选择（scaffold 占位）。
+- [TiInputColor 颜色框](input/ti-input-color.md) —— 8 种颜色格式与 auto 取色输入。
 - [TiInputIcon 选择图标](input/ti-input-icon.md) —— 图标选择（scaffold 占位）。
 - [TiInputLngLat 经纬度](input/ti-input-lnglat.md) —— 经度、纬度双数字框。
 - [TiScore 评分条](input/ti-score.md) —— 星级评分。

@@ -119,7 +119,7 @@ export const amountFields: FieldRefer[] = [
 - **首选**：数值 + 单位 [TiInputNumUnit](30.components/input/ti-input-num-unit.md)（`optionFilter` 写在 `units`）；区间 [TiInputNumRange](30.components/input/ti-input-num-range.md)；评分 [TiScore](30.components/input/ti-score.md)；数字 / 格式化见最小示例。
 - **最小示例**：[TiInputNum 例子](30.components/input/ti-input-num.md)（`precision` 基数、`partTo` 分段）。
 - **机制**：[use-input-range-api](40.features/range/use-input-range-api.md)、[range 概述](40.features/range/range-overview.md)、[Num](20.core-utils/80-num.md)。
-- **备选/不要走弯路**：`precision` 不是小数位数；别用文本 + 正则拼金额；颜色 / 图标 / 经纬度见 [TiInputColor](30.components/input/ti-input-color.md) / [TiInputIcon](30.components/input/ti-input-icon.md)（占位）、[TiInputLngLat](30.components/input/ti-input-lnglat.md)。
+- **备选/不要走弯路**：`precision` 不是小数位数；别用文本 + 正则拼金额；图标 / 经纬度见 [TiInputIcon](30.components/input/ti-input-icon.md)（占位）、[TiInputLngLat](30.components/input/ti-input-lnglat.md)；颜色录入见 3.6。
 ### 3.3 日期、时间与日期范围｜别名：日期、时间、日期范围、日历
 - **首选**：日期 + 时刻 [TiInputDatetime](30.components/input/ti-input-datetime.md)、时刻 [TiInputTime](30.components/input/ti-input-time.md)、区间 [TiInputDateRange](30.components/input/ti-input-date-range.md)、月历 [TiCalendar](30.components/shelf/ti-calendar.md)；选一天见最小示例。
 - **最小示例**：[TiInputDate 例子](30.components/input/ti-input-date.md)。
@@ -161,6 +161,11 @@ export const dataValidator = useDataValidate({
 });
 void dataValidator;
 ```
+### 3.6 颜色录入与取值格式（valueType / auto）｜别名：颜色选择、取色器、色板、RGB、RGBA、透明度、Hex
+- **首选**：颜色输入框 [TiInputColor](30.components/input/ti-input-color.md)：用 `valueType` 指定输出（`rgb` / `rgba` / `rgb-tuple` / `rgba-tuple` / `alpha` / `gray` / `hex3` / `hex6`），默认 `'auto'` 保持输入形态（空值回退 `hex6`）。
+- **最小示例**：[TiInputColor 例子](30.components/input/ti-input-color.md)（含 8 种输出格式对照表、auto 推断与 `0`/`1` 边界、面板可用控件表与 5 个可挂载示例）。
+- **机制**：组件内 `support/color-value.ts` 纯函数转换（不改核心 `TiColor`）；浮层复用 `TiInput` 后缀图标 + `useDocking` 与遮罩模式。
+- **备选/不要走弯路**：`auto` 下数字 `0` 与 `1` 是灰度不是透明度，精确 alpha `0`/`1` 要显式 `valueType="alpha"`；纯 `alpha` 模式下色板/RGB/Hex 均 disabled；清空统一 emit `null`，删空输入框文字不会发 `null`。
 ## 4. 展示与布局
 ### 4.1 页面分块与栅格布局｜别名：页面布局、栅格布局、分栏、工作台
 - **首选**：整页 [TiLayoutGrid](30.components/shelf/ti-layout-grid.md)（`schema` + `blocks`）；多视图 [TiLayoutTabs](30.components/shelf/ti-layout-tabs.md)；单块 [TiBlock](30.components/shelf/ti-block.md)；纯页签条用 TiTabs（4.2）。

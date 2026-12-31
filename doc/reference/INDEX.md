@@ -101,7 +101,7 @@ status: done
 - `30.components/input/ti-input-date-range.md` — TiInputDateRange 日期范围 — 模块：src/lib/input/date-range — 关键词：日期范围, 区间, date-range, TiInputDateRange, 起止日期, 比较条件, INPUT
 - `30.components/input/ti-input-datetime.md` — TiInputDatetime 日期时间框 — 模块：src/lib/input/datetime — 关键词：日期时间, datetime, TiInputDatetime, 日期时间选择, 日历加时间, INPUT
 - `30.components/input/ti-input-time.md` — TiInputTime 时间框 — 模块：src/lib/input/time — 关键词：时间, 时间框, time, TiInputTime, 时分秒, 一天内时间, INPUT
-- `30.components/input/ti-input-color.md` — TiInputColor 颜色框 — 模块：src/lib/input/color — 关键词：颜色, 颜色选择, color, TiInputColor, 取色器, scaffold, INPUT
+- `30.components/input/ti-input-color.md` — TiInputColor 颜色框 — 模块：src/lib/input/color — 关键词：颜色, 颜色选择, 取色器, color, TiInputColor, valueType, auto, rgba, hex, 色板, 透明度, gray
 - `30.components/input/ti-input-icon.md` — TiInputIcon 选择图标 — 模块：src/lib/input/icon — 关键词：图标, 选择图标, icon, TiInputIcon, 图标挑选, scaffold, INPUT
 - `30.components/input/ti-input-lnglat.md` — TiInputLngLat 经纬度 — 模块：src/lib/input/lnglat — 关键词：经纬度, 坐标, lnglat, TiInputLngLat, 地图选点, 地图编辑器, INPUT
 - `30.components/input/ti-score.md` — TiScore 评分条 — 模块：src/lib/input/score — 关键词：评分, 星级, score, TiScore, 星级评分, 半星, INPUT

@@ -1,4 +1,250 @@
-@use '@site0/tijs/sass/_all.scss' as *;
+@use "@site0/tijs/sass/_all.scss" as *;
 
+//-----------------------------------------------------
+// 容器与预览色块
+//-----------------------------------------------------
 .ti-input-color {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+
+  > .ti-input-box {
+    width: 100%;
+  }
+
+  &.is-readonly .part-preview {
+    opacity: 0.8;
+  }
+}
+
+.ti-input-color .part-preview {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  align-self: center;
+  margin: 0 var(--ti-gap-s);
+  border: 1px solid var(--ti-color-border-dark);
+  border-radius: var(--ti-measure-r-t);
+  overflow: hidden;
+  box-sizing: border-box;
+  background-color: var(--ti-color-card);
+  background-image:
+    linear-gradient(
+      45deg,
+      var(--ti-color-border-dark) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--ti-color-border-dark) 75%
+    ),
+    linear-gradient(
+      45deg,
+      var(--ti-color-border-dark) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--ti-color-border-dark) 75%
+    );
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+
+  > .part-preview-color {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+}
+
+//-----------------------------------------------------
+// 浮层与遮罩
+//-----------------------------------------------------
+.ti-input-color-popmask {
+  position: fixed;
+  inset: 0;
+  z-index: $z-mask;
+}
+
+.ti-input-color-popup {
+  position: fixed;
+  z-index: $z-menu;
+  overflow: auto;
+  background-color: var(--ti-color-card);
+  color: var(--ti-color-card-f);
+  border: 1px solid var(--ti-color-border-thin);
+  border-radius: var(--ti-measure-r-s);
+  box-shadow: 2px 4px 14px var(--ti-color-mask-thin);
+}
+
+//-----------------------------------------------------
+// 色板面板
+//-----------------------------------------------------
+.ti-input-color-panel {
+  padding: var(--ti-gap-b);
+  box-sizing: border-box;
+  width: 356px;
+  max-width: calc(100vw - 24px);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ti-color-card-f);
+
+  > .part-body {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ti-gap-b);
+  }
+
+  .part-left {
+    flex: 0 0 224px;
+    width: 224px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ti-gap-s);
+  }
+
+  .part-hues {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .part-matrix {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    > .part-matrix-row {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 2px;
+    }
+  }
+
+  .part-swatch {
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--ti-color-border-thin);
+    border-radius: 2px;
+    cursor: pointer;
+    box-sizing: border-box;
+
+    &:not(:disabled):hover {
+      border-color: var(--ti-color-primary);
+    }
+
+    &.is-selected {
+      outline: 2px solid var(--ti-color-primary);
+      outline-offset: -1px;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.35;
+    }
+  }
+
+  .part-clear {
+    align-self: flex-start;
+    margin-top: 2px;
+    padding: 2px 0;
+    border: none;
+    background: transparent;
+    color: var(--ti-color-link);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+
+    &:disabled {
+      color: var(--ti-color-disable-b);
+      cursor: not-allowed;
+    }
+  }
+
+  .part-right {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ti-gap-s);
+  }
+
+  .part-field {
+    display: flex;
+    align-items: center;
+    gap: var(--ti-gap-s);
+
+    > .part-label {
+      flex: 0 0 40px;
+      color: var(--ti-color-card-f);
+      white-space: nowrap;
+    }
+  }
+
+  .part-num,
+  .part-alpha {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 3px 6px;
+    font: inherit;
+    color: var(--ti-color-box-f);
+    background-color: var(--ti-color-box);
+    border: 1px solid var(--ti-color-border-weak);
+    border-radius: var(--ti-measure-r-s);
+
+    &:focus {
+      outline: none;
+      border-color: var(--ti-color-primary);
+    }
+
+    &:disabled {
+      color: var(--ti-color-disable-b);
+      background-color: var(--ti-color-disable-r);
+      cursor: not-allowed;
+    }
+  }
+
+  .part-hex-wrap {
+    display: flex;
+    align-items: center;
+    margin-top: 2px;
+    border: 1px solid var(--ti-color-border-weak);
+    border-radius: var(--ti-measure-r-s);
+    background-color: var(--ti-color-box);
+    color: var(--ti-color-box-f);
+    padding-left: 6px;
+    box-sizing: border-box;
+
+    > .part-hex-prefix {
+      color: var(--ti-color-card-f);
+      opacity: 0.7;
+    }
+
+    > .part-hex {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+      padding: 3px 6px 3px 2px;
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+
+      &:focus {
+        outline: none;
+      }
+    }
+
+    &.is-disabled {
+      background-color: var(--ti-color-disable-r);
+
+      > .part-hex-prefix,
+      > .part-hex {
+        color: var(--ti-color-disable-b);
+        cursor: not-allowed;
+      }
+    }
+  }
 }
