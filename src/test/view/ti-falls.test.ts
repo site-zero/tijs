@@ -727,3 +727,62 @@ describe("TiFalls 示例与文档配置 smoke", () => {
     expect(t2.el.textContent).toContain("推荐 · 短摘要。");
   });
 });
+
+
+//-----------------------------------------------------
+// 审核回归：固定高度下滚动定位默认作用于根滚动容器而非内容容器
+//-----------------------------------------------------
+describe("TiFalls review regression: scrollIntoView viewport is root scroller", () => {
+  it("scrollIntoViewByIndex 对不可见卡片滚动 .ti-falls 根容器，而不是不滚动的 .part-falls-body", async () => {
+    const rows = Array.from({ length: 10 }, (_, i) => ({
+      id: `row-${i}`,
+      text: `Row ${i}`,
+    }));
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    const app = createApp(TiFalls as any, {
+      height: "200px",
+      data: rows,
+      comType: "TiTextSnippet",
+      comConf: { text: "=item.text" },
+    });
+    installTiComponents(app);
+    app.config.warnHandler = () => {};
+    const vm: any = app.mount(el);
+    cleanups.push(() => {
+      app.unmount();
+      el.remove();
+    });
+    await settle();
+
+    const rootEl = el.querySelector(".ti-falls") as HTMLElement;
+    const bodyEl = el.querySelector(".part-falls-body") as HTMLElement;
+    const targetItem = el.querySelector('.part-item[it-index="8"]') as HTMLElement;
+    expect(rootEl).toBeTruthy();
+    expect(targetItem).toBeTruthy();
+
+    const makeLocalRect = (top: number, height: number): DOMRect => ({
+      x: 0,
+      y: top,
+      left: 0,
+      top,
+      right: 300,
+      bottom: top + height,
+      width: 300,
+      height,
+      toJSON: () => ({}),
+    });
+    rootEl.getBoundingClientRect = () => makeLocalRect(0, 200);
+    targetItem.getBoundingClientRect = () => makeLocalRect(1500, 50);
+    rootEl.scrollTop = 0;
+    (rootEl as any).scrollTo = (opts: any) => {
+      if (opts && typeof opts.top === "number") {
+        rootEl.scrollTop = opts.top;
+      }
+    };
+
+    vm.scrollIntoViewByIndex(8);
+    expect(rootEl.scrollTop).toBeGreaterThan(0);
+    expect(bodyEl.scrollTop).toBe(0);
+  });
+});

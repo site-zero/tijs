@@ -698,3 +698,39 @@ describe("TiInputColor 组件挂载交互契约", () => {
     );
   });
 });
+
+
+//-----------------------------------------------------
+// 审核回归：显式 valueType='alpha' 下精确表达 alpha 0 与 1
+//-----------------------------------------------------
+describe("TiInputColor alpha=0/1 explicit valueType sync regression", () => {
+  const tick = async () => {
+    for (let i = 0; i < 4; i++) await nextTick();
+  };
+
+  it("parseColorInput 仅在显式 alpha 下把 0 与 1 解析为透明度，auto 仍为灰度", () => {
+    expect(parseColorInput(0, "alpha")).toEqual({ r: 0, g: 0, b: 0, a: 0 });
+    expect(parseColorInput(1, "alpha")).toEqual({ r: 0, g: 0, b: 0, a: 1 });
+    expect(parseColorInput(1.2, "alpha")).toBeNull();
+    expect(parseColorInput(0)).toEqual({ r: 0, g: 0, b: 0, a: 1 });
+    expect(parseColorInput(1)).toEqual({ r: 1, g: 1, b: 1, a: 1 });
+  });
+
+  it("挂载 value=0 valueType=alpha 显示 0 与面板透明度 0，外部 value 从 0.5 改到 0 同步", async () => {
+    const m = mountColor({ props: { value: 0, valueType: "alpha" } });
+    await m.openPanel();
+    await tick();
+    expect(m.query<HTMLInputElement>(".ti-input-box .main-body input").value).toBe("0");
+    expect(m.query<HTMLInputElement>(".part-alpha").value).toBe("0");
+
+    m.state.value = 0.5;
+    await tick();
+    expect(m.query<HTMLInputElement>(".ti-input-box .main-body input").value).toBe("0.5");
+    expect(m.query<HTMLInputElement>(".part-alpha").value).toBe("50");
+
+    m.state.value = 0;
+    await tick();
+    expect(m.query<HTMLInputElement>(".ti-input-box .main-body input").value).toBe("0");
+    expect(m.query<HTMLInputElement>(".part-alpha").value).toBe("0");
+  });
+});

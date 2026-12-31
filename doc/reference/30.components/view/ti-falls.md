@@ -83,7 +83,7 @@ status: done
 - **`checkedIds`（`CheckedIds<TableRowID>`，即 `ID[] | Map<ID, boolean> | Record<ID, boolean>`）**：受控勾选 ID 集合，勾选卡片挂 `is-checked` 类。
 - **`getId`（`string | ((it: Vars, index: number) => TableRowID)`）**：取行 ID 的字段路径或函数；默认取 `item.id ?? item.value`，为空回退 `` `${dftIdPrefix}-${index}` ``。同时作为卡片稳定 `:key` 的来源。
 - **`dftIdPrefix`（`string`，默认 `"item"`）**：无 ID 时的拼接前缀（与 `TiWall` 的 `withDefaults` 一致）。
-- **`comType` / `comConf`（来自 `ComRef`：`comType?: string`，`comConf?: Vars | Convertor<Vars, Vars>`）**：未传 `wallItem` 时的默认项渲染配置。`comType` 是字符串控件名（默认 `"TiThumb"`），`comConf` 经 `Util.explainObj(itVars, props.comConf ?? {})` 求值，因此可写 `"=item.icon"` 等表达式；解析不到控件时回退 `TiRoadblock`。
+- **`comType` / `comConf`（来自 `ComRef`：`comType?: string`，`comConf?: Vars | Convertor<Vars, Vars>`）**：未传 `wallItem` 时的默认项渲染配置。`comType` 是字符串控件名（默认 `"TiThumb"`），`comConf` 经 `Util.explainObj(itVars, props.comConf ?? {})` 求值，因此可写 `"=item.icon"` 等表达式；解析不到控件时回退 `TiRoadblock`。注意默认 `TiThumb` 不直接读取 `item.text`（主要显示图片预览）：纯文本/摘要数据请配 `comType: 'TiTextSnippet'` 与 `comConf: { text: '=item.text' }`，或直接传 `wallItem`。
 
 ### 行为
 
@@ -92,9 +92,9 @@ status: done
 - **`showChecker`（`boolean`，无默认值）**：只在根类加 `can-check` 并传给选择特性；与 `TiWall` 一样**模板不渲染内置勾选框 UI**，也不会由点击卡片调用 `OnItemCheck`。多选交互通过 `multi` + 点击/`Ctrl` 点击或受控 `checkedIds` 完成。
 - **`minChecked` / `maxChecked` / `autoPickCurrent` / `canSelectItem` / `canCheckItem`**：透传给 `useSelectable` 的选择约束与可选规则（`SelectableProps` 字段），详见 [use-selectable](../../40.features/interaction/use-selectable.md)。
 - **`fuse`（`string | boolean`，无默认值）**：选择保险丝。切换选区前用 `useFuse().fire(key)`（`boolean` 形式传默认键，`string` 传指定键）尝试引爆，熔断成功则阻止本次选择，不发出 `select`。
-- **`emptyRoadblock`（`RoadblockProps`，无默认值）**：`data` 为空时传给 `TiRoadblock` 的配置，合并到内置默认 `{ mode: "fit", layout: "B", size: "s", className: "is-track", text: "i18n:nil-content", icon: "zmdi-view-module" }` 上。
+- **`emptyRoadblock`（`RoadblockProps`，无默认值）**：`data` 为空时传给 `TiRoadblock` 的配置，合并到内置默认 `{ mode: "fit", layout: "B", size: "s", className: "is-track", text: "i18n:nil-content", icon: "zmdi-view-module" }` 上。空数据时根元素带 `is-empty`，`.part-falls-body` 以 flex 居中显示标牌（最小高度 `120px`；固定 `height` 模式下撑满容器高度）。
 - **`autoScrollIntoView`（`boolean`，默认 `false`）**：开启后，当受控选区/`data` 变化时在 `nextTick` 把首个勾选 ID 滚到视口中心（不smooth，立即滚动）。与 `TiWall` 未把本字段当开关消费不同，`TiFalls` 严格按布尔值消费，默认不自动滚动页面。也可通过组件实例调用 `defineExpose` 暴露的 `scrollIntoViewByIndex(index, options)` 与 `scrollCheckedIntoView(smooth)`。
-- **`scrollViewPort`（`() => HTMLElement | undefined`）**：上述滚动定位使用的视口元素获取函数；未返回时回退到布局容器 `.part-falls-body`。
+- **`scrollViewPort`（`() => HTMLElement | undefined`）**：上述滚动定位使用的视口元素获取函数；未返回或返回空时回退到根滚动容器 `.ti-falls`（固定 `height` 时纵向滚动实际发生在该根元素上，不在不可滚动的内容容器 `.part-falls-body` 上）。
 
 ### 外观
 

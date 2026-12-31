@@ -95,8 +95,12 @@ export function encodeManualPickerInput(
  * 页大小规整：非正数、非有限数或非数字回退 20。
  */
 export function normalizePickerPageSize(size?: number): number {
-  if (typeof size !== "number" || !Number.isFinite(size) || size <= 0) {
+  if (typeof size !== "number" || !Number.isFinite(size)) {
     return DEFAULT_PICKER_PAGE_SIZE;
   }
-  return Math.floor(size);
+  const floored = Math.floor(size);
+  if (floored < 1) {
+    return DEFAULT_PICKER_PAGE_SIZE;
+  }
+  return floored;
 }

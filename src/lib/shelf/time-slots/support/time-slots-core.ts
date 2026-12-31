@@ -182,31 +182,34 @@ export function isRangeFreeForBlocks(
   return true;
 }
 
-function _sortRank(block: TiTimeSlotBlock): [number, number, string] {
+function _sortStartMinute(block: TiTimeSlotBlock): number {
   const r = getBlockRange(block);
-  if (!r) {
-    return [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, ""];
-  }
-  return [r.start, r.end, block.id === undefined ? "" : String(block.id)];
+  return r ? r.start : Number.MAX_SAFE_INTEGER;
 }
 
-/** 按 `start` 升序稳定排序并克隆块对象（无效时间的块排在末尾且保持原相对顺序）。 */
+function _slotCompareKey(block: TiTimeSlotBlock): string {
+  const r = getBlockRange(block);
+  const id = block.id === undefined || block.id === null ? "" : String(block.id);
+  if (!r) {
+    return `invalid||${id}`;
+  }
+  return `${r.start}|${r.end}|${id}`;
+}
+
+/** 按 `start` 分钟升序稳定排序并克隆块对象（同 start 保持原相对顺序，无效时间的块排在末尾且保持原顺序）。 */
 export function sortSlotBlocksByStart(
   blocks: readonly TiTimeSlotBlock[]
 ): TiTimeSlotBlock[] {
   return blocks
-    .map((block, index) => ({ block: { ...block }, rank: _sortRank(block), index }))
-    .sort(
-      (a, b) =>
-        a.rank[0] - b.rank[0] ||
-        a.rank[1] - b.rank[1] ||
-        a.rank[2].localeCompare(b.rank[2]) ||
-        a.index - b.index
-    )
+    .map((block, index) => ({ block: { ...block }, startMin: _sortStartMinute(block), index }))
+    .sort((a, b) => a.startMin - b.startMin || a.index - b.index)
     .map((it) => it.block);
 }
 
-/** 比较两份块数组的调度内容是否一致（起止时间与 `id` 多重集一致即视为未变化）。 */
+/**
+ * 比较两份块数组的调度内容是否一致（按规范化后的起止分钟与 `id` 做多重集比较，
+ * 不受同 start 平局顺序或 `"9:00"`/`"09:00"` 文本格式差异影响）。
+ */
 export function isSameSlotBlocks(
   a: readonly TiTimeSlotBlock[],
   b: readonly TiTimeSlotBlock[]
@@ -214,15 +217,18 @@ export function isSameSlotBlocks(
   if (a.length !== b.length) {
     return false;
   }
-  const sa = sortSlotBlocksByStart(a);
-  const sb = sortSlotBlocksByStart(b);
-  for (let i = 0; i < sa.length; i++) {
-    if (sa[i].start !== sb[i].start || sa[i].end !== sb[i].end) {
+  const counts = new Map<string, number>();
+  for (const block of a) {
+    const k = _slotCompareKey(block);
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  for (const block of b) {
+    const k = _slotCompareKey(block);
+    const n = counts.get(k) ?? 0;
+    if (n <= 0) {
       return false;
     }
-    if ((sa[i].id ?? undefined) !== (sb[i].id ?? undefined)) {
-      return false;
-    }
+    counts.set(k, n - 1);
   }
   return true;
 }

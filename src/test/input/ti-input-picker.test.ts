@@ -858,3 +858,80 @@ describe("TiInputPicker metadata examples", () => {
     }
   });
 });
+
+
+//-----------------------------------------------------
+// 审核回归：行内交互控件不被祖先捕获吞掉、pageSize 取整、根 className/style
+//-----------------------------------------------------
+describe("TiInputPicker review regression fixes", () => {
+  const flush = async () => {
+    for (let i = 0; i < 3; i++) await nextTick();
+    await new Promise((r) => setTimeout(r, 0));
+  };
+  const fireClick = (el: Element) => {
+    el.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 })
+    );
+  };
+
+  it("normalizePickerPageSize 先向下取整再判断下限，0.5 不会变成 0", async () => {
+    const { normalizePickerPageSize } = await import(
+      "../../lib/input/picker/support"
+    );
+    expect(normalizePickerPageSize(0.5)).toBe(20);
+    expect(normalizePickerPageSize(2.7)).toBe(2);
+    expect(normalizePickerPageSize(0)).toBe(20);
+    expect(normalizePickerPageSize(-3)).toBe(20);
+  });
+
+  it("点击行内 button 与 .as-indicator 触发自身监听器且不改变草稿选中（确定不 emit）", async () => {
+    const options = [
+      { value: "a", text: "Alpha" },
+      { value: "b", text: "Beta" },
+    ];
+    const m = mountPicker({ value: "a", options });
+    await m.open();
+    expect(m.listItems().length).toBe(2);
+
+    let btnClicks = 0;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "inner-probe-btn";
+    btn.textContent = "action";
+    btn.addEventListener("click", () => {
+      btnClicks += 1;
+    });
+    m.listItems()[0].appendChild(btn);
+    fireClick(btn);
+    await flush();
+    expect(btnClicks).toBe(1);
+
+    let indicatorClicks = 0;
+    const ind = document.createElement("span");
+    ind.className = "as-indicator";
+    ind.addEventListener("click", () => {
+      indicatorClicks += 1;
+    });
+    m.listItems()[0].appendChild(ind);
+    fireClick(ind);
+    await flush();
+    expect(indicatorClicks).toBe(1);
+
+    // 草稿未因行内按钮/箭头点击被切换为 b，点确定不应产生 change
+    fireClick(m.ok()!);
+    await flush();
+    expect(m.changes).toEqual([]);
+  });
+
+  it("根元素合并消费 className 与 style", async () => {
+    const m = mountPicker({
+      value: "a",
+      options: [{ value: "a", text: "Alpha" }],
+      className: "picker-root-review-cls",
+      style: { paddingLeft: "9px" },
+    });
+    const rootEl = m.el.querySelector(".ti-input-picker") as HTMLElement;
+    expect(rootEl.classList.contains("picker-root-review-cls")).toBe(true);
+    expect(rootEl.style.paddingLeft).toBe("9px");
+  });
+});

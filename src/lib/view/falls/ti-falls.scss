@@ -17,6 +17,17 @@
   &.can-select > .part-falls-body > .part-item {
     cursor: pointer;
   }
+
+  &.is-empty > .part-falls-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+  }
+
+  &.has-fixed-height.is-empty > .part-falls-body {
+    min-height: 100%;
+  }
 }
 
 //-----------------------------------------------------
@@ -39,7 +50,7 @@
     > .part-item-inner {
       width: 100%;
       box-sizing: border-box;
-      border: 1px solid transparent;
+      border: 1px solid var(--ti-color-border-thin);
       border-radius: var(--ti-measure-r-s);
       background-color: var(--ti-color-card);
       color: var(--ti-color-card-f);
@@ -50,6 +61,7 @@
     }
 
     &.is-checked > .part-item-inner {
+      border-color: var(--ti-color-primary);
       background-color: var(--ti-color-primary-r);
       color: var(--ti-color-primary);
     }

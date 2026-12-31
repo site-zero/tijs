@@ -92,12 +92,22 @@ export function grayFromRgb(color: { r: number; g: number; b: number }): number 
  * 解析 8 种输出形态对应的输入值为内部 `NormalizedColor`；非法输入一律返回 `null` 不抛错。
  * 字符串 RGB 通道越界视为非法；元组中的有限数字按范围钳制；数字仅接受 `[0,255]` 或在 `(0,1)` 内的透明度。
  */
-export function parseColorInput(value: unknown): NormalizedColor | null {
+export function parseColorInput(
+  value: unknown,
+  valueType?: InputColorValueType,
+): NormalizedColor | null {
   if (value === null || value === undefined || value === "") {
     return null;
   }
   if (typeof value === "number") {
     if (!Number.isFinite(value)) {
+      return null;
+    }
+    // 显式 alpha 类型下允许精确表达 0 与 1（auto 下 0/1 仍按整数灰度处理）
+    if (valueType === "alpha") {
+      if (value >= 0 && value <= 1) {
+        return { r: 0, g: 0, b: 0, a: value };
+      }
       return null;
     }
     if (value > 0 && value < 1) {

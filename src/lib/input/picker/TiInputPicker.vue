@@ -74,7 +74,7 @@
   //-----------------------------------------------------
 </script>
 <template>
-  <div class="ti-input-picker" :class="api.TopClass.value">
+  <div class="ti-input-picker" :class="api.TopClass.value" :style="api.TopStyle.value">
     <TiInput
       ref="innerInput"
       v-bind="api.InputConfig.value"
@@ -171,7 +171,7 @@
                 v-if="api.CanClear.value"
                 class-name="part-clear"
                 :text="ClearText"
-                type="secondary"
+                type="primary"
                 color-mode="text"
                 @click="api.clearSelection" />
             </div>
@@ -180,7 +180,7 @@
                 v-if="api.DialogTextCancel.value"
                 class-name="part-cancel"
                 :text="api.DialogTextCancel.value"
-                type="secondary"
+                type="primary"
                 color-mode="text"
                 @click="api.closeDialog()" />
               <TiButton

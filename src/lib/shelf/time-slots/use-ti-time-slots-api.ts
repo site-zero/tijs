@@ -14,10 +14,10 @@ import {
   isSameSlotBlocks,
   resolveIndentStep,
   resolveMinDuration,
-  resolveSlotOptions,
   resolveStep,
   resolveTrackRange,
   sortSlotBlocksByStart,
+  toTimeText,
   computeBottomResizeDrag,
   computeMiddleMoveDrag,
   computeTopChainDrag,
@@ -136,7 +136,7 @@ export function useTiTimeSlotsApi(
         zIndex: isDragging ? 10000 : isHovered ? 5000 : level * 10 + 1,
         disabled: it.block.disabled === true,
         isDragging,
-        timeText: `${it.block.start} - ${it.block.end}`,
+        timeText: `${toTimeText(it.r.start)} - ${toTimeText(it.r.end)}`,
       };
     });
   });

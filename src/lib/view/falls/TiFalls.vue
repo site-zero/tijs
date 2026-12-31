@@ -63,6 +63,7 @@
       "can-select": props.canSelect,
       "can-check": props.showChecker,
       "has-fixed-height": !!props.height,
+      "is-empty": !props.data || props.data.length === 0,
     })
   );
   //-----------------------------------------------------
@@ -140,8 +141,7 @@
       $root.value
     ) as HTMLElement | undefined;
     if ($item) {
-      const $viewport =
-        props.scrollViewPort?.() ?? ($body.value as HTMLElement | undefined);
+      const $viewport = props.scrollViewPort?.() ?? $root.value;
       if ($viewport) {
         Dom.scrollIntoView($viewport, $item, options);
       }

@@ -843,3 +843,54 @@ describe("TiTimeSlots 组件 DOM、Pointer Events、事件与元数据", () => {
     m.done();
   });
 });
+
+
+//-----------------------------------------------------
+// 审核回归：同 start 稳定排序与规范化多重集比较
+//-----------------------------------------------------
+describe("TiTimeSlots review regression: stable sort by start only", () => {
+  it("同 start 平局保持原输入顺序，不按 end/id 重排；无效块排末尾保持原序", async () => {
+    const { sortSlotBlocksByStart } = await import(
+      "../../lib/shelf/time-slots/support"
+    );
+    const list = [
+      { id: "z", start: "09:00", end: "10:00" },
+      { id: "a", start: "09:00", end: "09:30" },
+      { id: "b", start: "08:00", end: "08:30" },
+      { id: "c", start: "09:00", end: "10:00" },
+      { id: "bad1", start: "bad", end: "10:00" },
+      { id: "bad2", start: "09:00", end: "08:00" },
+    ];
+    const sorted = sortSlotBlocksByStart(list);
+    expect(sorted.map((it) => it.id)).toEqual([
+      "b",
+      "z",
+      "a",
+      "c",
+      "bad1",
+      "bad2",
+    ]);
+    // 原数组不被修改
+    expect(list[0].id).toBe("z");
+  });
+
+  it("isSameSlotBlocks 不受同 start 平局顺序与 9:00/09:00 书写差异影响，但起止变化可识别", async () => {
+    const { isSameSlotBlocks } = await import(
+      "../../lib/shelf/time-slots/support"
+    );
+    const a = [
+      { id: "x", start: "9:00", end: "10:00" },
+      { id: "y", start: "09:00", end: "10:30" },
+    ];
+    const bReordered = [
+      { id: "y", start: "09:00", end: "10:30" },
+      { id: "x", start: "09:00", end: "10:00" },
+    ];
+    const bChanged = [
+      { id: "y", start: "09:00", end: "10:45" },
+      { id: "x", start: "09:00", end: "10:00" },
+    ];
+    expect(isSameSlotBlocks(a, bReordered)).toBe(true);
+    expect(isSameSlotBlocks(a, bChanged)).toBe(false);
+  });
+});

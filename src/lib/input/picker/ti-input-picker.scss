@@ -134,11 +134,13 @@
       flex-direction: column;
       overflow: hidden;
       border: 1px solid var(--ti-color-border-thin);
+      background-color: var(--ti-color-card);
 
       > .ti-list,
       > .ti-table {
         flex: 1 1 auto;
         min-height: 0;
+        background-color: var(--ti-color-card);
       }
 
       .empty-tip {

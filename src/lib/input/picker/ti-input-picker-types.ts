@@ -56,7 +56,7 @@ export type InputPickerEmitter = {
  * 继承 `InputBoxProps`（将 box3 的 `valueType` 替换为本组件的 `"str" | "array"`），
  * `value` 为编码后的字符串或数组；输入框默认允许手打，点击默认后缀图标打开模态挑选对话框。
  */
-export type InputPickerProps = Omit<InputBoxProps, "valueType"> & {
+export type InputPickerProps = Omit<InputBoxProps, "valueType" | "options"> & {
   /**
    * 是否多选；传给内部 `TiList` / `TiTable`，并决定确认时 `select` 载荷是数组还是单个对象。
    * @default false
@@ -84,10 +84,13 @@ export type InputPickerProps = Omit<InputBoxProps, "valueType"> & {
   viewMode?: "list" | "table";
 
   /**
-   * 本地候选选项数组；提供 `options` 且不传 `query` 时在对话框内做本地关键词过滤，且不渲染翻页器。
+   * 本地候选选项数组；提供数组 `options` 且不传 `query` 时在对话框内做本地关键词过滤，且不渲染翻页器。
+   * 注意：对话框本地候选不支持字符串字典名 / `DictName`（本类型已收窄为数组）；
+   * 若通过运行时或 `input.options` 传入字符串字典名，对话框候选为空、输入框回显回退为原始值字符串。
+   * 字符串字典场景请改传 `query` 异步查询回调。
    * @default undefined
    */
-  options?: InputBoxProps["options"];
+  options?: Vars[];
 
   /**
    * 远程分页查询回调；传入后启用远程模式并渲染 `TiPager`。
@@ -96,7 +99,7 @@ export type InputPickerProps = Omit<InputBoxProps, "valueType"> & {
   query?: (query: InputPickerQuery) => Promise<InputPickerQueryResult>;
 
   /**
-   * 远程模式初始每页条数（非正数或非有限数回退为 20）。
+   * 远程模式初始每页条数（非有限数或向下取整后小于 1 时回退为 20，小数向下取整）。
    * @default 20
    */
   pageSize?: number;
@@ -112,6 +115,7 @@ export type InputPickerProps = Omit<InputBoxProps, "valueType"> & {
    * 合并顺序：内置默认（`suffixIcon: 'zmdi-more'`、`suffixIconFor: 'click'`）<
    * 顶层 `InputBoxProps` 继承属性 < `input` < 组件受控 `value`/`readonly`；
    * `input.value` 不覆盖当前值，`input.suffixIconFor` 为函数时不覆盖也不自动弹窗。
+   * `input.options` 若要作为对话框本地候选，同样仅支持数组形态（字符串字典名请改用 `query`）。
    */
   input?: InputBoxProps;
 

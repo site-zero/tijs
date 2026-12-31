@@ -1,6 +1,7 @@
 import _ from "lodash";
 import { computed, getCurrentInstance, nextTick, ref } from "vue";
 import type { IconInput, TableRowID, Vars } from "../../../_type/core-types";
+import { CssUtils } from "../../../core";
 import { useOptionItem } from "../../_features/use-option-item";
 import { useOptionsFilter } from "../../_features/use-options-filter";
 import type { ListProps, ListSelectEmitInfo } from "../../view/list/ti-list-types";
@@ -39,6 +40,8 @@ const PICKER_OWN_PROP_KEYS = new Set([
   "table",
   "pager",
   "dialog",
+  "className",
+  "style",
 ]);
 
 export type InputPickerApiSetup = {
@@ -98,10 +101,13 @@ export function useInputPickerApi(
       props.viewMode ??
       ((props.table?.columns?.length ?? 0) > 0 ? "table" : "list")
   );
-  const TopClass = computed(() => ({
-    "is-readonly": IsReadonly.value,
-    "is-open": _is_open.value,
-  }));
+  const TopClass = computed(() =>
+    CssUtils.mergeClassName(props.className, {
+      "is-readonly": IsReadonly.value,
+      "is-open": _is_open.value,
+    })
+  );
+  const TopStyle = computed(() => CssUtils.mergeStyles([props.style]));
 
   const MergedOptionSource = computed(
     () =>
@@ -603,6 +609,15 @@ export function useInputPickerApi(
   ): PickerOptionEntry | undefined {
     const target = evt.target as HTMLElement | null;
     if (!target || typeof target.closest !== "function") return;
+    // 行内交互控件与树展开指示器必须放行给子组件/按钮自身处理，
+    // 不能在祖先捕获阶段被草稿选中拦截（否则按钮回调和树展开都不触发）。
+    if (
+      target.closest(
+        'button, a, .ti-button, [role="button"], .as-indicator, .column-resize-hdl, input, textarea, select'
+      )
+    ) {
+      return;
+    }
     if (ViewMode.value === "list") {
       const $item = target.closest(".list-item");
       if (!$item || !$item.parentElement) return;
@@ -730,6 +745,7 @@ export function useInputPickerApi(
     IsRemote,
     ViewMode,
     TopClass,
+    TopStyle,
     IsOpen: computed(() => _is_open.value),
     Keyword: computed(() => _keyword.value),
     DraftValues: computed(() => _draft_values.value),

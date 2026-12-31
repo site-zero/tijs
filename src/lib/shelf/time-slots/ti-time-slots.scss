@@ -71,10 +71,10 @@
 //-----------------------------------------------------
 .ti-time-slots > .part-track > .part-block {
   position: absolute;
+  container-type: size;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  min-height: 22px;
   overflow: hidden;
   border: 1px solid var(--ti-color-primary);
   border-left-width: 3px;
@@ -84,16 +84,22 @@
   touch-action: none;
   user-select: none;
 
+  // 上下把手采用绝对定位热区，不占 body 的 flex 高度，避免矮块内文字被挤压叠行
   > .part-drag-top {
-    flex: 0 0 7px;
-    width: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    z-index: 2;
     cursor: grab;
   }
 
   > .part-block-body {
+    position: relative;
     flex: 1 1 auto;
-    min-height: 8px;
-    padding: 0 6px;
+    min-height: 0;
+    padding: 6px 8px;
     overflow: hidden;
     cursor: grab;
     display: flex;
@@ -114,15 +120,39 @@
       font-size: var(--ti-fontsz-table-head);
       line-height: 1.25;
       color: var(--ti-color-chute-f);
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
   }
 
   > .part-drag-bottom {
-    flex: 0 0 7px;
-    width: 100%;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    z-index: 2;
     cursor: ns-resize;
-    background: var(--ti-color-selected);
+    background: transparent;
+
+    &::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 2px;
+      transform: translateX(-50%);
+      width: 24px;
+      max-width: 40%;
+      height: 2px;
+      border-radius: 1px;
+      background: var(--ti-color-primary);
+      opacity: 0.65;
+    }
+
+    &:hover::after {
+      opacity: 1;
+    }
   }
 
   &.is-overlap {
@@ -132,6 +162,13 @@
   &.is-dragging {
     background: var(--ti-color-selected);
     box-shadow: 0 2px 8px var(--ti-color-mask-thin);
+  }
+
+  // 矮块（如 30 分钟步长格）空间不足两行时只显示主标题，防止与时段文字叠行
+  @container (max-height: 44px) {
+    > .part-block-body > .part-block-text + .part-block-time {
+      display: none;
+    }
   }
 
   &.is-disabled {

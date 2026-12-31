@@ -287,7 +287,7 @@ export function useInputColorApi(
       return;
     }
 
-    const parsed = parseColorInput(raw);
+    const parsed = parseColorInput(raw, vt);
     if (!parsed) {
       _is_empty.value = true;
       _input_text.value = "";

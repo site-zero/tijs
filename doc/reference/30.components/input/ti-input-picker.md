@@ -94,10 +94,12 @@ TiInput（回显显示文本 + 默认 zmdi-more 后缀）
   内部查找键统一为 `typeof v + ':' + String(v)`，数字 `1` 与字符串 `'1'` 互不混淆，原始类型在
   `'array'` 编码与 `select` 载荷中保留。
 
-- **`options`（`DictInput`，无默认值）**：本地候选来源。对话框候选主要消费**数组**形态
-  （`Vars[]`），也可配合 `props.input.options` 提供。每个候选按 `getValue` / `getText` /
+- **`options`（`Vars[]`，无默认值）**：本地候选选项数组，类型已收窄为数组（不再声明为 `DictInput`）。
+  提供 `options` 且不传 `query` 时在对话框内做本地关键词过滤。每个候选按 `getValue` / `getText` /
   `getIcon` / `getTip` 归一化（缺省值依次回退 `value ?? id ?? uniqKey ?? key` 与
   `text ?? title ?? name`），显示文本缺省回退字符串值。`null`/`undefined` 选项值不进入对话框候选。
+  **不支持字符串字典名 / `DictName` 作为对话框本地候选**：若通过运行时强制传字符串或写
+  `input.options: 'my-dict'`，对话框候选为空、输入框回显退化为原始值字符串；字符串字典场景请改用 `query`。
 - **选项预过滤与固定项（继承自 `InputBoxProps` 的 `BoxOptionsDataProps`，由对话框本地候选直接消费）**：
   - **`optionFilter`（`Record<string, any> | Record<string, any>[] | BoxOptionFilterMaker | "lookup"`，无默认值）**：
     在本地候选原始行上执行过滤；函数形态接收 `optionFilterVars` 返回 `(item) => boolean`。
@@ -128,7 +130,7 @@ TiInput（回显显示文本 + 默认 zmdi-more 后缀）
 - 远程模式（传入 `query`）：搜索关键词变化使用 **300ms 防抖**，触发时把页码重置为 `1`；打开对话框
   的首次查询**立即执行不延迟**。翻页改 `pageNumber`（页码不变不重复请求）；改页大小改当前页大小并把
   页码重置为 `1`（与当前页大小相同则忽略；若外部连续触发多个分页事件，内部请求序号守卫保证只落地
-  最后一次响应）。`pageSize` 非法非正数回退 `20`。
+  最后一次响应）。`pageSize` 非有限数或向下取整后小于 `1`（含 `0.5`）回退 `20`，小数向下取整。
 - 远程竞态与生命周期守卫：每次请求递增内部 `_request_seq`，响应返回时仅当序号仍为最新**且对话框
   仍打开**才写入当前页数据与分页状态并写入行缓存；旧响应、关闭后的迟到响应直接丢弃。`query` reject
   或抛错会被捕获（不产生 unhandled rejection），状态行显示英文 `Query failed` 与重试按钮，点击
@@ -145,6 +147,13 @@ TiInput（回显显示文本 + 默认 zmdi-more 后缀）
   `click:suffix-icon` 由本组件打开对话框；若 `input.suffixIconFor` 传了函数，box3 只调用该函数，
   本组件不覆盖也不自动弹窗。若配 `input.suffixIconFor: 'clear'`，点清空图标走 box3 清空并发
   `change(null)`，本组件规范化为空编码值。默认对话框后缀图标与清空图标互不抢位。
+  `input.options` 作为对话框本地候选时也只支持数组（字符串字典名限制见上方 `options`）。
+  根元素 `.ti-input-picker` 消费合并 `className` 与 `style`（不转发到内部 `TiInput`）。
+  注意组件只显式声明 `change` / `select` 事件，**不再透传 `@click:prefix-icon` 等 box3 事件监听**；
+  需要前缀图标自定义行为请使用 `input.prefixIconFor` 函数回调（或 `input` 中合法的 box3 回调配置）。
+  另外 `list`/`table` 中涉及选择变更拦截的回调（如 `table.canChangeSelection`）会被对话框草稿模型
+  接管而不直接作用于行点击草稿；行内的按钮、链接、输入框、勾选框 input 与树展开指示器
+  `.as-indicator` 点击会正常放行给目标控件自身，不会被祖先捕获拦截而误改草稿。
 - **`list`（`Partial<ListProps>`，无默认值）**：传给中部 `TiList` 的外观与行为配置，如
   `textFormat`、`showIndexFrom`、`borderStyle`、`size`、`canHover` 等。组件受控字段为
   `data`（当前候选视图行）、`multi`、`showChecker`（未显式指定时随 `multi`）、`getId`/`getText`/
