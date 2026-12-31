@@ -5,10 +5,6 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import { removeDirSafe } from "./safe-fs.mjs";
-import { applyEsbuildTmpEnv } from "./esbuild-tmp.mjs";
-
-// 消费目录里的 vite build 是本脚本派生的子进程，先改好 TEMP 再启动。
-applyEsbuildTmpEnv();
 
 const require = createRequire(import.meta.url);
 const ts = require("typescript");
