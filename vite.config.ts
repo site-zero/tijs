@@ -1,6 +1,9 @@
 import vue from "@vitejs/plugin-vue";
 import path from "path";
 import { defineConfig } from "vitest/config";
+import { applyEsbuildTmpEnv } from "./scripts/esbuild-tmp.mjs";
+
+applyEsbuildTmpEnv();
 
 // https://vitejs.dev/config/
 export default defineConfig({

@@ -1,6 +1,9 @@
 import vue from "@vitejs/plugin-vue";
 import path from "path";
 import { defineConfig } from "vite";
+import { applyEsbuildTmpEnv } from "./scripts/esbuild-tmp.mjs";
+
+applyEsbuildTmpEnv();
 
 // UMD 全量单文件兼容构建（在老 ESM 多入口构建之后执行，emptyOutDir=false 保留 ESM 产物）
 export default defineConfig({

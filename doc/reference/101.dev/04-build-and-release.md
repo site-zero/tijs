@@ -218,11 +218,12 @@ node scripts/bench-bundle.mjs --label my-bench --out-dir /abs/path/bench-out
 ## 注意事项
 
 - **不要手写 `dist/` 或 `types/` 里的生成文件**；改完源码或配置重跑 `npm run build`。
+- **Windows 构建临时目录固定在工作区 `.tmp/esbuild/`**：esbuild 处理大载荷时会把输入写到临时文件中转，默认的系统 Temp 会被安全软件拒绝删除，构建在 `vite:esbuild-transpile` 报 `remove ...esbuild-xxx: Access is denied`（不是代码错误，升 esbuild 无效）。四段 Vite 配置启动时都调用 `scripts/esbuild-tmp.mjs` 的 `applyEsbuildTmpEnv()`，把 `TMPDIR`/`TEMP`/`TMP` 指向仓库上一级的 `.tmp/esbuild/` 并自动建目录；`scripts/verify-package.mjs` 与 `scripts/bench-bundle.mjs` 在派生 Vite 子进程前同样先调用。**不要改目录权限，也不要把系统 Temp 加入杀软信任区**；tijs 独立检出或工作区布局变化时，用环境变量 `TIJS_ESBUILD_TMP` 指定工作区内的临时目录。
 - **不要手改自动生成的聚合清单**：`src/core/com-metas.ts`、`src/runtime/groups/*.ts` 与 `src/core/load-mode.ts` 标记块内 `COM_GROUP_MEMBERS` 均由 `node scripts/sync-com-groups.mjs` 生成，改组件归属只改该组件 `*-meta.ts` 的 `group` 字段。
 - 新增 npm 子路径导出时，先确认目标文件在 `files` 与 `exports` 内，并用 `npm run test:package` 验证目标与闭包都在包内。
 - 部分历史声明引用了外部类型包（如 `leaflet` 类型、`geojson`、`orderedmap`）；真实业务工程普遍开启 `skipLibCheck: true`。不要为了改声明去改 `vue` 依赖关系。
 
 ## 延伸阅读
 
-- **源码入口**：`package.json`（`scripts` / `sideEffects` / `main` / `module` / `types` / `exports` / `files`）、`vite.config.ts`、`vite.runtime.config.ts`、`vite.meta.config.ts`、`vite.umd.config.ts`、`tsconfig.json`、`tsconfig.build.json`、`index.d.ts`、`src/index.ts`、`src/runtime/index.ts`、`src/meta/index.ts`、`src/core/load-mode.ts`、`src/core/registry-store.ts`、`src/assets/style/`、`scripts/finalize-dist.mjs`、`scripts/verify-package.mjs`、`scripts/sync-com-groups.mjs`、`scripts/vite-self-import-plugin.mjs`、`scripts/safe-fs.mjs`
+- **源码入口**：`package.json`（`scripts` / `sideEffects` / `main` / `module` / `types` / `exports` / `files`）、`vite.config.ts`、`vite.runtime.config.ts`、`vite.meta.config.ts`、`vite.umd.config.ts`、`tsconfig.json`、`tsconfig.build.json`、`index.d.ts`、`src/index.ts`、`src/runtime/index.ts`、`src/meta/index.ts`、`src/core/load-mode.ts`、`src/core/registry-store.ts`、`src/assets/style/`、`scripts/finalize-dist.mjs`、`scripts/verify-package.mjs`、`scripts/sync-com-groups.mjs`、`scripts/vite-self-import-plugin.mjs`、`scripts/safe-fs.mjs`、`scripts/esbuild-tmp.mjs`
 - **相关文档**：[测试约定](03-testing.md)（测试写法与运行约定）、[仓库源码布局](01-source-layout.md)、[组件模型](../10.concepts/01-component-model.md)（两波加载与注册表机制）、[快速上手](../00.start-here/01-getting-started.md)（按模式接入示例）

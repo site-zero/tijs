@@ -18,6 +18,10 @@ import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { removeDirSafe } from "./safe-fs.mjs";
+import { applyEsbuildTmpEnv } from "./esbuild-tmp.mjs";
+
+// 消费工程的 vite build 是本脚本派生的子进程，先改好 TEMP 再启动。
+applyEsbuildTmpEnv();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");

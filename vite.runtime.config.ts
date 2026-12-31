@@ -2,6 +2,9 @@ import vue from "@vitejs/plugin-vue";
 import path from "path";
 import { defineConfig } from "vite";
 import { selfImportRewritePlugin } from "./scripts/vite-self-import-plugin.mjs";
+import { applyEsbuildTmpEnv } from "./scripts/esbuild-tmp.mjs";
+
+applyEsbuildTmpEnv();
 
 // 按需运行时入口构建：14 个分组全部作为显式 entry，Rollup 原生保证每组一个独立 chunk，跨组共享依赖自动提取共享 chunk
 export default defineConfig({
