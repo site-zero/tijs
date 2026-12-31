@@ -12,7 +12,7 @@ import {
   applyWeeksItemMoveModel,
   applyWeeksItemRemoveModel,
   applyWeeksTimeSlotsChangeModel,
-} from "./support";
+} from "./support/weeks-model";
 
 export const COM_TYPE = "TiWeeks";
 export const en_us = {

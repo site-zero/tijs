@@ -77,7 +77,7 @@ status: done
 - **`today`（`any`）**：指定今日日期，用于「今天」高亮与「今天」导航按钮的目标日期；未传时用系统当前日期。传固定值便于测试与截图复现。
 - **`items`（`Vars[]`，默认 `() => []`）**：上半区扁平全天事项数组。组件按每项归属日期分到 7 天列，不在当前 7 天内或日期非法的事项不显示在本周列中（原数组不动，也不从数组删除）。
 - **`timeSlotsProps`（`Partial<TiTimeSlotsProps>`，默认 `() => ({})`）**：传给 7 个下半区 `TiTimeSlots` 的共享配置（如 `step`、`overlap`、`startTime`、`endTime`、`minDuration` 等）。合并优先级为 **`{ value: [] }` 基础值 < `timeSlotsProps` < `dayTimeSlots[date]`**，最终 `readonly` 还会被外层 `readonly` 强制置为 `true`。
-- **`dayTimeSlots`（`Record<string, Partial<TiTimeSlotsProps>>`，默认 `() => ({})`）**：按天独立供给的 `TiTimeSlots` props，key 必须是 `"yyyy-MM-dd"`（如 `"2027-01-05"`），通常用来放当天的 `value: TiTimeSlotBlock[]`，也可覆盖当日的 `step` 等配置。若 `dayTimeSlots[date].value` 缺省或非数组则回退为 `[]`。
+- **`dayTimeSlots`（`Record<string, Partial<TiTimeSlotsProps>>`，默认 `() => ({})`）**：按天独立供给的 `TiTimeSlots` props，key 必须是 `"yyyy-MM-dd"`（如 `"2027-01-05"`），通常用来放当天的 `value: TiTimeSlotBlock[]`，也可覆盖当日的 `step` 等配置。若单日配置未提供 `value` 键，则继承 `timeSlotsProps.value`（其也缺省时回退 `[]`）；合并后 `value` 非数组时一律回退为 `[]`。
 
 ### 行为
 
@@ -128,7 +128,7 @@ status: done
 
 ## 更多例子
 
-以下源例的 `comConf` 内联在 `src/lib/shelf/weeks/ti-weeks-meta.ts` 的 `exampleProps` 中。demo Playground 的 `exampleModel` 已为这些示例配置好回写：
+以下源例的 `comConf` 内联在 `src/lib/shelf/weeks/ti-weeks-meta.ts` 的 `exampleProps` 中。demo Playground 的 `exampleModel` 已为这些示例配置好回写（`item-move`/`item-remove` 回写按默认 `item.date` 字段分组定位；业务若自定义日期字段，请在业务侧监听事件自行回写）：
 
 - `change: "value"`；
 - `item-move` / `item-remove` 的纯函数目标：按 `fromDate`/`fromIndex` 定位当天第几项，跨天时把移动项副本 `date` 改为 `toDate` 后重排扁平 `items`；
@@ -269,7 +269,7 @@ status: done
 如果业务有自己的卡片组件（接收 `date`、`items` 等 props），可在 Vue 中用 `#all-day` 插槽获得完全自由的模板与事件处理（`#all-day` 优先级最高）：
 
 ```xml
-<TiWeeks v-model:value="selected" :items="weekItems" :week-begin="1">
+<TiWeeks :value="selected" :items="weekItems" :week-begin="1" @change="selected = $event">
   <template #all-day="{ date, items, isToday }">
     <ul class="my-all-day-cards" :class="{ 'is-today': isToday }" :data-date="date">
       <li v-for="(it, i) in items" :key="it.id ?? i">{{ it.text }}</li>
@@ -280,9 +280,9 @@ status: done
 
 ### 用 `showTimeSlots=false` 多行拼月历
 
-用多行 `TiWeeks` 拼月历时有一个关键点：**每一行要绑定属于自己的「行锚点」`value`（该行周内任意一天），不要让所有行共享同一个 `v-model:value` 字符串**——否则 5～6 行都会按同一个日期算出同一周，叠成重复的一行。
+用多行 `TiWeeks` 拼月历时有一个关键点：**每一行要绑定属于自己的「行锚点」`value`（该行周内任意一天），不要让所有行共享同一个 `value` 字符串**——否则 5～6 行都会按同一个日期算出同一周，叠成重复的一行。
 
-正确做法（下面完整可运行）：按月把 7 天一组拆成 4～6 个行锚点 `weekValues`，每行 `v-model:value="weekValues[r]"`。点某行某一天时，`v-model:value` 把该行锚点改成同一周内的被点日期（该行 7 天列不变、选中高亮移到被点日），外层 `@change` 同步全局 `selectedDate` 与业务逻辑；外层用自己的月份切换条重算 `weekValues`，因此各行统一关掉内置周导航 `:show-head="false"`。
+`TiWeeks` 是受控组件，只发出 `change` 事件（不发 `update:value`），因此用 `:value` 配合 `@change` 回写，而不是 `v-model:value`。正确做法（下面完整可运行）：按月把 7 天一组拆成 4～6 个行锚点 `weekValues`，每行 `:value="weekValues[r]"`。点某行某一天时，`@change` 把该行锚点 `weekValues[r]` 改成同一周内的被点日期（该行 7 天列不变、选中高亮移到被点日），同时同步全局 `selectedDate`；外层用自己的月份切换条重算 `weekValues`，因此各行统一关掉内置周导航 `:show-head="false"`。
 
 **Vue 模板**
 
@@ -299,14 +299,14 @@ status: done
       <TiWeeks
         v-for="(anchor, r) in weekValues"
         :key="monthStr + '-' + r"
-        v-model:value="weekValues[r]"
+        :value="weekValues[r]"
         :week-begin="1"
         :today="todayStr"
         :show-head="false"
         :show-time-slots="false"
         :items="monthItems"
         style="flex: 1 1 0"
-        @change="onRowChange" />
+        @change="onRowChange(r, $event)" />
     </div>
   </div>
 </template>
@@ -325,7 +325,7 @@ const weekBegin = 1; // 与各行 :week-begin 保持一致
 const monthStr = computed(() => cursor.value.slice(0, 7)); // "2027-01"
 const monthLabel = computed(() => monthStr.value);
 
-// 把整月覆盖到的每一周起始日（周一）算出来作为各行的 v-model:value
+// 把整月覆盖到的每一周起始日（周一）算出来作为各行的行锚点 value
 const weekValues = ref<string[]>(buildMonthWeekStarts("2027-01", 1));
 
 // 示意业务事项：跨整月传入，TiWeeks 每行只显示落在本行 7 天内的事项
@@ -365,9 +365,11 @@ function shiftMonth(delta: number) {
   rebuildWeeks();
 }
 
-function onRowChange(val: string | Date | number) {
-  // 行内点击只会把该行锚点移到本行周内的一天；这里同步全局选中日期
-  selectedDate.value = typeof val === "string" ? val.slice(0, 10) : ymdOf(val instanceof Date ? val : new Date(val));
+function onRowChange(rowIndex: number, val: string | Date | number) {
+  // 行内点击只会把该行锚点移到本行周内的一天；受控回写该行锚点并同步全局选中日期
+  const day = typeof val === "string" ? val.slice(0, 10) : ymdOf(val instanceof Date ? val : new Date(val));
+  weekValues.value[rowIndex] = day;
+  selectedDate.value = day;
 }
 ```
 
