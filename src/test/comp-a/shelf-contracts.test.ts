@@ -408,18 +408,29 @@ describe('StepA shelf legacy contracts', () => {
     m.done();
   });
 
-  it('A8 TimeSlots & Weeks scaffold text, className/style ignored, native class merged, change never emitted', async () => {
+  it('A8a TimeSlots renders default track, consumes className/style and merges native class', async () => {
     const chg = vi.fn();
-    const m1 = mountApp((Ti as any).TiTimeSlots, { className: 'no-cn', style: { color: 'red' }, class: 'native-x', onChange: chg });
+    const m1 = mountApp((Ti as any).TiTimeSlots, {
+      className: 'has-cn',
+      style: { color: 'red' },
+      class: 'native-x',
+      value: [{ start: '09:00', end: '10:00' }, { start: '10:00', end: '11:00' }],
+      onChange: chg,
+    });
     await flush(20);
-    expect(m1.el.textContent).toContain('This is TiTimeSlots');
+    expect(m1.el.textContent).not.toContain('This is TiTimeSlots');
     const r1 = m1.el.firstElementChild as HTMLElement;
-    expect(r1.className).not.toContain('no-cn');
+    expect(r1.classList.contains('ti-time-slots')).toBe(true);
+    expect(r1.className).toContain('has-cn');
     expect(r1.className).toContain('native-x');
-    expect(r1.getAttribute('style')).toBeNull();
+    expect(r1.getAttribute('style')).toContain('color: red');
+    expect(r1.querySelectorAll('.part-block').length).toBe(2);
     expect(chg).not.toHaveBeenCalled();
     m1.done();
+  });
 
+  it('A8b Weeks scaffold text, className/style ignored, change never emitted', async () => {
+    const chg = vi.fn();
     const m2 = mountApp((Ti as any).TiWeeks, { className: 'no-cn', style: { color: 'red' }, onChange: chg });
     await flush(20);
     expect(m2.el.textContent).toContain('This is TiWeeks');

@@ -1,7 +1,8 @@
-import { TiComInfo, TiComRace } from "@site0/tijs";
-import { App } from "vue";
+import type { App } from "vue";
+import type { TiComInfo } from "../../../_type/core-types";
 import TiTimeSlots from "./TiTimeSlots.vue";
-import { TiTimeSlotsMeta, en_us, zh_cn } from "./ti-time-slots-meta";
+import { TiTimeSlotsMeta } from "./ti-time-slots-meta";
+
 const COM_TYPE = "TiTimeSlots";
 
 const TiTimeSlotsInfo: TiComInfo = {

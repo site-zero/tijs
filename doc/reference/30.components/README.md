@@ -126,7 +126,7 @@ status: done
 - [TiLayoutTabs 标签布局](shelf/ti-layout-tabs.md) —— blocks 互斥切页签的布局容器。
 - [TiCalendar 日历](shelf/ti-calendar.md) —— 受控月视图日期选择。
 - [TiWeeks 周视图](shelf/ti-weeks.md) —— 周视图排程（scaffold 占位）。
-- [TiTimeSlots 时间段视图](shelf/ti-time-slots.md) —— 日时间槽（scaffold 占位）。
+- [TiTimeSlots 日时间槽](shelf/ti-time-slots.md) —— 日内时间块轨道编辑器（三种拖拽手势、可选重叠左缩进）。
 
 ## tile · 小片类
 

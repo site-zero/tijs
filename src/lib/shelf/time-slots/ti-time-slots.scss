@@ -1,5 +1,159 @@
-@use '@site0/tijs/sass/_all.scss' as *;
+@use "@site0/tijs/sass/_all.scss" as *;
 
+//-----------------------------------------------------
+// 容器与轨道
+//-----------------------------------------------------
 .ti-time-slots {
-  // 这里放置控件的样式
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--ti-color-border-thin);
+  border-radius: var(--ti-measure-r-s);
+  color: var(--ti-color-body-f);
+  background: var(--ti-color-card);
+  font-size: var(--ti-fontsz-box);
+  user-select: none;
+
+  > .part-ruler {
+    position: relative;
+    flex: 0 0 auto;
+    width: 52px;
+    height: 100%;
+    border-right: 1px solid var(--ti-color-border-thin);
+    background: var(--ti-color-chute);
+    overflow: hidden;
+    pointer-events: none;
+
+    > .part-tick-label {
+      position: absolute;
+      left: 0;
+      right: 4px;
+      transform: translateY(-50%);
+      text-align: right;
+      font-size: var(--ti-fontsz-table-head);
+      line-height: 1.2;
+      color: var(--ti-color-chute-f);
+      white-space: nowrap;
+
+      &:first-child {
+        transform: translateY(0);
+      }
+    }
+  }
+
+  > .part-track {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+    touch-action: none;
+
+    > .part-grid-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px solid var(--ti-color-border-shallow);
+      pointer-events: none;
+
+      &.is-major {
+        border-top-color: var(--ti-color-border-weak);
+      }
+    }
+  }
+}
+
+//-----------------------------------------------------
+// 时间块与拖拽部位
+//-----------------------------------------------------
+.ti-time-slots > .part-track > .part-block {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 22px;
+  overflow: hidden;
+  border: 1px solid var(--ti-color-primary);
+  border-left-width: 3px;
+  border-radius: var(--ti-measure-r-s);
+  background: var(--ti-color-primary-r);
+  color: var(--ti-color-body-f);
+  touch-action: none;
+  user-select: none;
+
+  > .part-drag-top {
+    flex: 0 0 7px;
+    width: 100%;
+    cursor: grab;
+  }
+
+  > .part-block-body {
+    flex: 1 1 auto;
+    min-height: 8px;
+    padding: 0 6px;
+    overflow: hidden;
+    cursor: grab;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    pointer-events: auto;
+
+    > .part-block-text {
+      font-size: var(--ti-fontsz-box);
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    > .part-block-time {
+      font-size: var(--ti-fontsz-table-head);
+      line-height: 1.25;
+      color: var(--ti-color-chute-f);
+      white-space: nowrap;
+    }
+  }
+
+  > .part-drag-bottom {
+    flex: 0 0 7px;
+    width: 100%;
+    cursor: ns-resize;
+    background: var(--ti-color-selected);
+  }
+
+  &.is-overlap {
+    border-color: var(--ti-color-primary);
+  }
+
+  &.is-dragging {
+    background: var(--ti-color-selected);
+    box-shadow: 0 2px 8px var(--ti-color-mask-thin);
+  }
+
+  &.is-disabled {
+    border-color: var(--ti-color-border-weak);
+    background: var(--ti-color-body);
+    color: var(--ti-color-chute-f);
+    opacity: 0.75;
+  }
+}
+
+.ti-time-slots.is-readonly {
+  .part-block-body,
+  .part-drag-top,
+  .part-drag-bottom {
+    cursor: default;
+  }
+}
+
+.ti-time-slots .part-block.is-disabled {
+  .part-block-body,
+  .part-drag-top,
+  .part-drag-bottom {
+    cursor: not-allowed;
+  }
 }

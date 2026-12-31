@@ -449,7 +449,7 @@ describe("T-INSTALL: 代表性真实 SFC 全局挂载 smoke", () => {
     expect(h0.root.querySelector(".ti-html-frame iframe")).not.toBeNull();
   });
 
-  it("TiWeeks 与 TiTimeSlots scaffold 空配置渲染", async () => {
+  it("TiWeeks scaffold 空配置渲染", async () => {
     const w = await mountRegistered(
       "TiWeeks",
       {},
@@ -459,14 +459,18 @@ describe("T-INSTALL: 代表性真实 SFC 全局挂载 smoke", () => {
     expect(w.root.querySelector(".ti-weeks")?.textContent).toContain(
       "This is TiWeeks"
     );
+  });
 
+  it("TiTimeSlots 空配置渲染时间轨道", async () => {
     const t = await mountRegistered(
       "TiTimeSlots",
       {},
       (app) => installTiComponents(app)
     );
     expectCleanWarnings(t);
-    expect(t.root.querySelector(".ti-time-slots")?.textContent).toContain(
+    expect(t.root.querySelector(".ti-time-slots")).not.toBeNull();
+    expect(t.root.querySelector(".part-track")).not.toBeNull();
+    expect(t.root.querySelector(".ti-time-slots")?.textContent).not.toContain(
       "This is TiTimeSlots"
     );
   });
