@@ -1,4 +1,57 @@
-@use '@site0/tijs/sass/_all.scss' as *;
+@use "@site0/tijs/sass/_all.scss" as *;
 
 .ti-falls {
+  position: relative;
+  box-sizing: border-box;
+
+  &.has-fixed-height {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  &.can-select,
+  &.can-check {
+    user-select: none;
+  }
+
+  &.can-select > .part-falls-body > .part-item {
+    cursor: pointer;
+  }
+}
+
+//-----------------------------------------------------
+// 最短列瀑布布局区
+//-----------------------------------------------------
+.ti-falls > .part-falls-body {
+  position: relative;
+  width: 100%;
+
+  &.is-measuring {
+    opacity: 0;
+  }
+
+  > .part-item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin: 0;
+
+    > .part-item-inner {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid transparent;
+      border-radius: var(--ti-measure-r-s);
+      background-color: var(--ti-color-card);
+      color: var(--ti-color-card-f);
+    }
+
+    &.is-current > .part-item-inner {
+      border-color: var(--ti-color-primary);
+    }
+
+    &.is-checked > .part-item-inner {
+      background-color: var(--ti-color-primary-r);
+      color: var(--ti-color-primary);
+    }
+  }
 }

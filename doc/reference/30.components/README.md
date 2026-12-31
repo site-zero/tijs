@@ -162,7 +162,7 @@ status: done
 - [TiTreeTable 树形表格](view/ti-tree-table.md) —— 树状数据表格。
 - [TiTree 树形结构](view/ti-tree.md) —— 扁平数据建树的树形列表。
 - [TiList 列表](view/ti-list.md) —— 通用纵向选项列表。
-- [TiFalls 瀑布流](view/ti-falls.md) —— 不等高多列瀑布容器（占位骨架）。
+- [TiFalls 瀑布贴](view/ti-falls.md) —— 不等高最短列卡片瀑布流，嵌入与选择契约对齐 TiWall。
 - [TiWall 墙式多列布局](view/ti-wall.md) —— 自适应网格卡片墙。
 - [TiLbsMap 地图](view/ti-lbs-map.md) —— Leaflet 位置地图。
 - [TiProcess 步骤流程](view/ti-process.md) —— 标题、进度、状态列表与日志面板。

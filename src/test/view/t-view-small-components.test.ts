@@ -21,22 +21,36 @@ async function flush(ms = 20) {
   await nextTick(); await new Promise((r) => setTimeout(r, ms)); await nextTick();
 }
 
-describe('TiFalls / TiHtmlPage（修前修后一致）', () => {
-  it('Falls 固定文案不渲染 slot，className 并入根 class、title/style 透传，注册信息匹配', () => {
-    const t = mountComp(TiFalls as any, { className: 'fc', title: 'custom-title', style: { width: '120px' } }, {}, {
-      default: () => h('span', { class: 'slot-child' }, 'SHOULD_NOT_RENDER'),
+describe('TiFalls（最短列瀑布流视图）', () => {
+  it('渲染瀑布卡片而非占位文案，className 与 title/style 透传到根，注册信息去掉 scaffold 且示例有效', async () => {
+    const t = mountComp(TiFalls as any, {
+      className: 'fc',
+      title: 'custom-title',
+      style: { width: '120px' },
+      data: [{ id: 'a', name: 'Alpha' }],
+      comType: 'TiTextSnippet',
+      comConf: { text: '=item.name' },
     });
-    expect(t.el.textContent).toBe('TiFall Components');
+    await flush();
+    expect(t.el.textContent).not.toContain('TiFall Components');
     expect(t.el.querySelector('.slot-child')).toBeNull();
-    const root = t.el.firstElementChild as HTMLElement;
+    const root = t.el.querySelector('.ti-falls') as HTMLElement;
     expect(root.tagName).toBe('DIV');
     expect(root.classList.contains('fc')).toBe(true);
     expect(root.getAttribute('title')).toBe('custom-title');
     expect(root.style.width).toBe('120px');
-    expect((TiFallsInfo as any).tags).toContain('scaffold');
-    expect((TiFallsInfo.exampleProps as any)[0].name).toBe('simple');
+    expect(t.el.querySelectorAll('.part-falls-body > .part-item')).toHaveLength(1);
+    expect(t.el.querySelector('.part-item')?.textContent).toContain('Alpha');
+    expect((TiFallsInfo as any).tags ?? []).not.toContain('scaffold');
+    expect(TiFallsInfo.group).toBe('html-content');
+    expect(TiFallsInfo.defaultProps).toBe('simple');
+    expect((TiFallsInfo.exampleProps as any).map((e: any) => e.name)).toEqual([
+      'simple', 'wall-item', 'fixed-columns', 'empty',
+    ]);
   });
+});
 
+describe('TiHtmlPage（修前修后一致）', () => {
   it('HtmlPage：undefined 渲染 No Conetnt，空串只渲染注释节点；插值与全局组件每次重编译', async () => {
     const t = mountComp(TiHtmlPage as any, { className: 'hp-cls', style: { marginTop: 6 } });
     const root = t.el.querySelector('.ti-html-page') as HTMLElement;

@@ -191,12 +191,17 @@ void dataValidator;
 - **首选**：[TiTree](30.components/view/ti-tree.md)、[TiTreeTable](30.components/view/ti-tree-table.md)（扁平 `id` + `pid`）；普通列表见最小示例。
 - **最小示例**：[TiList 例子](30.components/view/ti-list.md)。
 - **机制**：[use-tree-data](40.features/interaction/use-tree-data.md)、[use-row-indent](40.features/interaction/use-row-indent.md)。
-- **备选/不要走弯路**：`useTreeData` 也支持 `childrenKey` 树；自动加虚拟根；`TiTreeTable` 列编辑 / 拖拽以 `TiTable` 为准（`ing`）；卡片墙 / 瀑布用 [TiWall](30.components/view/ti-wall.md) / [TiFalls](30.components/view/ti-falls.md)（占位），地图 [TiLbsMap](30.components/view/ti-lbs-map.md)。
+- **备选/不要走弯路**：`useTreeData` 也支持 `childrenKey` 树；自动加虚拟根；`TiTreeTable` 列编辑 / 拖拽以 `TiTable` 为准（`ing`）；卡片墙 / 瀑布流见 4.7（固定网格用 [TiWall](30.components/view/ti-wall.md)，不等高最短列用 [TiFalls](30.components/view/ti-falls.md)），地图 [TiLbsMap](30.components/view/ti-lbs-map.md)。
 ### 4.6 加载、空态、进度与流程反馈｜别名：加载中、空态、进度条、流程
 - **首选**：[TiRoadblock](30.components/view/ti-roadblock.md) 占位牌、[TiProgressBar](30.components/tile/ti-progress-bar.md) 进度条、[TiProcess](30.components/view/ti-process.md) 流程 + 日志；加载见最小示例。
 - **最小示例**：[TiLoading 例子](30.components/view/ti-loading.md)。
 - **机制**：[use-icon-text](40.features/shared/use-icon-text.md)。
 - **备选/不要走弯路**：`TiLoading` 无独立 Props，透传 `TiRoadblock`（`mode: "cover"` 等）；`TiProgressBar.value` 按 `range`（默认 `[0,1]`）；列表 / 表格空态默认 `TiRoadblock`，用 `emptyRoadblock` 覆盖。
+### 4.7 卡片墙与不等高瀑布流｜别名：卡片墙、墙贴、瀑布流、瀑布贴、不等高卡片、图文卡片流
+- **首选**：规则行列网格 / 纵向列表墙贴用 [TiWall](30.components/view/ti-wall.md)；不等高卡片最短列瀑布流用 [TiFalls](30.components/view/ti-falls.md)。
+- **最小示例**：[TiFalls 例子](30.components/view/ti-falls.md#例子)（`columns` / `minColumnWidth` / `gap` 调布局，`wallItem` 定制卡片）；[TiWall 例子](30.components/view/ti-wall.md)。
+- **机制**：[use-selectable](40.features/interaction/use-selectable.md)（两者共用 `data`/`vars`/`wallItem` 与 `select`/`open` 契约）。
+- **备选/不要走弯路**：`TiFalls` 无内置无限滚动（滚动到底自行追加 `data`），也不支持 `TiWall` 的 `layoutHint` / `mode`；要触发点选需传 `canSelect: true`。
 ## 5. 事件与样式
 ### 5.1 监听值变化与事件回写（@change / fire / 事件适配）｜别名：事件、监听、值变化、回写
 - **首选**：输入类「受控 `value` + `@change`」；容器用 `events`；入口 [事件绑定](10.concepts/03-event-binding.md)、[共享 Props](10.concepts/02-common-props.md)。

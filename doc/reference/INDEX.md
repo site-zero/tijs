@@ -137,7 +137,7 @@ status: done
 
 ### view · 视图类
 
-- `30.components/view/ti-falls.md` — TiFalls 瀑布贴 — 模块：src/lib/view/falls — 关键词：瀑布贴, falls, TiFalls, waterfall, 瀑布流, 视图
+- `30.components/view/ti-falls.md` — TiFalls 瀑布贴 — 模块：src/lib/view/falls — 关键词：瀑布贴, falls, TiFalls, 瀑布流, waterfall, 最短列, columns, minColumnWidth, wallItem, 不等高卡片, 多选
 - `30.components/view/ti-html-page.md` — TiHtmlPage HTML页面 — 模块：src/lib/view/html-page — 关键词：html, htmlpage, TiHtmlPage, 页面, 模板渲染, 动态组件, 视图
 - `30.components/view/ti-lbs-map.md` — TiLbsMap 地图 — 模块：src/lib/view/lbs-map — 关键词：地图, lbs, TiLbsMap, 经纬度, leaflet, 定位, 标记点, 视图
 - `30.components/view/ti-list.md` — TiList 列表 — 模块：src/lib/view/list — 关键词：列表, list, TiList, 选项列表, 单选, 多选, 树形列表, 视图

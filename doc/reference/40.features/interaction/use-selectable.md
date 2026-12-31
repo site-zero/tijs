@@ -23,6 +23,7 @@ status: draft
   - 注意：`src/lib/view/tree-table/use-tree-table.ts:16-23` 只是 import 了选择相关符号的**空壳（未实际调用 `useSelectable`）**，不是 `useSelectable` 的消费方（旧文档把 `use-tree-table.ts` 列作消费方属于把 import 当成消费，`T04-F19`）。
 - **`TiTree`（经 `TiList` 间接生效）**：树内部由 `TiList` 渲染行选择，选择 Props 支持以 `TreeProps` 实际继承的子集为准。
 - **`TiWall`（公开支持）**：`WallProps` 继承 `SelectableProps`（`ti-wall-types.ts:23`），内部经 `use-wall.ts:29` 直调。
+- **`TiFalls`（公开支持）**：`FallsProps` 继承 `SelectableProps`，内部在 `use-falls.ts` 直接调用 `useSelectable`，选择模型、`select` 载荷与 `canSelect`/`fuse` 门控均对齐 `TiWall`。
 - **`TiSwitcher`（只部分公开支持 `SelectableProps`！）**：`TiSwitcher` 确实调用 `useSelectable`（`use-switcher.ts:129-152`），但公开的 `SwitcherProps` 只从 `SelectableProps` Pick 了 `minChecked` 和 `maxChecked`（再加自身的 `multi`）（`ti-switcher-types.ts:11-13`）。hook 内部固定写死 `getId: 'value'`，`canSelect`/`showChecker` 由 `readonly` 推导，**不采用外部传的 `SelectableProps` 其余字段**。因此在 `TiSwitcher` 配置里写 `checkedIds`、`currentId`、`canSelect` 等 `SelectableProps` 字段**不会生效**；能用 `TiSwitcher` 公开控制的选区相关 prop 是 `multi`、`minChecked`、`maxChecked`（以及按 `value` 读取的选项数据）。
 
 ## 输入 Props
@@ -137,5 +138,6 @@ export function demoSelectable(list: { id: string; name: string }[]) {
   - [TiTable 表格](../../30.components/view/ti-table.md)
   - [TiTreeTable 树状表格](../../30.components/view/ti-tree-table.md)
   - [TiWall 墙贴](../../30.components/view/ti-wall.md)
+  - [TiFalls 瀑布贴](../../30.components/view/ti-falls.md)
   - [TiSwitcher 开关组](../../30.components/input/ti-switcher.md)
   - [use-std-list-item 列表项标准化](use-std-list-item.md)

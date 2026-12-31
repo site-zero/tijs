@@ -22,6 +22,8 @@ status: draft
 
 源码目录：`src/lib/view/wall/`。
 
+与瀑布流的分工：`TiWall` 做规则行列网格（或 `mode="list"` 纵向列表）；卡片高度不一、希望按当前最短列紧凑落位时用姊妹控件 [TiFalls 瀑布贴](ti-falls.md)——`TiFalls` 复用本篇的 `data` / `vars` / `wallItem` / 选择与 `select`/`open` 契约，布局参数改用 `columns` / `minColumnWidth` / `gap`。
+
 ## 例子
 
 最小可用配置如下，JSON（`comConf`）与 Vue 标签两种写法 props 严格等价（均已通过挂载 smoke 与 `vue-tsc` 核验）：
@@ -282,6 +284,7 @@ status: draft
   - `src/lib/view/wall/TiWall.vue` —— 网格、选区与卡片插槽模板。
   - `src/lib/view/wall/use-wall.ts` —— 卡片构建、选区与事件分发。
 - **相关文档**
+  - 不等高瀑布流：[TiFalls 瀑布贴](ti-falls.md)。
   - 纵向列表：[ti-list](ti-list.md)。
   - 网格布局特性：[use-grid-layout](../../40.features/interaction/use-grid-layout.md)。
   - 选择特性：[use-selectable](../../40.features/interaction/use-selectable.md)。
