@@ -29,7 +29,9 @@ hook 本身的 API、组件入口与坑点。
   `fixedOptions`、`showCleanOption`、`clearOptionItem*`、`optionKeepRaw` 等字段（具体子集以组件源码为准）。
   组件差异：`TiDropTag` 未继承 `lookup`，`optionFilter: "lookup"` 会退化为恒真；`TiMultiDroplist` 内部加载
   选项时没有向本 hook 提供 hint，`"lookup"` 拿到的是空串（默认规则 `*~value` / `*~text` 是 contains，
-  空串会全部命中，等于不过滤）；`TiDroplist` 的 `lookup` 默认 `["=text", "=value"]`。
+  空串会全部命中，等于不过滤）；`TiDroplist` 的 `lookup` 默认 `["=text", "=value"]`；`TiInputPicker`
+  对对话框本地候选直接调用 `useOptionsFilter`（`optionFilter`/`optionFilterVars`/`fixedOptions` 生效，
+  不拼 `showCleanOption` 清除行），同时把过滤与显示属性传给内部 `TiInput`。
 - **嵌套配置可用**：`TiInputNumUnit` 的 `units`（`Omit<InputBoxProps, "value">`）会 `v-bind` 给内部
   `TiInput`，可在里面写 `optionFilter` 等；组件顶层不声明。
 - **未接线，不要依赖**：`TiInputMultiLines` 的 `inputConfig` 类型上是 `Omit<InputBoxProps, "value">`，
@@ -265,8 +267,9 @@ const filter = useOptionsFilter(
 
 - **与 `useBoxOptionsData`**：box3 下拉体系的完整链路是
   `useDict` 取字典 → `reloadOptioinsData` 加载并按 `optionKeepRaw` 决定原始行 / 标准项 →
-  `filterOptionsData` 由本 hook 过滤拼装。`TiInput`、`TiDroplist`、`TiInputCode`、`TiInputPicker` 走这条链路；
-  `TiDropTag`、`TiMultiDroplist` 也用 `useBoxOptionsData`。见源码
+  `filterOptionsData` 由本 hook 过滤拼装。`TiInput`、`TiDroplist`、`TiInputCode` 走这条链路；
+  `TiInputPicker` 的对话框本地候选直接调用 `useOptionsFilter.createFilter()` 过滤原始行（不走 box3
+  异步字典装载）；`TiDropTag`、`TiMultiDroplist` 也用 `useBoxOptionsData`。见源码
   `src/lib/input/box3/_fea/use-box-options-data.ts`。
 - **与 `useOptionItem`**：[use-option-item](./use-option-item.md) 在拼装后的列表上做索引、查找与
   `toOptionItem` 转换；`showCleanOption` 占首位时它的默认索引是 0。

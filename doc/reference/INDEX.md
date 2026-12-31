@@ -95,7 +95,7 @@ status: done
 - `30.components/input/ti-droplist.md` — TiDroplist 下拉列表 — 模块：src/lib/input/droplist — 关键词：下拉列表, 下拉选择, dropdown, droplist, TiDroplist, 单选下拉, 选项过滤, optionFilter, optionKeepRaw, 级联, 联动, 二级下拉
 - `30.components/input/ti-multi-droplist.md` — TiMultiDroplist 多选下拉框 — 模块：src/lib/input/multi-droplist — 关键词：多选, 下拉框, multi-droplist, TiMultiDroplist, 标签多选, 选项过滤, INPUT, optionFilter, optionKeepRaw, 级联, 联动, 二级下拉
 - `30.components/input/ti-input-combo.md` — TiInputCombo 复合输入框 — 模块：src/lib/input/combo — 关键词：复合输入, 自动补全, combo, TiInputCombo, 下拉建议, 模糊匹配, INPUT, optionFilter, 选项过滤, 动态选项, 级联, 联动
-- `30.components/input/ti-input-picker.md` — TiInputPicker 挑选输入框 — 模块：src/lib/input/picker — 关键词：挑选, 弹窗选择, picker, TiInputPicker, 模态选择, scaffold, INPUT, 选项过滤, optionFilter, optionKeepRaw, 级联, 联动
+- `30.components/input/ti-input-picker.md` — TiInputPicker 挑选输入框 — 模块：src/lib/input/picker — 关键词：挑选, 弹窗选择, picker, TiInputPicker, 模态选择, query, valueType, multi, 分页选择, 远程搜索, INPUT, 选项过滤
 - `30.components/input/ti-transfer.md` — TiTransfer 穿梭框 — 模块：src/lib/input/transfer — 关键词：穿梭框, transfer, TiTransfer, 双栏选择, 候选列表, 已选列表, INPUT
 - `30.components/input/ti-input-date.md` — TiInputDate 日期选择 — 模块：src/lib/input/date — 关键词：日期, 日历, date, TiInputDate, 日期选择, 日历浮层, INPUT
 - `30.components/input/ti-input-date-range.md` — TiInputDateRange 日期范围 — 模块：src/lib/input/date-range — 关键词：日期范围, 区间, date-range, TiInputDateRange, 起止日期, 比较条件, INPUT

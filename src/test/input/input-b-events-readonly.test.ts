@@ -141,18 +141,30 @@ function transferSelBarItems(rootVnode: any) {
 }
 
 describe("T-INPUT-B File 1: Picker, Transfer, MultiDroplist", () => {
-  it("StepA Picker click:prefix-icon emits once with zero args on click mode", async () => {
-    const iconArgs: any[][] = [];
-    const { el } = mountComp(TiInputPicker, {
-      value: "abc",
-      prefixIcon: "fas-star",
-      prefixIconFor: "click",
-      "onClick:prefix-icon": (...args: any[]) => iconArgs.push(args),
-    });
+  it("StepA Picker resolves value display text and readonly blocks suffix dialog", async () => {
+    const value = ref("cow");
+    const readonly = ref(false);
+    const { el } = mountComp(TiInputPicker, () => ({
+      value: value.value,
+      options: MD_OPTIONS,
+      readonly: readonly.value,
+    }));
     await flush(20);
-    clickLeft(el.querySelector(".icon-part.at-prefix")!);
+    const input = el.querySelector("input") as HTMLInputElement;
+    expect(input.value).toBe("Cow");
+    clickLeft(el.querySelector(".icon-part.at-suffix")!);
     await flush(20);
-    expect(iconArgs).toStrictEqual([[]]);
+    const dialog = document.querySelector(".ti-input-picker-dialog");
+    expect(dialog).not.toBeNull();
+    (document.querySelector(".ti-input-picker-dialog a.part-cancel") as HTMLElement).click();
+    await flush(20);
+    expect(document.querySelector(".ti-input-picker-dialog")).toBeNull();
+    readonly.value = true;
+    await flush(20);
+    clickLeft(el.querySelector(".icon-part.at-suffix")!);
+    await flush(20);
+    expect(document.querySelector(".ti-input-picker-dialog")).toBeNull();
+    expect(input.readOnly).toBe(true);
   });
 
   it("StepA MultiDroplist cancel rolls back staged selection without change", async () => {
@@ -381,13 +393,12 @@ describe("T-INPUT-B File 1: Picker, Transfer, MultiDroplist", () => {
     expect(sortOut).toStrictEqual([["a", "c", "b"], ["a", "b", "c"], []]);
   });
 
-  it("StepB Picker explicitly forwards box3 change once with exact payload", async () => {
+  it("StepB Picker normalizes manual change into encoded value contract", async () => {
     const changes: any[] = [];
-    const valChanges: any[] = [];
     const { el } = mountComp(TiInputPicker, {
       value: "abc",
+      valueType: "str",
       onChange: (v: any) => changes.push(v),
-      onValueChange: (v: any) => valChanges.push(v),
     });
     await flush(20);
     const input = el.querySelector("input") as HTMLInputElement;
@@ -397,7 +408,20 @@ describe("T-INPUT-B File 1: Picker, Transfer, MultiDroplist", () => {
       await flush(20);
     }
     expect(changes).toStrictEqual(["xyz", "", "42"]);
-    expect(valChanges).toStrictEqual(["xyz", "", "42"]);
+
+    const arrChanges: any[] = [];
+    const arr = mountComp(TiInputPicker, {
+      value: [],
+      valueType: "array",
+      multi: true,
+      onChange: (v: any) => arrChanges.push(v),
+    });
+    await flush(20);
+    const arrInput = arr.el.querySelector("input") as HTMLInputElement;
+    arrInput.value = "a, b";
+    arrInput.dispatchEvent(new Event("change", { bubbles: true }));
+    await flush(20);
+    expect(arrChanges).toStrictEqual([["a, b"]]);
   });
 
   it("StepB Transfer readonly blocks every mutation entry and reacts to dynamic toggle", async () => {

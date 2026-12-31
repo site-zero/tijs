@@ -79,7 +79,7 @@ status: done
 - [TiDroplist 下拉列表](input/ti-droplist.md) —— 只读下拉单选。
 - [TiMultiDroplist 多选下拉框](input/ti-multi-droplist.md) —— 标签形式的多选下拉。
 - [TiInputCombo 复合输入框](input/ti-input-combo.md) —— 可输入触发选项的组合框。
-- [TiInputPicker 挑选输入框](input/ti-input-picker.md) —— 弹出面板选择（scaffold 占位）。
+- [TiInputPicker 挑选输入框](input/ti-input-picker.md) —— 点击后缀弹模态对话框挑选，支持本地 options 与远程 query 分页、单/多选与表格列。
 - [TiTransfer 穿梭框](input/ti-transfer.md) —— 左右两栏候选与已选穿梭。
 - [TiInputDate 日期选择](input/ti-input-date.md) —— 日历日期选择。
 - [TiInputDateRange 日期范围](input/ti-input-date-range.md) —— 日期区间选择。

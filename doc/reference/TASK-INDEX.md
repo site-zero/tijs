@@ -128,10 +128,10 @@ export const amountFields: FieldRefer[] = [
 - **日内时间段拖拽编排（排班时段、预约占用段、连续吸附顺延、重叠时段缩进）**：用 [TiTimeSlots 日时间槽](30.components/shelf/ti-time-slots.md)（`step` 吸附、`overlap` 重叠控制、拖上部/中间/下沿三种手势；受控 `value` 配 `change` 回写）。
 - **备选/不要走弯路**：区间不是两个日期框；解析按 `timezone` / `valueTimezone`；清空发 `null`；跨天时间块或选单个时刻不要用 `TiTimeSlots`（单时刻用 `TiInputTime`）；[TiWeeks](30.components/shelf/ti-weeks.md) 仍为 scaffold 占位。
 ### 3.4 单选、多选、开关与穿梭（选项组）｜别名：单选、多选、开关、穿梭框
-- **首选**：竖排多选 [TiCheckList](30.components/input/ti-check-list.md)；横排 [TiSwitcher](30.components/input/ti-switcher.md)；布尔 [TiToggle](30.components/input/ti-toggle.md) / [TiCheck](30.components/input/ti-check.md)；多选下拉 [TiMultiDroplist](30.components/input/ti-multi-droplist.md)；左右对照 [TiTransfer](30.components/input/ti-transfer.md)；紧凑切换 [TiDropTag](30.components/action/ti-drop-tag.md)；竖排单选见最小示例。
+- **首选**：竖排多选 [TiCheckList](30.components/input/ti-check-list.md)；横排 [TiSwitcher](30.components/input/ti-switcher.md)；布尔 [TiToggle](30.components/input/ti-toggle.md) / [TiCheck](30.components/input/ti-check.md)；多选下拉 [TiMultiDroplist](30.components/input/ti-multi-droplist.md)；左右对照 [TiTransfer](30.components/input/ti-transfer.md)；紧凑切换 [TiDropTag](30.components/action/ti-drop-tag.md)；候选多需弹窗检索/分页/表格列判断用 [TiInputPicker](30.components/input/ti-input-picker.md)；竖排单选见最小示例。
 - **最小示例**：[TiRadioList 例子](30.components/input/ti-radio-list.md)。
 - **机制**：[use-boolean-input](40.features/value/use-boolean-input.md)。
-- **备选/不要走弯路**：`TiCheck` / `TiToggle` 的 `values` = `[假值, 真值]`；`TiMultiDroplist` 遮罩提交暂存、清除在值非 `null` 时发 `null`、取消只回滚不 `change`；`TiTransfer` 非只读立即 `change`（只读已全入口防守）；[TiInputPicker](30.components/input/ti-input-picker.md) 为薄包装 / scaffold（`change` 已显式转发，`dialog` 仍未接线）。
+- **备选/不要走弯路**：`TiCheck` / `TiToggle` 的 `values` = `[假值, 真值]`；`TiMultiDroplist` 遮罩提交暂存、清除在值非 `null` 时发 `null`、取消只回滚不 `change`；`TiTransfer` 非只读立即 `change`（只读已全入口防守）；`TiInputPicker` 是「TiInput + 模态框（搜索 + List/Table + 可选 Pager）」：本地 `options` 无分页器、`query` 模式有分页器，`str` 多选用半角逗号拼合、`array` 输出数组，确认才提交（手输另按文本规则编码），区别于轻量下拉 `TiDroplist`。
 ### 3.5 表单校验、必填与错误提示｜别名：表单校验、必填、校验规则
 **按校验时机选链**：字段值变更时校验与提交前数据校验是两条不同执行链，`minLen/maxLen` 只在 `useDataValidate` 链执行。
 

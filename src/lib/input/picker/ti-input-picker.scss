@@ -1,0 +1,191 @@
+@use "@site0/tijs/sass/_all.scss" as *;
+
+//-----------------------------------------------------
+// 输入框容器
+//-----------------------------------------------------
+.ti-input-picker {
+  display: block;
+  width: 100%;
+}
+
+//-----------------------------------------------------
+// 对话框遮罩与定位
+//-----------------------------------------------------
+.ti-input-picker-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: $z-top;
+  display: flex;
+  background-color: var(--ti-color-mask-thin);
+
+  &[modal-at="center"],
+  &[modal-at="free"] {
+    justify-content: center;
+    align-items: center;
+  }
+  &[modal-at="top"] {
+    justify-content: center;
+    align-items: flex-start;
+  }
+  &[modal-at="bottom"] {
+    justify-content: center;
+    align-items: flex-end;
+  }
+  &[modal-at="left"],
+  &[modal-at="left-top"],
+  &[modal-at="bottom-left"] {
+    justify-content: flex-start;
+    align-items: center;
+  }
+  &[modal-at="left-top"] {
+    align-items: flex-start;
+  }
+  &[modal-at="bottom-left"] {
+    align-items: flex-end;
+  }
+  &[modal-at="right"],
+  &[modal-at="right-top"],
+  &[modal-at="bottom-right"] {
+    justify-content: flex-end;
+    align-items: center;
+  }
+  &[modal-at="right-top"] {
+    align-items: flex-start;
+  }
+  &[modal-at="bottom-right"] {
+    align-items: flex-end;
+  }
+}
+
+//-----------------------------------------------------
+// 对话框主体
+//-----------------------------------------------------
+.ti-input-picker-dialog {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: var(--ti-color-card);
+  color: var(--ti-color-body-f);
+  border-radius: var(--ti-measure-r-m, 6px);
+  box-shadow: 0 6px 28px var(--ti-color-mask-bushy);
+
+  > .part-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.7em 1em;
+    border-bottom: 1px solid var(--ti-color-border-thin);
+
+    > .part-title-icon {
+      display: inline-flex;
+      align-items: center;
+      color: var(--ti-color-primary);
+    }
+    > .part-title {
+      flex: 1 1 auto;
+      font-weight: bold;
+    }
+    > .part-close {
+      flex: 0 0 auto;
+      border: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font-size: 1.1em;
+      padding: 0.2em;
+    }
+  }
+
+  > .part-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    padding: 0.8em 1em 0;
+    overflow: hidden;
+
+    > .part-search {
+      flex: 0 0 auto;
+
+      > .part-search-input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.5em 0.7em;
+        border: 1px solid var(--ti-color-border-thin);
+        border-radius: 4px;
+        background-color: var(--ti-color-card);
+        color: inherit;
+        font-size: inherit;
+        outline: none;
+
+        &:focus {
+          border-color: var(--ti-color-primary);
+        }
+      }
+    }
+
+    > .part-view {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--ti-color-border-thin);
+
+      > .ti-list,
+      > .ti-table {
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+
+      .empty-tip {
+        display: none;
+      }
+    }
+
+    > .part-status {
+      flex: 0 0 auto;
+      min-height: 1.8em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8em;
+      font-size: 0.9em;
+
+      .part-error {
+        color: var(--ti-color-danger, var(--ti-color-warn));
+      }
+      .part-loading,
+      .part-empty {
+        opacity: 0.75;
+      }
+    }
+
+    > .part-pager {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: center;
+      padding-bottom: 0.2em;
+    }
+  }
+
+  > .part-foot {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    padding: 0.6em 1em;
+    background-color: var(--ti-color-body);
+    border-top: 1px solid var(--ti-color-border-thin);
+
+    > .at-right {
+      display: flex;
+      align-items: center;
+      gap: 0.6em;
+    }
+  }
+}

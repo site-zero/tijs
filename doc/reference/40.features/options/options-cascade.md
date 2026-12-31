@@ -602,8 +602,10 @@ const cate1Field: FormField = {
   `["=text", "=value"]`。见 [TiDroplist](../../30.components/input/ti-droplist.md)。
 - **`TiInputCode`**：`InputCodeProps = InputBoxProps & {...}`，过滤字段随 `InputConfig` 透传给内部 `TiInput`。
   见 [TiInputCode](../../30.components/input/ti-input-code.md)。
-- **`TiInputPicker`**：`InputPickerProps = InputBoxProps & { dialog }`，`v-bind` 透传给内部 `TiInput`。
-  见 [TiInputPicker](../../30.components/input/ti-input-picker.md)。
+- **`TiInputPicker`**：`InputPickerProps = Omit<InputBoxProps, "valueType"> & {...}`。对话框本地候选直接在
+  数组 `options` 原始行上用 `useOptionsFilter` 的 `optionFilter`/`optionFilterVars`/`fixedOptions` 预过滤，
+  自定义字段不会因字典转标准项丢失（对话框不插入 `value:null` 清除行，清空用底部「清除选择」按钮）；
+  `options` 与过滤属性同时按优先级传给内部 `TiInput`。见 [TiInputPicker](../../30.components/input/ti-input-picker.md)。
 - **`TiDropTag`**：`DropTagProps` 显式 `Pick` 了 `BoxOptionsDataProps` 的 8 个字段（`fixedOptions`、
   `optionFilter`、`optionFilterVars`、`optionKeepRaw`、`showCleanOption`、`clearOptionItemIcon/Text/Style`）。
   未继承 `lookup`，所以 `optionFilter: "lookup"` 不可用；按自定义字段过滤要 `optionKeepRaw: true`。

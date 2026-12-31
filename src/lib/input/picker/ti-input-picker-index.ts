@@ -1,9 +1,8 @@
-import { App } from 'vue';
-import { TiComInfo, TiComRace } from '../../../_type';
-import { COM_TYPES } from '../../lib-com-types';
-import TiInputPicker from './TiInputPicker.vue';
-import example from './example';
-import { TiInputPickerMeta, en_us, zh_cn } from "./ti-input-picker-meta";
+import type { App } from "vue";
+import type { TiComInfo } from "../../../_type/core-types";
+import TiInputPicker from "./TiInputPicker.vue";
+import { TiInputPickerMeta } from "./ti-input-picker-meta";
+
 const COM_TYPE = "TiInputPicker";
 
 const TiInputPickerInfo: TiComInfo = {
@@ -14,5 +13,5 @@ const TiInputPickerInfo: TiComInfo = {
   },
 };
 
-export * from './ti-input-picker-types';
+export * from "./ti-input-picker-types";
 export { TiInputPicker, TiInputPickerInfo };
