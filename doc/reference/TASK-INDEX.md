@@ -126,7 +126,8 @@ export const amountFields: FieldRefer[] = [
 - **机制**：[use-input-range-api](40.features/range/use-input-range-api.md)、[DateTime](20.core-utils/110-datetime.md)（占位符非 moment / dayjs）。
 - **Calendar 严格返回值（可选）**：默认 change 保持 legacy（字符串月日不强制补零）；需严格按 valueType 返回 str/date/ms 与标准补零时给 [TiCalendar](30.components/shelf/ti-calendar.md) 传 valueTypeStrict: true（关键词：valueTypeStrict、Calendar 补零、valueType 严格返回）。
 - **日内时间段拖拽编排（排班时段、预约占用段、连续吸附顺延、重叠时段缩进）**：用 [TiTimeSlots 日时间槽](30.components/shelf/ti-time-slots.md)（`step` 吸附、`overlap` 重叠控制、拖上部/中间/下沿三种手势；受控 `value` 配 `change` 回写）。
-- **备选/不要走弯路**：区间不是两个日期框；解析按 `timezone` / `valueTimezone`；清空发 `null`；跨天时间块或选单个时刻不要用 `TiTimeSlots`（单时刻用 `TiInputTime`）；[TiWeeks](30.components/shelf/ti-weeks.md) 仍为 scaffold 占位。
+- **周日程与周排程视图（一周从任意天开始、全天事项拖拽/删除、按日时间槽、多行拼月历）**：用 [TiWeeks 周视图](30.components/shelf/ti-weeks.md)（`weekBegin` 0–6 默认周日、`#all-day`/`allDayCom` 覆盖上半区、`timeSlotsProps`/`dayTimeSlots` 供给下半区 `TiTimeSlots`、`showTimeSlots: false` 多行拼月历；受控 `items`/`value`/`dayTimeSlots` 需监听事件回写）。
+- **备选/不要走弯路**：区间不是两个日期框；解析按 `timezone` / `valueTimezone`；清空发 `null`；跨天时间块或选单个时刻不要用 `TiTimeSlots`（单时刻用 `TiInputTime`）；单周排程用 `TiWeeks` 而非多行月历 `TiCalendar`。
 ### 3.4 单选、多选、开关与穿梭（选项组）｜别名：单选、多选、开关、穿梭框
 - **首选**：竖排多选 [TiCheckList](30.components/input/ti-check-list.md)；横排 [TiSwitcher](30.components/input/ti-switcher.md)；布尔 [TiToggle](30.components/input/ti-toggle.md) / [TiCheck](30.components/input/ti-check.md)；多选下拉 [TiMultiDroplist](30.components/input/ti-multi-droplist.md)；左右对照 [TiTransfer](30.components/input/ti-transfer.md)；紧凑切换 [TiDropTag](30.components/action/ti-drop-tag.md)；候选多需弹窗检索/分页/表格列判断用 [TiInputPicker](30.components/input/ti-input-picker.md)；竖排单选见最小示例。
 - **最小示例**：[TiRadioList 例子](30.components/input/ti-radio-list.md)。

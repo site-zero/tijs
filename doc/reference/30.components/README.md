@@ -125,7 +125,7 @@ status: done
 - [TiLayoutGrid 栅格布局](shelf/ti-layout-grid.md) —— schema 加 blocks、可拖拽调宽的整页栅格骨架。
 - [TiLayoutTabs 标签布局](shelf/ti-layout-tabs.md) —— blocks 互斥切页签的布局容器。
 - [TiCalendar 日历](shelf/ti-calendar.md) —— 受控月视图日期选择。
-- [TiWeeks 周视图](shelf/ti-weeks.md) —— 周视图排程（scaffold 占位）。
+- [TiWeeks 周视图](shelf/ti-weeks.md) —— 周日程排程（上半区全天事项拖拽/删除与插槽/组件覆盖，下半区复用 TiTimeSlots，可关闭拼月历）。
 - [TiTimeSlots 日时间槽](shelf/ti-time-slots.md) —— 日内时间块轨道编辑器（三种拖拽手势、可选重叠左缩进）。
 
 ## tile · 小片类

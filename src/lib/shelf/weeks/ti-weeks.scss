@@ -1,5 +1,274 @@
-@use '@site0/tijs/sass/_all.scss' as *;
+@use "@site0/tijs/sass/_all.scss" as *;
 
+//-----------------------------------------------------
+// 容器与顶栏
+//-----------------------------------------------------
 .ti-weeks {
-  // 这里放置控件的样式
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--ti-color-border-thin);
+  border-radius: var(--ti-measure-r-s);
+  background: var(--ti-color-card);
+  color: var(--ti-color-body-f);
+  font-size: var(--ti-fontsz-box);
+
+  > .part-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--ti-color-border-thin);
+    background: var(--ti-color-chute);
+  }
+
+  .part-head-default {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .part-nav-btns {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+  }
+
+  .part-nav-btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    min-width: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--ti-color-border-thin);
+    border-radius: var(--ti-measure-r-s);
+    background: var(--ti-color-card);
+    color: var(--ti-color-body-f);
+    font-size: var(--ti-fontsz-table-head);
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+
+    &:hover {
+      border-color: var(--ti-color-primary);
+      color: var(--ti-color-primary);
+    }
+  }
+
+  .part-range-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: right;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+//-----------------------------------------------------
+// 7 列网格与日期列头
+//-----------------------------------------------------
+.ti-weeks > .part-body {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-width: 0;
+  min-height: 0;
+
+  > .part-day {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    border-right: 1px solid var(--ti-color-border-thin);
+    background: var(--ti-color-card);
+
+    &:last-child {
+      border-right: none;
+    }
+
+    &.is-selected > .part-day-head {
+      background: var(--ti-color-primary-r);
+      box-shadow: inset 0 -2px 0 var(--ti-color-primary);
+
+      > .part-day-num,
+      > .part-weekday {
+        color: var(--ti-color-primary);
+      }
+    }
+
+    &.is-today > .part-day-head > .part-day-num {
+      border-color: var(--ti-color-primary);
+      color: var(--ti-color-primary);
+    }
+  }
+}
+
+.ti-weeks .part-day-head {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--ti-color-border-shallow);
+  background: var(--ti-color-chute);
+  cursor: pointer;
+  user-select: none;
+
+  > .part-weekday {
+    max-width: 100%;
+    font-size: var(--ti-fontsz-table-head);
+    line-height: 1.2;
+    color: var(--ti-color-chute-f);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  > .part-day-num {
+    min-width: 24px;
+    padding: 1px 6px;
+    border: 1px solid transparent;
+    border-radius: var(--ti-measure-r-s);
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  &:hover {
+    background: var(--ti-color-selected);
+  }
+}
+
+//-----------------------------------------------------
+// 上半区：全天事项与覆盖容器
+//-----------------------------------------------------
+.ti-weeks .part-all-day {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 40px;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 2px 2px;
+  box-sizing: border-box;
+
+  // 自定义覆盖内容默认顶对齐按自然高度堆叠，避免子组件自带 flex:1 拉满整列高度
+  > * {
+    flex: 0 0 auto;
+    max-width: 100%;
+  }
+
+  > .part-all-day-list {
+    flex: 1 1 auto;
+    min-height: 36px;
+    min-width: 0;
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+
+  .part-all-day-item {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 2px 2px;
+    padding: 3px 4px 3px 7px;
+    border: 1px solid var(--ti-color-border-shallow);
+    border-left: 3px solid var(--ti-color-primary);
+    border-radius: var(--ti-measure-r-s);
+    background: var(--ti-color-card);
+    font-size: var(--ti-fontsz-table-head);
+    line-height: 1.25;
+    cursor: default;
+
+    &.is-draggable {
+      cursor: grab;
+    }
+
+    > .part-item-icon {
+      flex: 0 0 auto;
+      font-size: 11px;
+      color: var(--ti-color-primary);
+    }
+
+    > .part-item-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > .part-item-remove {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: none;
+      border-radius: var(--ti-measure-r-s);
+      background: transparent;
+      color: var(--ti-color-chute-f);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--ti-color-danger-r);
+        color: var(--ti-color-danger);
+      }
+    }
+
+    &.as-sortable-ghost {
+      opacity: 0.5;
+      background: var(--ti-color-selected);
+    }
+
+    &.as-sortable-chosen {
+      border-color: var(--ti-color-primary);
+    }
+  }
+}
+
+//-----------------------------------------------------
+// 下半区：日时间轨道容器
+//-----------------------------------------------------
+.ti-weeks .part-day-slots {
+  flex: 1.6 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: 2px 2px 4px;
+  box-sizing: border-box;
+
+  > .ti-time-slots {
+    flex: 1 1 0;
+    min-height: 0;
+
+    // 七列并排时刻度栏收窄，给时间块主体留出可读宽度（文字仍右对齐不裁切）
+    > .part-ruler {
+      width: 38px;
+
+      > .part-tick-label {
+        right: 3px;
+      }
+    }
+  }
 }

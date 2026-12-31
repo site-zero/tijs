@@ -116,7 +116,7 @@ status: done
 - `30.components/shelf/ti-layout-grid.md` — TiLayoutGrid 栅格布局 — 模块：src/lib/shelf/layout — 关键词：栅格布局, layout grid, TiLayoutGrid, 区块布局, 可拖拽, schema, SHELF
 - `30.components/shelf/ti-layout-tabs.md` — TiLayoutTabs 标签布局 — 模块：src/lib/shelf/layout — 关键词：标签布局, layout tabs, TiLayoutTabs, 页签容器, 多视图切换, SHELF
 - `30.components/shelf/ti-calendar.md` — TiCalendar 日历 — 模块：src/lib/shelf/calendar — 关键词：日历, calendar, TiCalendar, 日期选择, 月视图, 日期格, SHELF
-- `30.components/shelf/ti-weeks.md` — TiWeeks 周视图 — 模块：src/lib/shelf/weeks — 关键词：周视图, weeks, TiWeeks, 周排程, 日历周, SHELF, scaffold
+- `30.components/shelf/ti-weeks.md` — TiWeeks 周视图 — 模块：src/lib/shelf/weeks — 关键词：周视图, weeks, TiWeeks, 周日程, 周排程, weekBegin, allDayCom, 全天事项拖拽, showTimeSlots, 拼月历
 - `30.components/shelf/ti-time-slots.md` — TiTimeSlots 日时间槽 — 模块：src/lib/shelf/time-slots — 关键词：日时间槽, time slots, TiTimeSlots, 时间段拖拽, 排班时段, 预约时段, 时间块重叠, step, overlap, SHELF
 
 ### tile · 小片类

@@ -202,7 +202,7 @@ status: done
 ## 总结
 
 `TiCalendar` 是受控的月视图日历，负责「选哪一天」。需要带输入框 + 弹层的完整日期录入时，
-由上层日期类输入控件组合它；需要按周排程时看 `TiWeeks`（目前为骨架占位），编辑一天内的
+由上层日期类输入控件组合它；需要按周排程时看 `TiWeeks`，编辑一天内的
 连续时间块时段看 `TiTimeSlots`。它不处理范围选择、多选，单日选中才是其边界。
 
 ## 延伸阅读
@@ -214,6 +214,6 @@ status: done
   - `src/lib/shelf/calendar/use-ti-calendar-api.ts` —— 月份格子、今日 / 当前判定与值输出。
   - `src/lib/shelf/calendar/use-drop-config.ts` —— 年 / 月下拉配置。
 - **相关文档**
-  - 按周的排程视图（骨架）：[TiWeeks 周视图](./ti-weeks.md)。
+  - 按周的排程视图：[TiWeeks 周视图](./ti-weeks.md)。
   - 日时间块轨道编辑：[TiTimeSlots 日时间槽](./ti-time-slots.md)。
   - 共享 Props：[共享 Props](../../10.concepts/02-common-props.md)。

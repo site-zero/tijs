@@ -1,7 +1,8 @@
-import { TiComInfo, TiComRace } from "@site0/tijs";
-import { App } from "vue";
+import type { App } from "vue";
+import type { TiComInfo } from "../../../_type/core-types";
 import TiWeeks from "./TiWeeks.vue";
-import { TiWeeksMeta, en_us, zh_cn } from "./ti-weeks-meta";
+import { TiWeeksMeta } from "./ti-weeks-meta";
+
 const COM_TYPE = "TiWeeks";
 
 const TiWeeksInfo: TiComInfo = {

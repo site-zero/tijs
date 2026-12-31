@@ -449,14 +449,18 @@ describe("T-INSTALL: 代表性真实 SFC 全局挂载 smoke", () => {
     expect(h0.root.querySelector(".ti-html-frame iframe")).not.toBeNull();
   });
 
-  it("TiWeeks scaffold 空配置渲染", async () => {
+  it("TiWeeks 空配置渲染真实周日程视图", async () => {
     const w = await mountRegistered(
       "TiWeeks",
       {},
       (app) => installTiComponents(app)
     );
     expectCleanWarnings(w);
-    expect(w.root.querySelector(".ti-weeks")?.textContent).toContain(
+    expect(w.root.querySelector(".ti-weeks")).not.toBeNull();
+    expect(w.root.querySelectorAll(".part-body > .part-day")).toHaveLength(7);
+    expect(w.root.querySelectorAll(".part-day-head")).toHaveLength(7);
+    expect(w.root.querySelectorAll(".ti-time-slots")).toHaveLength(7);
+    expect(w.root.querySelector(".ti-weeks")?.textContent).not.toContain(
       "This is TiWeeks"
     );
   });

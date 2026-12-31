@@ -13,7 +13,7 @@ status: done
 - 控件按指定分钟步长 `step` 吸附所有拖动位移；`overlap=false`（默认）时拖拽被钳制在不与其他块重叠的范围内（允许首尾相接贴住），`overlap=true` 时允许重叠并用不同的左侧缩进像素区分重叠层。
 - 它是受控组件：`value` 是唯一数据源，控件绝不直接改写 `props.value` 或其元素。拖拽过程只用本地预览数组实时渲染，**松手确认时才 emit 一次 `change`**，且仅在块起止时间相对 `value` 真正变化时发出；按 `Esc` 或收到 `pointercancel` 会取消本次预览并恢复原显示。需要界面跟随修改，请监听 `change` 并回写 `value`（在 Playground 中 `exampleModel: { change: "value" }` 已自动回写）。
 - `readonly=true` 时整轨不响应拖拽；单块设置 `disabled: true` 时该块不可拖、也不进入相邻块的连续吸附链（但仍作为静止块参与 `overlap=false` 的碰撞阻挡与轨道碰撞判断）。
-- 它是 `TiWeeks` 周视图下半区每天列内复用的候选子控件，自身不依赖 `TiWeeks`。
+- 它是 `TiWeeks` 周视图下半区每天列内复用的子控件，自身不依赖 `TiWeeks`。
 
 源码目录：`src/lib/shelf/time-slots/`（race：`SHELF`，加载分组 `schedule`）。
 
@@ -292,5 +292,5 @@ status: done
   - `src/lib/shelf/time-slots/ti-time-slots.scss` —— 轨道与块样式。
 - **相关文档**
   - 月视图日期选择：[TiCalendar 日历](./ti-calendar.md)。
-  - 周视图组合宿主（当前仍为骨架）：[TiWeeks 周视图](./ti-weeks.md)。
+  - 周视图组合宿主：[TiWeeks 周视图](./ti-weeks.md)。
   - 根元素 `className` / `style` 等横切属性：[共享 Props](../../10.concepts/02-common-props.md)。

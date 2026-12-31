@@ -429,14 +429,35 @@ describe('StepA shelf legacy contracts', () => {
     m1.done();
   });
 
-  it('A8b Weeks scaffold text, className/style ignored, change never emitted', async () => {
+  it('A8b Weeks renders 7 equal columns, consumes className/style and emits change on day head click', async () => {
     const chg = vi.fn();
-    const m2 = mountApp((Ti as any).TiWeeks, { className: 'no-cn', style: { color: 'red' }, onChange: chg });
+    const m2 = mountApp((Ti as any).TiWeeks, {
+      className: 'has-weeks-cn',
+      style: { color: 'red' },
+      class: 'native-weeks-x',
+      value: '2027-01-06',
+      onChange: chg,
+    });
     await flush(20);
-    expect(m2.el.textContent).toContain('This is TiWeeks');
-    expect((m2.el.firstElementChild as HTMLElement).className).not.toContain('no-cn');
+    expect(m2.el.textContent).not.toContain('This is TiWeeks');
+    const root = m2.el.firstElementChild as HTMLElement;
+    expect(root.classList.contains('ti-weeks')).toBe(true);
+    expect(root.className).toContain('has-weeks-cn');
+    expect(root.className).toContain('native-weeks-x');
+    expect(root.getAttribute('style')).toContain('color: red');
+    expect(m2.el.querySelectorAll('.part-body > .part-day').length).toBe(7);
+    expect(m2.el.querySelectorAll('.ti-time-slots').length).toBe(7);
     expect(chg).not.toHaveBeenCalled();
+    (m2.el.querySelectorAll('.part-day-head')[1] as HTMLElement).click();
+    await flush(20);
+    expect(chg).toHaveBeenCalledTimes(1);
     m2.done();
+
+    const m3 = mountApp((Ti as any).TiWeeks, { value: '2027-01-06', showTimeSlots: false });
+    await flush(20);
+    expect(m3.el.querySelectorAll('.ti-time-slots').length).toBe(0);
+    expect(m3.el.querySelectorAll('.part-all-day').length).toBe(7);
+    m3.done();
   });
 });
 

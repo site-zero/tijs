@@ -231,7 +231,8 @@ status: done
 | `src/lib/shelf/form/TiTabsForm.vue`、`src/lib/shelf/form/ti-tabs-form-index.ts`、`src/lib/shelf/form/ti-tabs-form-types.ts` | [TiTabsForm 标签表单](30.components/shelf/ti-tabs-form.md) |
 | `src/lib/shelf/time-slots/TiTimeSlots.vue`、`src/lib/shelf/time-slots/ti-time-slots-index.ts`、`src/lib/shelf/time-slots/ti-time-slots-types.ts`、`src/lib/shelf/time-slots/ti-time-slots-meta.ts`、`src/lib/shelf/time-slots/use-ti-time-slots-api.ts`、`src/lib/shelf/time-slots/ti-time-slots.scss` | [TiTimeSlots 日时间槽](30.components/shelf/ti-time-slots.md) |
 | `src/lib/shelf/time-slots/support/index.ts`、`src/lib/shelf/time-slots/support/time-slots-core.ts`、`src/lib/shelf/time-slots/support/time-slots-drag.ts` | [TiTimeSlots 日时间槽](30.components/shelf/ti-time-slots.md) |
-| `src/lib/shelf/weeks/TiWeeks.vue`、`src/lib/shelf/weeks/ti-weeks-index.ts`、`src/lib/shelf/weeks/ti-weeks-types.ts` | [TiWeeks 周视图](30.components/shelf/ti-weeks.md) |
+| `src/lib/shelf/weeks/TiWeeks.vue`、`src/lib/shelf/weeks/ti-weeks-index.ts`、`src/lib/shelf/weeks/ti-weeks-types.ts`、`src/lib/shelf/weeks/ti-weeks-meta.ts`、`src/lib/shelf/weeks/use-ti-weeks-api.ts`、`src/lib/shelf/weeks/ti-weeks.scss` | [TiWeeks 周视图](30.components/shelf/ti-weeks.md) |
+| `src/lib/shelf/weeks/support/index.ts`、`src/lib/shelf/weeks/support/weeks-date.ts`、`src/lib/shelf/weeks/support/weeks-items.ts`、`src/lib/shelf/weeks/support/weeks-model.ts`、`src/lib/shelf/weeks/support/use-weeks-sortable.ts` | [TiWeeks 周视图](30.components/shelf/ti-weeks.md) |
 
 ## src/lib 组件 · tile/
 

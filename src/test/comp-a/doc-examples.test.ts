@@ -167,9 +167,6 @@ describe('StepB doc minimal examples JSON/Vue Props equivalence and mount smoke'
       expect(warns.filter((w) => w.includes('Failed to resolve component') || w.includes('Invalid vnode')), rel + ' warnings').toEqual([]);
       expect(el.innerHTML.length, rel + ' nonempty DOM').toBeGreaterThan(10);
 
-      if (rel.endsWith('ti-weeks.md')) {
-        expect(Object.keys(vnodeProps)).toEqual([]);
-      }
       warnSpy.mockRestore();
       app.unmount();
       el.remove();
