@@ -3,6 +3,7 @@
   import { computed, reactive, ref, useTemplateRef, watch } from 'vue';
   import { CssUtils } from '../../../core';
   import { useDropping } from '../../_features';
+  import TiIcon from '../icon/TiIcon.vue';
   import { ImageProps } from './ti-image-types';
   import { ImageState, useImage } from './use-image';
   //-----------------------------------------------------
@@ -115,7 +116,7 @@
     :img-mode="_img.mode">
     <div class="image-con">
       <aside v-if="_img.loading">
-        <i class="fas fa-cog fa-spin loading-icon"></i>
+        <TiIcon value="@loading-gear" class="loading-icon" />
       </aside>
       <div
         class="as-icon"

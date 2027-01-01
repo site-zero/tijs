@@ -151,28 +151,90 @@ export type NameStrValue = NameValue<string, string>;
 export type NameAnyValue = NameValue<string, any>;
 
 /**
- * 可以被转换为 Icon 对象的类型
+ * 图标的四种具体渲染类型。
+ * 逻辑图标（`"@user"`）与文件图标（`{type:"file", ...}`）是输入形式，
+ * 经 `Icons.toIconObj` 归一化后都会得到下面四种 `IconObj` 之一。
  */
-export type IconInput = string | IconObj;
+export type IconType = "font" | "image" | "emoji" | "svg";
 
-export type IconType = "font" | "image" | "emoji";
-
-export type IconObj = {
-  type: IconType;
-  src?: string; // for image icon
+/**
+ * 图标通用的外观与提示字段。
+ */
+export type IconCommonAttrs = {
   tip?: string;
-  logicType?: LogicType; // for font icon
-  className?: string; // for font icon
-  value?: string; // for emojie
-  style?: Vars; // font/image container style
+  logicType?: LogicType;
+  style?: Vars;
+  /** 叠加到 TiIcon 根节点（或 HTML 根标签）上的额外 class */
   topClass?: any;
 };
+
+export type FontIconObj = IconCommonAttrs & {
+  type: "font";
+  /** 字体图标表达式，如 "zmdi-close"、"fas-user"、"fa-user"、"fa-solid fa-flag" */
+  value: string;
+};
+
+export type EmojiIconObj = IconCommonAttrs & {
+  type: "emoji";
+  /** emoji 文本 */
+  value: string;
+};
+
+export type ImageIconObj = IconCommonAttrs & {
+  type: "image";
+  /** link 为 true 时是图片 URL / data URI；link 为 false 时是裸 base64（或已带 data: 头的 URI） */
+  value: string;
+  /** 默认 true：value 是链接；false：value 是 base64 内容 */
+  link?: boolean;
+};
+
+export type SvgIconObj = IconCommonAttrs & {
+  type: "svg";
+  /** link 为 false 时是内联 `<svg>` 源码；link 为 true 时是 SVG 文件 URL */
+  value: string;
+  /** 默认 false：value 是内联 SVG 内容；true：value 是 SVG 链接 */
+  link?: boolean;
+};
+
+export type IconObj =
+  | FontIconObj
+  | EmojiIconObj
+  | ImageIconObj
+  | SvgIconObj;
+
+/**
+ * 文件图标元信息（扩展名/tp、MIME 与资源类别）。
+ */
+export type FileIconInfo = {
+  tp?: string;
+  mime?: string;
+  race?: string;
+};
+
+/**
+ * 文件图标输入对象：按注册的文件类型 / MIME / race 映射解析到具体图标。
+ */
+export type FileIconObj = IconCommonAttrs & {
+  type: "file";
+  /** 扩展名/tp（如 "zip"）、MIME（含 "/" 时按 MIME 识别）或 {tp, mime, race}；省略走默认文件图标 */
+  value?: string | FileIconInfo;
+};
+
+/**
+ * 图标输入：支持逻辑键（`"@user"`）、文件图标字符串（`"file:pdf"` / `"mime:..."`）、
+ * 字体图标字符串、emoji、图片/SVG 地址字符串，以及 `IconObj` 或 `FileIconObj`。
+ */
+export type IconInput = string | IconObj | FileIconObj;
 
 export function isIconInput(input: any): input is IconInput {
   if (_.isString(input)) return true;
   if (_.isObject(input)) {
     for (let key of _.keys(input)) {
-      if (!/^(type|src|logicType|className|value|style|topClass)$/.test(key)) {
+      if (
+        !/^(type|src|logicType|className|value|link|tip|style|topClass)$/.test(
+          key
+        )
+      ) {
         return false;
       }
     }
@@ -190,17 +252,29 @@ export interface Iconable {
   icon?: string | IconObj;
 }
 
+/**
+ * 判断是否为已归一化的四种具体 IconObj（要求 `type` 合法且 `value` 为非空字符串）。
+ */
 export function isIconObj(input: any): input is IconObj {
-  if (!input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
     return false;
   }
-  if ("font" == input.type && input.className) {
-    return true;
+  if (!/^(font|image|emoji|svg)$/.test(input.type)) {
+    return false;
   }
-  if ("image" == input.type && input.src) {
-    return true;
-  }
-  return false;
+  return typeof input.value === "string" && input.value.length > 0;
+}
+
+/**
+ * 判断是否为文件图标输入对象 `{ type: "file", value?: ... }`。
+ */
+export function isFileIconObj(input: any): input is FileIconObj {
+  return !!(
+    input &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    input.type === "file"
+  );
 }
 
 export type TiCurrency = {

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
   import { computed, onBeforeUnmount, onMounted, onUpdated, watch } from "vue";
-  import { CssUtils, Icons } from "../../../core";
+  import { CssUtils } from "../../../core";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import TiTimeSlots from "../time-slots/TiTimeSlots.vue";
   import type { TiTimeSlotBlock } from "../time-slots/ti-time-slots-types";
   import type { TiWeeksEmitter, TiWeeksProps } from "./ti-weeks-types";
@@ -42,10 +43,6 @@
   //-----------------------------------------------------
   function onItemText(item: Record<string, any>): string {
     return api.getItemText(item);
-  }
-
-  function onItemIconClass(icon: string): string {
-    return Icons.toIconObj(icon)?.className || icon;
   }
 
   function onSlotValueChange(date: string, value: TiTimeSlotBlock[]) {
@@ -182,10 +179,10 @@
               :class="{ 'is-draggable': api.CanDrag.value }"
               :data-index="idx"
               @click.stop="api.onClickDay(col.date)">
-              <i
-                v-if="typeof item.icon === 'string' && item.icon"
+              <TiIcon
+                v-if="item.icon"
                 class="part-item-icon"
-                :class="onItemIconClass(item.icon)"></i>
+                :value="item.icon" />
               <span class="part-item-text" :title="onItemText(item)">{{
                 onItemText(item)
               }}</span>

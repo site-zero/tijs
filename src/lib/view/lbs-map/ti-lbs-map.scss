@@ -29,12 +29,18 @@
       white-space: nowrap;
       padding: 0.2em;
       background: rgba(255, 255, 255, 0.7);
-      > i {
+      > i,
+      > .ti-icon {
         display: inline-block;
         font-size: inherit;
         vertical-align: middle;
         width: 1.6em;
         text-align: center;
+      }
+      > .ti-icon {
+        display: inline-flex;
+        height: 1.6em;
+        flex: 0 0 auto;
       }
     }
     //-----------------------------------------------------

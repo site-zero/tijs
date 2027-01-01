@@ -15,7 +15,7 @@ export const COM_TYPE = COM_TYPES.InputGroup;
 
 /** TiInputGroup 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiInputGroupMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: 'zmdi-group',
+  icon: "@com-input-group",
   race: TiComRace.INPUT,
   name: COM_TYPE,
   text: 'i18n:ti-input-group-com-name',

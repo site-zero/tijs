@@ -43,7 +43,7 @@ export const zh_cn = {
 export const TiInputPickerMeta: Omit<TiComInfo, "com" | "install"> & {
   group?: ComGroup;
 } = {
-  icon: "fas-crosshairs",
+  icon: "@com-input-picker",
   race: TiComRace.INPUT,
   name: COM_TYPE,
   text: "i18n:ti-input-picker-com-name",

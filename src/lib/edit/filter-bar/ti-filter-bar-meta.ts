@@ -17,7 +17,7 @@ export const zh_cn = {
 
 /** TiFilterBar 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiFilterBarMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "zmdi-graphic-eq",
+  icon: "@com-filter-bar",
   race: TiComRace.EDIT,
   name: COM_TYPE,
   text: "i18n:ti-filter-bar-com-name",

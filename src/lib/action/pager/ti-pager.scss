@@ -23,7 +23,16 @@
       margin: 1px;
       // 按钮
       &.b {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25em;
         border-radius: 0.3em;
+        > .ti-icon {
+          width: 1.2em;
+          height: 1.2em;
+          font-size: 1em;
+          flex: 0 0 auto;
+        }
       }
       // 页码按钮
       &.pn.as-btn {
@@ -84,13 +93,21 @@
     color: var(--ti-color-disable);
     > .part {
       > b {
-        display: block;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25em;
         padding: 0.1em 0.6em;
         font-weight: normal;
         margin: 1px;
         color: var(--ti-color-disable-r);
         //background-color: var(--ti-color-disable-r);
         border-radius: 0.3em;
+        > .ti-icon {
+          width: 1.2em;
+          height: 1.2em;
+          font-size: 1em;
+          flex: 0 0 auto;
+        }
       }
       > .is-current {
         color: var(--ti-color-disable-r);
@@ -112,10 +129,16 @@
     &.ask-page-size {
       > a {
         cursor: pointer;
-        > i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        > .ti-icon {
+          width: 1.2em;
+          height: 1.2em;
+          font-size: 1em;
           transition: transform 0.5s;
         }
-        &:hover > i {
+        &:hover > .ti-icon {
           transform: rotate(360deg) scale(1.5);
           color: var(--ti-color-secondary);
         }

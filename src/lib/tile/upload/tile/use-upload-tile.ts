@@ -15,7 +15,7 @@ export function useUploadTile(props: UploadTileProps) {
       preview: {
         width: "100%",
         height: "100%",
-        dftSrc: Icons.parseIcon(Icons.getIcon(props.type, "zmdi-plus")),
+        dftSrc: Icons.toIconObj({ tp: props.type }, "@add"),
         iconFontSize: `calc(${width} / 3)`,
       },
     };

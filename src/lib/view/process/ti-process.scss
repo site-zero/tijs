@@ -53,8 +53,17 @@
     overflow: auto;
     .log-line {
       &.as-process {
+        display: flex;
+        align-items: center;
+        gap: 0.3em;
         opacity: 0.6;
         color: var(--ti-color-primary);
+        > .ti-icon {
+          flex: 0 0 auto;
+          width: 1.2em;
+          height: 1.2em;
+          font-size: inherit;
+        }
       }
     }
   }

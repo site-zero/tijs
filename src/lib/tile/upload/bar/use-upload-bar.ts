@@ -30,12 +30,11 @@ export function useUploadBar(props: UploadBarProps) {
 
   // 构建预览
   const Preview = computed(() => {
-    let dftIcon = Icons.getIcon(props.type, "far-file");
-    // console.log('dftIcon', dftIcon);
+    let dftIcon = Icons.toIconObj({ tp: props.type }, "@file");
     let preview = {
       width: "100%",
       height: "100%",
-      dftSrc: Icons.parseIcon(dftIcon),
+      dftSrc: dftIcon,
       iconFontSize: "var(--ti-fontsz-b)",
       ...props.preview,
     } as ImageProps;

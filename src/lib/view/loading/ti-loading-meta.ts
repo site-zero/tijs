@@ -18,7 +18,7 @@ export const COM_TYPE = COM_TYPES.Loading;
 
 /** TiLoading 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiLoadingMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "fas-hourglass-half",
+  icon: "@com-loading",
   race: TiComRace.VIEW,
   name: COM_TYPE,
   text: "i18n:ti-loading-com-name",

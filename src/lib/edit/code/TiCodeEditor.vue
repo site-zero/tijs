@@ -44,12 +44,12 @@
   });
   //-----------------------------------------------------
   const EditorIcon = computed(() => {
-    return Icons.getIcon(
+    return Icons.toIconObj(
       {
         mime: props.mime,
-        type: props.type,
+        tp: props.type,
       },
-      "far-file"
+      "@file"
     );
   });
   const EmptyRoadblockConfig = computed(() => {

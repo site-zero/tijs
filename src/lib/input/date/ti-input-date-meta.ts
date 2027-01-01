@@ -17,7 +17,7 @@ export const COM_TYPE = COM_TYPES.InputDate;
 
 /** TiInputDate 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiInputDateMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: 'zmdi-calendar-check',
+  icon: "@com-input-date",
   race: TiComRace.INPUT,
   name: COM_TYPE,
   text: 'i18n:ti-input-date-com-name',

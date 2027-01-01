@@ -19,7 +19,7 @@ export const COM_TYPE = COM_TYPES.InputText;
 
 /** TiInputText 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiInputTextMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: 'fas-message',
+  icon: "@com-input-text",
   race: TiComRace.INPUT,
   name: COM_TYPE,
   text: 'i18n:ti-input-text-com-name',

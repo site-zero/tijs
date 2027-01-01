@@ -20,7 +20,7 @@ export const zh_cn = {
 
 /** TiEditRecords 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiEditRecordsMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "fas-table-list",
+  icon: "@com-edit-records",
   race: TiComRace.EDIT,
   name: COM_TYPE,
   text: "i18n:ti-edit-records-com-name",

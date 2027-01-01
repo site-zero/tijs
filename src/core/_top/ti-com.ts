@@ -32,7 +32,7 @@ export class TiComImpl implements TiCom {
     | ((eventName: string, payload: any) => void);
 
   constructor(info: TiComInfo) {
-    this.icon = info.icon || "fas-question";
+    this.icon = info.icon || "@question";
     this.race = info.race;
     this.name = info.name;
     this.text = info.text ?? info.name;

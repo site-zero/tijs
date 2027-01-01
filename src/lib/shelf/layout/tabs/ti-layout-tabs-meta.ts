@@ -19,7 +19,7 @@ export const zh_cn = {
 
 /** TiLayoutTabs 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiLayoutTabsMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "zmdi-tab",
+  icon: "@com-layout-tabs",
   race: TiComRace.SHELF,
   name: COM_TYPE,
   text: "i18n:ti-layout-tabs-com-name",

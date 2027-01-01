@@ -39,6 +39,8 @@
     inset: 0;
     @include flex-center;
     .loading-icon {
+      width: 1em;
+      height: 1em;
       font-size: 24px;
       color: var(--ti-color-mask-thin);
     }

@@ -3,6 +3,7 @@
   import { computed, onMounted, onUnmounted, useTemplateRef, watch } from 'vue';
   import { ListProps, TiList, TiProgressBar, TiTextSnippet } from '../../';
   import { CssUtils, TiButton } from '../../../';
+  import TiIcon from '../../tile/icon/TiIcon.vue';
   import { ProcessProps } from './ti-process-types';
   //-------------------------------------------------------
   defineOptions({ inheritAttrs: false });
@@ -149,7 +150,7 @@
       <div
         class="log-line as-process"
         v-if="!isProcessFinished">
-        <i class="zmdi zmdi-settings zmdi-hc-spin"></i>
+        <TiIcon value="@processing" />
         <span>...</span>
       </div>
     </div>

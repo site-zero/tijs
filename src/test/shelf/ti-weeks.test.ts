@@ -437,7 +437,9 @@ describe("TiWeeks 上半区：分组渲染、覆盖优先级、删除与只读",
     expect(rows[1].querySelector(".part-item-text")?.textContent).toBe(
       "BetaTitle"
     );
-    const iconEl = rows[0].querySelector(".part-item-icon") as HTMLElement;
+    const iconWrap = rows[0].querySelector(".part-item-icon") as HTMLElement;
+    expect(iconWrap).toBeTruthy();
+    const iconEl = iconWrap.querySelector("i") as HTMLElement;
     expect(iconEl).toBeTruthy();
     expect(iconEl.className).toContain("fa-star");
     expect(m.el.textContent).not.toContain("OtherWeek");

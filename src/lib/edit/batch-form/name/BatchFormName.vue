@@ -2,6 +2,7 @@
   import { CssUtils } from "@site0/tijs";
   import _ from "lodash";
   import { computed } from "vue";
+  import TiIcon from "../../../tile/icon/TiIcon.vue";
   import {
     BatchFormNameEmitter,
     BatchFormNameProps,
@@ -37,10 +38,7 @@
   });
   //-----------------------------------------------------
   const FieldCheckIcon = computed(() => {
-    return isChecked.value ? "zmdi-check-square" : "zmdi-square-o";
-  });
-  const FieldCheckIconClass = computed(() => {
-    return "zmdi " + FieldCheckIcon.value;
+    return isChecked.value ? "@check-on" : "@check-off";
   });
   //-----------------------------------------------------
   function onToggle() {
@@ -53,7 +51,7 @@
     <div class="batch-form-name" :class="TopClass" :style="TopStyle">
       <span class="as-text">{{ props.title }}</span>
       <span class="as-icon" @click.left="onToggle">
-        <i :class="FieldCheckIconClass"></i>
+        <TiIcon :value="FieldCheckIcon" />
       </span>
     </div>
   </div>

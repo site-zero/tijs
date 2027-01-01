@@ -104,7 +104,7 @@
               class="part-close"
               aria-label="Close"
               @click.left="api.closeDialog()">
-              <i class="zmdi zmdi-close"></i>
+              <TiIcon value="@close" />
             </button>
           </header>
 

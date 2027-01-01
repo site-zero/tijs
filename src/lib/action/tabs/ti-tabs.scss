@@ -67,6 +67,11 @@
       width: $SCB;
       font-size: 24px;
       color: var(--ti-color-menu-f);
+      > .ti-icon {
+        width: 1em;
+        height: 1em;
+        font-size: inherit;
+      }
       background-color: var(--ti-color-menu);
       cursor: pointer;
       pointer-events: all;

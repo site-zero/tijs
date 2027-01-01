@@ -13,6 +13,7 @@
   } from '@site0/tijs';
   import _ from 'lodash';
   import { computed, reactive, watch } from 'vue';
+  import { Icons } from '../../../core';
   //-----------------------------------------------------
   const emit = defineEmits<TreeEmitter>();
   //-----------------------------------------------------
@@ -24,12 +25,12 @@
     highlightChecked: true,
     autoOpen: 0,
     rowIndicators: () => ({
-      open: '<i class="zmdi zmdi-chevron-down"></i>',
-      closed: '<i class="zmdi zmdi-chevron-right"></i>',
+      open: Icons.iconHtml('@chevron-down'),
+      closed: Icons.iconHtml('@chevron-right'),
     }),
     rowStatusIcons: () => ({
-      open: '<i class="fas fa-folder-open"></i>',
-      closed: '<i class="fas fa-folder"></i>',
+      open: Icons.iconHtml('@folder-open'),
+      closed: Icons.iconHtml('@folder'),
     }),
   });
   //-----------------------------------------------------

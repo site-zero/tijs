@@ -23,7 +23,7 @@ export const COM_TYPE = COM_TYPES.UploadTile;
 
 /** TiUploadTile 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiUploadTileMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: 'fas-cloud-arrow-up',
+  icon: "@com-upload-tile",
   race: TiComRace.TILE,
   name: COM_TYPE,
   text: 'i18n:ti-upload-tile-com-name',

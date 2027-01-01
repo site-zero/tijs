@@ -12,6 +12,8 @@ export const en_us = {
   "example-color-icon-val": "Colorized by Value",
   "example-image-icon": "Image",
   "example-svg-icon": "SVG",
+  "example-logical-icon": "Logical Icon",
+  "example-inline-svg-icon": "Inline SVG",
 };
 export const zh_cn = {
   "com-name": "图标",
@@ -20,12 +22,14 @@ export const zh_cn = {
   "example-color-icon-val": "通过值设置颜色",
   "example-image-icon": "图片图标",
   "example-svg-icon": "SVG图标",
+  "example-logical-icon": "逻辑图标",
+  "example-inline-svg-icon": "内联 SVG",
 };
 export const COM_TYPE = COM_TYPES.Icon;
 
 /** TiIcon 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiIconMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "fas-fan",
+  icon: "@com-icon",
   race: TiComRace.TILE,
   name: COM_TYPE,
   text: "i18n:ti-icon-com-name",
@@ -81,6 +85,25 @@ export const TiIconMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup
       comConf: {
         className: "s256",
         value: "/dna.svg",
+      } as IconProps,
+    },
+    {
+      name: "logical-icon",
+      text: "i18n:ti-icon-example-logical-icon",
+      comConf: {
+        className: "s64",
+        value: "@user",
+        color: "#1976d2",
+      } as IconProps,
+    },
+    {
+      name: "inline-svg",
+      text: "i18n:ti-icon-example-inline-svg-icon",
+      comConf: {
+        className: "s128",
+        value:
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.7-5.4 4.8 1.6 7L12 17.5 5.8 21l1.6-7L2 9.3l7.1-.7z" fill="currentColor"/></svg>',
+        color: "#2e7d32",
       } as IconProps,
     },
   ],

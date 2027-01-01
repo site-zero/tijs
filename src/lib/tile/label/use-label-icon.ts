@@ -25,14 +25,14 @@ export function useLabelIcon(options: LabelIconOptions) {
     if (_.isNull(icon)) return;
     if (icon) return icon;
     if (href) {
-      return 'zmdi-open-in-new';
+      return '@open';
     }
     if (_.isString(iconFor)) {
       return {
-        'clear': 'zmdi-minus',
-        'copy': 'zmdi-copy',
-        'copy-raw': 'zmdi-copy',
-        'click': 'zmdi-more',
+        'clear': '@clear',
+        'copy': '@copy',
+        'copy-raw': '@copy',
+        'click': '@more',
       }[iconFor];
     }
   });
@@ -43,10 +43,10 @@ export function useLabelIcon(options: LabelIconOptions) {
     if (_.isFunction(iconFor)) return _icon.value;
     if (iconFor) {
       return {
-        'clear': 'zmdi-close',
-        'copy': 'zmdi-copy',
-        'copy-raw': 'zmdi-copy',
-        'click': icon || 'zmdi-more',
+        'clear': '@close',
+        'copy': '@copy',
+        'copy-raw': '@copy',
+        'click': icon || '@more',
       }[iconFor];
     }
   });
@@ -63,9 +63,9 @@ export function useLabelIcon(options: LabelIconOptions) {
   //--------------------------------------------------
   const IconPartHtml = computed(() => {
     if (!_icon.value) return '';
-    let html = [Icons.fontIconHtml(_icon.value)];
+    let html = [Icons.iconHtml(_icon.value)];
     if (_hover_icon.value) {
-      html.push(Icons.fontIconHtml(_hover_icon.value));
+      html.push(Icons.iconHtml(_hover_icon.value));
     }
     return html.join('');
   });

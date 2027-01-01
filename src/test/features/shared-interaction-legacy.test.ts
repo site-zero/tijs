@@ -1089,14 +1089,14 @@ describe('usePrefixSuffix / useIconText / useClassStyle 快照与响应性', () 
     expect(emit).toHaveBeenCalledWith('click-prefix-icon');
   });
 
-  it('useIconText 的 setIconHover 仅 canHoverIcon 时写 state（含 console.log 残留），useClassStyle 同步合并一次', () => {
+  it('useIconText 的 setIconHover 仅 canHoverIcon 时写 state（无调试日志残留），useClassStyle 同步合并一次', () => {
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     const state = { iconHovered: false };
     const unit = useIconText(state, { icon: 'fas-a', iconClickable: true, hoverIcon: 'fas-b' }, { emitIcon: 'click-icon' });
     logSpy.mockClear();
     unit.setIconHover(true);
     expect(state.iconHovered).toBe(true);
-    expect(logSpy).toHaveBeenCalledTimes(1); // use-icon-text.ts:167 的 console.log 残留
+    expect(logSpy).not.toHaveBeenCalled(); // 已移除调试 console.log 残留
 
     const emitFn = vi.fn();
     const noClick = useIconText({ iconHovered: false }, { icon: 'fas-a' }, { emit: emitFn, emitIcon: 'click-icon' });

@@ -11,6 +11,7 @@
   } from "vue";
   import { AnyOptionItem, ToStr } from "../../../_type";
   import { Be, CssUtils, Util } from "../../../core";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import { on_click_top } from "../box3/support";
   import { InputCodeProps } from "./ti-input-code-types";
   //-----------------------------------------------------
@@ -206,13 +207,15 @@
         :style="CodeTextStyle"
         @click.stop="onDescriptionClick">
         <span class="as-text">{{ CodeText }}</span>
-        <i
+        <span
           v-if="_item"
-          class="far fa-copy as-copy"
+          class="as-copy"
           role="button"
           aria-label="Copy"
           data-tip="Click To Copy Description"
-          @click.stop="onCopyDescription"></i>
+          @click.stop="onCopyDescription">
+          <TiIcon value="@copy-outline" />
+        </span>
       </div>
     </template>
   </TiInput>
@@ -257,6 +260,11 @@
         opacity 0.15s,
         color 0.15s,
         background-color 0.15s;
+      > .ti-icon {
+        width: 1em;
+        height: 1em;
+        font-size: inherit;
+      }
       &:hover {
         color: var(--ti-color-primary);
         background-color: var(--ti-color-highlight);

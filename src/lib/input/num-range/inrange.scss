@@ -18,21 +18,36 @@
       margin-right: 0.2em;
     }
     &.for-del {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       width: 2em;
       text-align: center;
-      > i {
+      > i,
+      > .ti-icon {
+        width: 1em;
+        height: 1em;
+        font-size: inherit;
         transition: transform 0.5s;
       }
       &:hover {
         background-color: var(--ti-color-mask-weak);
-        > i {
+        > i,
+        > .ti-icon {
           transform: scale(1.5) rotate(180deg);
           color: var(--ti-color-secondary);
         }
       }
     }
     &.for-edit {
+      display: inline-flex;
+      align-items: center;
       transition: transform 0.3s;
+      > .ti-icon {
+        width: 1em;
+        height: 1em;
+        font-size: inherit;
+      }
       &:hover {
         transform: scale(1.2);
       }

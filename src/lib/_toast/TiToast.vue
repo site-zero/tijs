@@ -2,6 +2,7 @@
   import _ from "lodash";
   import { computed, onMounted } from "vue";
   import { positionToTransName } from "../_vue";
+  import TiIcon from "../tile/icon/TiIcon.vue";
   import { useToastApi } from "./ti-toast-api";
   import { ToastBoxProps } from "./ti-toast-types";
   //-----------------------------------------------------
@@ -43,13 +44,13 @@
         :class="api.TransBoxClass.value"
         :style="api.TransBoxStyle.value">
         <a class="box-icon as-pin" @click.left="api.togglePined()">
-          <i class="fa-solid fa-thumbtack"></i>
+          <TiIcon value="@toast-pin" />
         </a>
         <component
           :is="api.ToastCom.value.rawCom"
           v-bind="api.ToastCom.value.comConf" />
         <a @click.left="api.closeToast(true)" class="box-icon as-close">
-          <i class="zmdi zmdi-close"></i>
+          <TiIcon value="@close" />
         </a>
       </div>
     </div>

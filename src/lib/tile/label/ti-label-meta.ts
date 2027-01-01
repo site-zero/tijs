@@ -21,7 +21,7 @@ export const COM_TYPE = COM_TYPES.Label;
 
 /** TiLabel 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiLabelMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: 'zmdi-label',
+  icon: "@com-label",
   race: TiComRace.TILE,
   name: COM_TYPE,
   text: 'i18n:ti-label-com-name',

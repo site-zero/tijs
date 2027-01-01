@@ -7,6 +7,7 @@
     Vars,
   } from "@site0/tijs";
   import { computed, useTemplateRef } from "vue";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import { ScoreEmitter, ScoreProps } from "./ti-score-types";
   import { useScoreApi } from "./use-score-api";
   //-----------------------------------------------------
@@ -56,18 +57,16 @@
         class="score-start"
         :style="starStyle"
         @click="api.onClickStar(index, $event)">
-        <!-- 满星 -->
-        <i
-          v-if="item === 'full'"
-          class="fas fa-star"
-          :style="starIconStyle"></i>
-        <!-- 半星 -->
-        <i
-          v-else-if="item === 'half'"
-          class="fas fa-star-half-alt"
-          :style="starIconStyle"></i>
-        <!-- 空星 -->
-        <i v-else class="far fa-star" :style="starIconStyle"></i>
+        <!-- 满星 / 半星 / 空星（走逻辑图标，可被应用统一替换） -->
+        <TiIcon
+          :value="
+            item === 'full'
+              ? '@star-full'
+              : item === 'half'
+                ? '@star-half'
+                : '@star-empty'
+          "
+          :style="starIconStyle" />
       </li>
     </ul>
   </div>

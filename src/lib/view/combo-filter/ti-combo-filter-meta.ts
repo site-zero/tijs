@@ -27,7 +27,7 @@ export const COM_TYPE = COM_TYPES.ComboFilter;
 
 /** TiComboFilter 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiComboFilterMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "fas-filter-circle-dollar",
+  icon: "@com-combo-filter",
   race: TiComRace.VIEW,
   name: COM_TYPE,
   text: "i18n:ti-combo-filter-com-name",

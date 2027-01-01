@@ -330,18 +330,18 @@ describe("Thumb, ProgressBar, Icon, HtmlSnippet contracts", () => {
   it("Icon toIconObj string/object rules, defaultValue ?? fallback, color precedence, click payload", async () => {
     const ic = mountC(TiIcon, { value: "" as any, defaultValue: "zmdi-home" });
     await tick();
-    expect(ic.el.querySelector("i")!.className).toContain("zmdi-cake"); // '' -> toIconObj('') default cake, not defaultValue
+    expect(ic.el.querySelector("i")!.className).toContain("zmdi-home"); // '' -> defaultValue
 
-    const ic2 = mountC(TiIcon, { value: { type: "font", value: "zmdi-star", className: "custom-only" } as any });
+    const ic2 = mountC(TiIcon, { value: { type: "font", value: "zmdi-star", topClass: "custom-outer" } as any });
     await tick();
     const iEl = ic2.el.querySelector("i")!;
     expect(iEl.className).toBe("zmdi zmdi-star");
-    expect(iEl.className).not.toContain("custom-only"); // object className stored in topClass, template ignores topClass
+    expect((ic2.el.firstElementChild as HTMLElement).className).toContain("custom-outer"); // topClass applied on root
 
     const ic3 = mountC(TiIcon, { defaultValue: { type: "font", value: "zmdi-home", logicType: "info" } as any, logicType: "warn" });
     await tick();
-    // TopStyle reads props.logicType unless props.value is non-string with logicType; defaultValue.logicType ignored
-    expect((ic3.el.firstElementChild as HTMLElement).style.color).toBe("var(--ti-color-warn)");
+    // 归一化图标的 logicType（含 defaultValue.logicType）优先于外层 props.logicType
+    expect((ic3.el.firstElementChild as HTMLElement).style.color).toBe("var(--ti-color-info)");
 
     const clicks: any[] = [];
     const ic4 = mountC(TiIcon, { value: "zmdi-home" }, { onClick: (p: any) => clicks.push(p) });

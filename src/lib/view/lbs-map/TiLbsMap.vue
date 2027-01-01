@@ -4,6 +4,7 @@
   import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
   import { TiLoading } from "@site0/tijs";
   import { CssUtils, LbsMapDrawContext } from "../../../";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import {
     LbsMapEmitter,
     LbsMapProps,
@@ -131,21 +132,21 @@
         Zoom
       -->
       <div class="info-ele" v-if="ShowInfo.zoom">
-        <i class="fas fa-search-location"></i>
+        <TiIcon value="@map-zoom" />
         <span>{{ _dc.geo.value.zoom }}</span>
       </div>
       <!--
         Center
       -->
       <div class="info-ele" v-if="ShowInfo.center && _dc.geo.value.center">
-        <i class="fas fa-arrows-alt"></i>
+        <TiIcon value="@map-center" />
         <span>{{ _api.GeoPointStr(_dc.geo.value.center) }}</span>
       </div>
       <!--
         Latitude range
       -->
       <div class="info-ele" v-if="ShowInfo.latRange">
-        <i class="fas fa-arrows-alt-v"></i>
+        <TiIcon value="@map-lat-range" />
         <span>{{ _api.GeoStr(_dc.geo.value.N) }}</span
         >/<span>{{ _api.GeoStr(_dc.geo.value.S) }}</span>
       </div>
@@ -153,7 +154,7 @@
         Longitude range
       -->
       <div class="info-ele" v-if="ShowInfo.lngRange">
-        <i class="fas fa-arrows-alt-h"></i>
+        <TiIcon value="@map-lng-range" />
         <span>{{ _api.GeoStr(_dc.geo.value.W) }}</span
         >/<span>{{ _api.GeoStr(_dc.geo.value.E) }}</span>
       </div>
@@ -163,7 +164,7 @@
       <div
         v-if="ShowInfo.pointerHover && !_.isEmpty(_dc.pointerHover)"
         class="info-ele">
-        <i class="fas fa-map-marker"></i>
+        <TiIcon value="@map-pointer" />
         <span
           >{{ _api.GeoStr(_dc.pointerHover.value?.lat) }},
           {{ _api.GeoStr(_dc.pointerHover.value?.lng) }}</span
@@ -175,9 +176,9 @@
       <div
         v-if="ShowInfo.pointerClick && !_.isEmpty(_dc.pointerClick)"
         class="info-ele">
-        <i
-          class="fas fa-mouse"
-          @click.left="_dc.pointerClick.value = undefined"></i>
+        <TiIcon
+          value="@map-click"
+          @click.left="_dc.pointerClick.value = undefined" />
         <span>{{ _api.GeoPointStr(_dc.pointerClick.value) }}</span>
       </div>
     </div>

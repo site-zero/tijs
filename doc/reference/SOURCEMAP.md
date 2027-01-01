@@ -72,6 +72,7 @@ status: done
 | `src/core/web/index.ts`、`src/core/web/web-css-utils.ts`、`src/core/web/web-dom-html.ts` | [Web 浏览器 DOM 工具](20.core-utils/140-web.md) |
 | `src/core/web/behaviors/be-blink-it.ts`、`src/core/web/behaviors/be-clipboard.ts`、`src/core/web/behaviors/be-edit-it.ts` | [Be 元素行为扩展](20.core-utils/150-be.md) |
 | `src/core/_top/any-range.ts`、`src/core/_top/index.ts`、`src/core/_top/ti-bus.ts` | [_top 顶级工具](20.core-utils/160-top.md) |
+| `src/core/_top/ti-icons.ts`、`src/core/_top/ti-icon-builtin-coms.ts` | [Icons 图标系统](20.core-utils/15-icons.md)、[_top 顶级工具](20.core-utils/160-top.md) |
 | `src/core/alg/alg-base26.ts`、`src/core/alg/alg-fingerprint.ts`、`src/core/alg/alg-obj-mod.ts` | [Alg 算法工具](20.core-utils/20-alg.md) |
 | `src/core/dict/dict-types.ts`、`src/core/dict/ti-dict.ts`、`src/test/core/dict.dynamic.test.ts` | [Dicts 字典注册表](20.core-utils/30-dicts.md) |
 | `src/core/fuse/fuse-api.ts`、`src/core/fuse/fuse-factory.ts`、`src/core/fuse/fuse-types.ts` | [fuse 异步保险丝](20.core-utils/40-fuse.md) |
@@ -241,7 +242,7 @@ status: done
 | `src/lib/_features/use-std-list-item.ts`、`src/lib/tile/crumb/TiCrumb.vue`、`src/lib/tile/crumb/ti-crumb-index.ts` | [TiCrumb 面包屑导航条](30.components/tile/ti-crumb.md) |
 | `src/lib/tile/html-frame/TiHtmlFrame.vue`、`src/lib/tile/html-frame/ti-html-frame-index.ts`、`src/lib/tile/html-frame/ti-html-frame-types.ts` | [TiHtmlFrame HTML框架](30.components/tile/ti-html-frame.md) |
 | `src/lib/tile/html-snippet/TiHtmlSnippet.vue`、`src/lib/tile/html-snippet/html-snippet-index.ts`、`src/lib/tile/html-snippet/html-snippet-types.ts` | [TiHtmlSnippet HTML片段](30.components/tile/ti-html-snippet.md) |
-| `src/lib/tile/icon/TiIcon.vue`、`src/lib/tile/icon/ti-icon-index.ts`、`src/lib/tile/icon/ti-icon-types.ts` | [TiIcon 图标](30.components/tile/ti-icon.md) |
+| `src/lib/tile/icon/TiIcon.vue`、`src/lib/tile/icon/ti-icon-index.ts`、`src/lib/tile/icon/ti-icon-types.ts`、`src/lib/tile/icon/ti-icon-meta.ts`、`src/lib/tile/icon/use-icon.ts` | [TiIcon 图标](30.components/tile/ti-icon.md) |
 | `src/lib/_features/use-dropping.ts`、`src/lib/tile/image/TiImage.vue`、`src/lib/tile/image/ti-image-index.ts` | [TiImage 图像](30.components/tile/ti-image.md) |
 | `src/lib/tile/label-tags/TiLabelTags.vue`、`src/lib/tile/label-tags/ti-label-tags-index.ts`、`src/lib/tile/label-tags/ti-label-tags-types.ts` | [TiLabelTags 选项标签](30.components/tile/ti-label-tags.md) |
 | `src/lib/tile/label/TiLabel.vue`、`src/lib/tile/label/ti-label-index.ts`、`src/lib/tile/label/ti-label-types.ts` | [TiLabel 标签](30.components/tile/ti-label.md) |

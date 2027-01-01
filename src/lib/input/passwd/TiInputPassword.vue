@@ -2,6 +2,7 @@
   import { CssUtils, useBoxAspect } from "@site0/tijs";
   import _ from "lodash";
   import { computed, useTemplateRef } from "vue";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import {
     InputPasswordEmitter,
     InputPasswordProps,
@@ -114,10 +115,8 @@
         type="button"
         tabindex="-1"
         @click="api.toggleVisible">
-        <i
-          :class="
-            api.isRevealed.value ? 'zmdi zmdi-eye-off' : 'zmdi zmdi-eye'
-          "></i>
+        <TiIcon
+          :value="api.isRevealed.value ? '@eye-off' : '@eye'" />
       </button>
     </form>
     <div

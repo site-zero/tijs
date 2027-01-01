@@ -32,13 +32,20 @@
         opacity: 0;
         transition: opacity 0.3s;
         cursor: pointer;
-        > i {
+        > i,
+        > .ti-icon {
           transition: transform 0.3s;
           opacity: 0;
         }
+        > .ti-icon {
+          width: 1em;
+          height: 1em;
+          font-size: inherit;
+        }
         &:hover {
           opacity: 0.9;
-          > i {
+          > i,
+          > .ti-icon {
             opacity: 1;
             transform: rotate(360deg) scale(1.3);
           }

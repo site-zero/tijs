@@ -4,7 +4,7 @@
 
   let props = withDefaults(defineProps<RoadblockProps>(), {
     className: '',
-    icon: 'fas-spinner fa-spin',
+    icon: '@loading',
     text: 'i18n:loading',
     autoI18n: true,
   });

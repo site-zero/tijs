@@ -21,7 +21,7 @@ export const COM_TYPE = COM_TYPES.ProgressBar;
 
 /** TiProgressBar 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiProgressBarMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: 'fas-bars-progress',
+  icon: "@com-progress-bar",
   race: TiComRace.TILE,
   name: COM_TYPE,
   text: 'i18n:ti-progress-bar-com-name',

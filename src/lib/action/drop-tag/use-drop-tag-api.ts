@@ -101,7 +101,7 @@ export function useDropTagApi(props: DropTagProps, setup: DropTagSetup) {
     else {
       if (it.icon && !props.hideIcon) {
         html.push(`<span class="as-icon">`);
-        html.push(Icons.fontIconHtmlWithStyle(it.icon));
+        html.push(Icons.iconHtml(it.icon));
         html.push(`</span>`);
       }
       if (it.text && !props.hideText) {

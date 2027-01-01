@@ -371,7 +371,7 @@ export function useInputPickerApi(
   const DialogTitle = computed(
     () => props.dialog?.title ?? DIALOG_I18N_PREFIX + "dialog-title"
   );
-  const DialogIcon = computed(() => props.dialog?.icon ?? "zmdi-more");
+  const DialogIcon = computed(() => props.dialog?.icon ?? "@more");
   const DialogType = computed(() => props.dialog?.type ?? "primary");
   const DialogPosition = computed(() => props.dialog?.position ?? "center");
   const DialogTextOk = computed(() =>

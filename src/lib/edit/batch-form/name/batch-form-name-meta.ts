@@ -13,7 +13,7 @@ export const zh_cn = {
 
 /** BatchFormName 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const BatchFormNameMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "fas-address-book",
+  icon: "@com-batch-form-name",
   race: TiComRace.INNER,
   asInner: true,
   name: COM_TYPE,

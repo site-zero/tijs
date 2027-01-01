@@ -19,14 +19,14 @@ export function useBoxIcon<A>(props: BoxIconProps<A>, setup: BoxIconSetup<A>) {
   const _icon = computed(() => {
     if (_.isNull(icon)) return;
     if (icon) return autoIcon || icon;
-    if (_.isFunction(iconFor)) return autoIcon || "zmdi-settings";
+    if (_.isFunction(iconFor)) return autoIcon || "@setting";
     if (iconFor) {
       return {
-        "clear": autoIcon || "zmdi-minus",
-        "copy": "zmdi-copy",
-        "load-options": "zmdi-caret-down",
-        "click": "zmdi-more",
-        "open": "zmdi-open-in-new",
+        "clear": autoIcon || "@clear",
+        "copy": "@copy",
+        "load-options": "@caret-down",
+        "click": "@more",
+        "open": "@open",
       }[iconFor];
     }
   });
@@ -37,10 +37,10 @@ export function useBoxIcon<A>(props: BoxIconProps<A>, setup: BoxIconSetup<A>) {
     if (_.isFunction(iconFor)) return _icon.value;
     if (iconFor) {
       return {
-        "clear": "zmdi-close",
-        "copy": "zmdi-copy",
-        "load-options": "zmdi-caret-down",
-        "open": "zmdi-open-in-new",
+        "clear": "@close",
+        "copy": "@copy",
+        "load-options": "@caret-down",
+        "open": "@open",
         "click": _icon.value,
       }[iconFor];
     }
@@ -61,9 +61,9 @@ export function useBoxIcon<A>(props: BoxIconProps<A>, setup: BoxIconSetup<A>) {
   //--------------------------------------------------
   const IconPartHtml = computed(() => {
     if (!_icon.value) return "";
-    let html = [Icons.fontIconHtml(_icon.value)];
+    let html = [Icons.iconHtml(_icon.value)];
     if (_hover_icon.value) {
-      html.push(Icons.fontIconHtml(_hover_icon.value));
+      html.push(Icons.iconHtml(_hover_icon.value));
     }
     return html.join("");
   });
