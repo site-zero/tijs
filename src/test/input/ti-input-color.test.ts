@@ -8,6 +8,7 @@ import {
   colorToCss,
   formatColorValue,
   grayFromRgb,
+  hexContrastPair,
   hsvToHex,
   hsvToRgb,
   parseColorInput,
@@ -132,7 +133,7 @@ async function pickPureRed(m: MountedColor) {
 }
 
 const numInput = (m: MountedColor, sel: string) =>
-  m.query<HTMLInputElement>(`${sel} .ti-input-box input`);
+  m.query<HTMLInputElement>(`${sel} input.part-input`);
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -365,6 +366,28 @@ describe("TiInputColor support/color-value 纯函数契约", () => {
       v: 128 / 255,
     });
   });
+
+  it("hexContrastPair 以当前色为底、默认 RGB 反色文字，对比不足回退黑/白", () => {
+    expect(hexContrastPair("#FF0000")).toEqual({
+      backgroundColor: "#FF0000",
+      color: "rgb(0,255,255)",
+    });
+    expect(hexContrastPair("0000ff")).toEqual({
+      backgroundColor: "#0000FF",
+      color: "rgb(255,255,0)",
+    });
+    // 纯绿与品红反色对比度约 2.28:1 < 3，回退为纯黑文字
+    expect(hexContrastPair("00ff00")).toEqual({
+      backgroundColor: "#00FF00",
+      color: "#000000",
+    });
+    // 中灰反色 (#7F7F7F) 与底色几乎无对比，回退为纯黑
+    expect(hexContrastPair("#808080")).toEqual({
+      backgroundColor: "#808080",
+      color: "#000000",
+    });
+    expect(hexContrastPair("bad-hex")).toBeNull();
+  });
 });
 
 describe("TiInputColor 元数据与公开导出契约", () => {
@@ -448,7 +471,7 @@ describe("TiInputColor 组件挂载交互契约", () => {
     expect(query(".part-footer-hex").textContent).toBe("#336699");
     expect(query(".ti-input-box").classList.contains("fixed-font")).toBe(true);
     for (const sel of [".part-r", ".part-g", ".part-b", ".part-alpha"]) {
-      expect(query(`${sel} .ti-input-box input`)).toBeTruthy();
+      expect(query(`${sel} input.part-input`)).toBeTruthy();
       expect(query(`${sel} input[type="range"]`)).toBeTruthy();
       expect(
         query(sel).classList.contains("mode-slider") &&

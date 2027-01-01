@@ -12,6 +12,7 @@ import type {
 import {
   colorToCss,
   formatColorValue,
+  hexContrastPair,
   hsvToHex,
   hsvToRgb,
   parseColorInput,
@@ -143,6 +144,9 @@ export function useInputColorApi(
     () =>
       _hover_hex.value ||
       (formatColorValue(_color.value, "hex6") as string)
+  );
+  const FooterHexStyle = computed<Record<string, string>>(
+    () => hexContrastPair(FooterHexText.value) || {}
   );
   const ClearText = computed(() =>
     I18n.text("i18n:ti-input-color-clear-color", "Clear color")
@@ -444,6 +448,7 @@ export function useInputColorApi(
     BoardColor,
     BoardCursorStyle,
     FooterHexText,
+    FooterHexStyle,
     EffectiveType,
     ClearText,
     LabelR,

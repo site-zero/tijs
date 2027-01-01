@@ -190,9 +190,17 @@
 
   .part-footer-hex {
     @include font-fixed;
-    color: var(--ti-color-card-f);
-    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    padding: 5px 8px;
+    border-radius: var(--ti-measure-r-s);
+    font-size: 9px;
+    line-height: 1;
+    letter-spacing: 0.3px;
     white-space: nowrap;
+    box-sizing: border-box;
   }
 
   .part-clear {

@@ -71,7 +71,7 @@ function mountNum(props: Partial<InputNumProps> = {}, vModel = true) {
     if (!el) throw new Error(`not found: ${sel}`);
     return el;
   };
-  const input = () => query<HTMLInputElement>(".ti-input-box input");
+  const input = () => query<HTMLInputElement>("input.part-input");
   return { root, state, changes, query, input };
 }
 
@@ -195,7 +195,7 @@ describe("TiInputNum 三种录入模式", () => {
     expect(dec.classList.contains("is-dec")).toBe(true);
     // head 插槽中的减按钮在 DOM 中位于输入框之前，加按钮在之后
     const children = Array.from(
-      m.query(".ti-input-num > .ti-input-box > .part-main").children
+      m.query(".ti-input-num > .part-main").children
     );
     const decIdx = children.indexOf(dec);
     const incIdx = children.indexOf(inc);

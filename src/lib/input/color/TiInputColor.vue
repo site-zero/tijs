@@ -352,7 +352,10 @@
                       @click="api.clearColor()">
                       {{ api.ClearText }}
                     </button>
-                    <span class="part-footer-hex">{{ api.FooterHexText }}</span>
+                    <span
+                      class="part-footer-hex"
+                      :style="api.FooterHexStyle"
+                      >{{ api.FooterHexText }}</span>
                   </div>
                 </div>
                 <!-- 右侧：R/G/B、透明度（默认水平滑块）与 Hex 输入 -->

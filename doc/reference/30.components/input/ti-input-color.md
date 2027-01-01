@@ -11,7 +11,7 @@ status: done
 `TiInputColor` 是输入类（`race: INPUT`）的颜色录入控件，用 `TiInput`（box3）显示当前色值文本、
 等高色块预览（等宽字体 `font-fixed`）与调色板后缀图标；点击后缀图标弹出调色面板（`useDocking` 定位浮层 + 全屏透明遮罩）。
 面板左侧上方是一条扁平的连续色相条（点击/拖动选色相），下方是当前色相的二维 HSV 饱和度/明度色板，
-左下角一行并排「清除颜色」按钮与实时 HEX6 显示；右侧 R/G/B 与透明度输入复用 `TiInputNum` 并默认启用水平滑块模式
+左下角一行并排「清除颜色」按钮与实时 HEX6 颜色预览盒；右侧 R/G/B 与透明度输入复用原生 `<input>` 版 `TiInputNum` 并默认启用水平滑块模式
 （上方数值输入框可直接键入，下方水平滑杆拖动实时改色），底部为等宽字体的 `#` Hex 输入。源码目录：`src/lib/input/color/`。
 
 **核心规则是 `value` + `valueType`**：调用方用 `valueType` 指定输出形态，默认 `valueType="auto"`
@@ -118,10 +118,13 @@ status: done
     「上透明下黑」明度渐变（横向饱和度 `0→1`，纵向明度 `1→0`）。`.part-board-cursor` 指示当前或鼠标指向位置。
     **悬停（未按下的 `pointermove`）只更新左下角 `.part-footer-hex` 为该点的 `#RRGGBB`，不修改当前颜色、不 emit；
     鼠标移开恢复显示当前色 HEX6；按下点击或按住拖动才实时提交 RGB**（保留当前内部 alpha）。
-  - `.part-left-footer`：左侧「清除颜色」`.part-clear`，右侧等宽字体 `.part-footer-hex`（未悬停时即当前色 `#RRGGBB`）。
-- 右列 R/G/B/透明度各为一行 `label.part-field` + `TiInputNum`，**默认启用水平滑块模式**（`mode="slider"`、
+  - `.part-left-footer`：左侧「清除颜色」`.part-clear`，右侧为 **HEX6 颜色预览盒 `.part-footer-hex`**：字号 `9px`、等宽 `$f_fixed`、
+    圆角内边距小盒子；盒子背景默认就是当前色的 `#RRGGBB`（悬停色板上移动时切换为悬停位置的 HEX6 背景），前景文字由纯函数
+    `hexContrastPair(hex)` 自动计算——默认取该颜色的 RGB 反色（`255 - 通道值`），若反色与底色对比度低于 `3:1`（如中灰反中灰）
+    则回退为对比更强的纯黑或纯白，保证文字清晰可读。
+- 右列 R/G/B/透明度各为一行 `label.part-field` + `TiInputNum`（内部为原生 `input.part-input` 等宽输入框，无 `.ti-input-box` 嵌套），**默认启用水平滑块模式**（`mode="slider"`、
   `sliderOrientation="horizontal"`、`precision: 1`、`step: 1`、`partSep: ''`、`:min-value="0"`，RGB `:max-value="255"`、
-  透明度 `:max-value="100"`）。每块上方为数值输入框（支持直接键入并在 change/Enter 提交），下方为横向滑杆
+  透明度 `:max-value="100"`）。每块上方为数值输入框（支持直接键入并在 change/Enter 提交），下方内嵌细槽水平滑杆
   `<input type="range">`（拖动 `input` 事件实时提交 RGB 或 alpha 百分比）；超出上下界由 `TiInputNum` 夹取（如 RGB 输 `300`
   变 `255`、透明度输 `150` 变 `100`），空串或非法非数字输入恢复原有效值且不 emit。右列用 `justify-content: space-between`
   均匀分布四个通道块与最底部 `.part-hex-wrap`，与左列等高且底部对齐；`.part-hex-wrap` 框内文本与 `#` 前缀均为等宽字体
@@ -341,7 +344,7 @@ HSV 色相/饱和度调色面板里：`valueType` 显式指定时输出永远稳
   - `src/lib/input/color/ti-input-color-types.ts` —— `InputColorProps`（及别名 `TiInputColorProps`）、`InputColorEmitter` 等公开类型。
   - `src/lib/input/color/TiInputColor.vue` —— 视图接线、`TiInput` 浮层与 `watch` 同步。
   - `src/lib/input/color/use-input-color-api.ts` —— 内部颜色状态、面板交互与变更通知逻辑。
-  - `src/lib/input/color/support/color-value.ts` —— `parseColorInput` / `resolveValueType` / `formatColorValue` / `roundAlpha` / `grayFromRgb` 纯函数。
+  - `src/lib/input/color/support/color-value.ts` —— `parseColorInput` / `resolveValueType` / `formatColorValue` / `roundAlpha` / `grayFromRgb` / `hexContrastPair` 纯函数。
   - `src/lib/input/color/support/color-palette.ts` —— `hsvToRgb` / `rgbToHsv` / `hsvToHex` 色相与二维色板换算纯函数。
 - **相关文档**
   - 数字录入参考：[TiInputNum 数字框](ti-input-num.md) —— 数值校验与 `valueType` 思路相近。

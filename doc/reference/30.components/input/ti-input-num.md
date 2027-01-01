@@ -8,11 +8,12 @@ status: done
 
 ## 介绍
 
-`TiInputNum` 在普通 `TiInput` 之上包装了「显示千分位/分段格式化 + 提交时数值化、精度处理与上下界夹取」的数字输入体验，适合金额、数量输入。
-它支持 `mode` 三种形态：默认普通输入（`input`）、步进按钮（`spin`，可放右侧上下或首尾左右）和滑杆（`slider`，支持纵向与横向）。
+`TiInputNum` 基于**原生 `<input type="text" class="part-input">`** 实现「千分位/分段格式化 + 提交时数值化、精度处理与上下界夹取」，适合金额、数量输入。
+不再内嵌 `TiInput`（box3），而是自带统一边框容器 `.part-main`（输入框、步进按钮与滑杆在同一个外框里一体化呈现），输入文字默认使用 `$f_fixed` 等宽字体。
+它支持 `mode` 三种形态：默认普通输入（`input`）、步进按钮（`spin`，可放右侧上下或首尾左右）和滑杆（`slider`，纵向浮动在输入框右侧，横向内嵌贴底）。
 **普通录入前并不限制只能打数字：它内部是文本输入框，数字过滤发生在提交瞬间；默认 `precision: 0` 在 `Num.round` 中是「原样返回、不取整」。**
 - 组件 `race` 为 `INPUT`，源码目录为 `src/lib/input/num/`。
-- 内部底座是 `TiInput`（box3），所以只读契约同时受 box3 `tryNotifyChange` 守卫保护：只读时提交与清除图标都不发 `change`，外部受控 `value` 更新仍刷新显示。
+- 只读时原生输入框 `readOnly`，`change` 提交被拦截并恢复原值，清除图标、步进按钮与滑杆均不改值；外部受控 `value` 更新仍刷新显示。
 
 ## 例子
 
@@ -59,55 +60,54 @@ status: done
 
 ### 行为
 
-- **`readonly`（`boolean | Match`，默认 无（假值））**：透传给内层 `TiInput`：输入框 `readOnly`、清除/下拉被拦，且底层 `tryNotifyChange` 拦截程序化提交，不发 `change`。
-- **`autoSelect`（`boolean`，默认 `true`）**：聚焦时是否自动选中文本。
-- **提交转换边界（非数字与空值）**：提交链为：trim → 空串直接发 `null` → 移除 `partSep` → `(str as any) * 1` 数值化 → `Num.round` → `minValue`/`maxValue` 夹取 → 按 `valueType` 包装（`num` 或 `auto` 数值模式直接发数；`str` 用模板串 `${v2}`）。**非数字输入（如 `'abc'`）没有拒绝分支**：`num` 模式发数值 `NaN`（`Number.isNaN` 为真），`str` 模式发字符串 `'NaN'`；表单业务请自行判 `Number.isNaN`。
-- **`autoFocus`（`boolean`，默认 无）**：模板 `:auto-focus="props.autoFocus"`（`TiInputNum.vue:145`）显式透传给内部 `TiInput` 控制自动聚焦（与 `autoSelect` 并列生效）。
-- **`autoI18n`（`boolean`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.autoI18n`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
+- **`readonly`（`boolean`，默认 无（假值））**：原生输入框 `readOnly`；`onNativeChange` 在只读时恢复显示不 emit；`useBoxPrefixSuffix` 拦截清除图标；步进按钮与滑杆 `:disabled`。
+- **`autoSelect`（`boolean`，默认 `true`）**：原生输入框 `focus` 且非只读时调用 `select()` 自动选中全文。
+- **提交转换边界（非数字与空值）**：提交链为：trim → 空串直接发 `null` → 移除 `partSep` → `(str as any) * 1` 数值化 → `Num.round` → `minValue`/`maxValue` 夹取 → 按 `valueType` 包装（`num` 或 `auto` 数值模式直接发数；`str` 用模板串 `${v2}`）。**非数字输入（如 `'abc'`）没有拒绝分支**：`num` 模式发数值 `NaN`（`Number.isNaN` 为真），`str` 模式发字符串 `'NaN'`；表单业务请自行判 `Number.isNaN`。输入过程 `@input` 仅同步内部文本，原生 `change`（失焦/Enter）时才格式化并 emit。
+- **`autoFocus`（`boolean`，默认 无）**：`onMounted` 时若 `props.autoFocus` 为真则聚焦原生输入框。
+- **`autoI18n`（`boolean`，默认 未设默认（`undefined`））**：类型链继承声明字段；改为原生 `<input>` 后未消费，`placeholder` 原样显示（如需翻译由调用方传入前处理）。
 - **`mode`（`InputNumMode`，即 `'input' | 'spin' | 'slider'`，默认 `'input'`）**：录入模式：
   - `'input'`：普通文本输入模式，行为与原有契约完全一致。
-  - `'spin'`：按 `stepPlacement` 渲染步进按钮（见下）。点击一次按 `step` 增减；输入框聚焦时按 `ArrowUp` / `ArrowDown` 也可步进。
+  - `'spin'`：按 `stepPlacement` 在 `.part-main` 内部渲染步进按钮（见下）。点击一次按 `step` 增减；组件内按 `ArrowUp` / `ArrowDown` 也可步进（`input` 普通模式不拦截方向键）。
     结果先按 `minValue` / `maxValue` 夹取，再按 `precision`（非 0 时 `Num.round`；为 0 时按 `step` 的小数位数四舍五入，
     避免 `0.1+0.2` 浮点长尾）处理并更新显示，按 `valueType` 输出 `change`；夹取后数值与当前输入值相同（如已到上界）时不重复 emit。
     `readonly` 时按钮禁用、键盘步进忽略。
-  - `'slider'`：上方保留数值输入框，下方按 `sliderOrientation` 渲染纵向或横向滑杆 `<input type="range" class="part-slider">`。
+  - `'slider'`：输入行 `.part-main` 外再包一层统一外框（根节点 `.ti-input-num.mode-slider` 持边框），按 `sliderOrientation`
+    放置 `<input type="range" class="part-slider">`（纵向绝对定位浮动在输入框右侧，横向正常文档流内嵌在输入行底部）。
     滑杆 `:min="minValue ?? 0"`、`:max="maxValue ?? 100"`、`:step="StepValue"`（正数 `step`，否则 `1`）；拖动触发 `input` 事件即按
     `step`/`precision`/`minValue`/`maxValue` 提交并刷新输入框显示，`readonly` 时滑杆 `:disabled`。可通过模板 ref 调用
     `applyStep(dir)`（`dir` 为 `1` 或 `-1`）触发一次步进，或调用 `refreshDisplay()` 强制用当前 `props.value` 重算并回写
-    输入框文本（适用于外部拒绝非法提交后恢复显示）。
+    原生输入框文本（同步写 `input.value`，不受 Vue 同值跳过影响）。
 - **`stepPlacement`（`InputNumStepPlacement`，即 `'right' | 'ends'`，默认 `'right'`）**：仅 `mode="spin"` 生效：
-  - `'right'`：在内部 `TiInput` 的 `#tail` 渲染上下排列的 `.part-spin` 按钮列（`.part-step.is-up` 增、`.part-step.is-down` 减）。
-  - `'ends'`：在 `#head` 放减按钮 `.part-step-btn.is-dec`（`fa-minus` 图标），在 `#tail` 放加按钮 `.part-step-btn.is-inc`
-    （`fa-plus` 图标），形成输入框左侧减、右侧加的首尾步进器。
+  - `'right'`：在 `.part-main` 末尾渲染上下排列的 `.part-spin` 按钮列（`.part-step.is-up` 增、`.part-step.is-down` 减），无外凸边框，收在同一个圆角外框里。
+  - `'ends'`：在原生输入框前放减按钮 `.part-step-btn.is-dec`（`fa-minus` 图标，右侧细分隔线），后放加按钮 `.part-step-btn.is-inc`
+    （`fa-plus` 图标，左侧细分隔线），形成输入框左侧减、右侧加的首尾步进器。
 - **`sliderOrientation`（`InputNumSliderOrientation`，即 `'vertical' | 'horizontal'`，默认 `'vertical'`）**：仅 `mode="slider"` 生效：
-  - `'vertical'`：纵向滑杆，CSS `writing-mode: vertical-lr; direction: rtl`（上高下低），高度由内联样式取 `sliderHeight`。
-  - `'horizontal'`：横向滑杆，根节点加 `is-horizontal` 类，CSS `writing-mode: horizontal-tb; direction: ltr`，
-    宽度占满容器（`100%`）、高 `16px`，不内联 `sliderHeight` 高度。
+  - `'vertical'`：纵向滑杆浮动在输入框右侧（`.part-slider-wrap` 绝对定位 `top: 0; left: calc(100% + 4px)`，带细边框胶囊底与轻阴影，
+    **不占文档流高度**，根节点高度仍等于输入行高度）。CSS `writing-mode: vertical-lr; direction: rtl`（上高下低），高度由内联样式取 `sliderHeight`。
+  - `'horizontal'`：横向滑杆在输入行底部正常文档流显示（不浮动），`.part-slider-wrap` 高 `14px`、顶部 1px 细分隔线，滑杆宽 `100%`、
+    CSS `writing-mode: horizontal-tb; direction: ltr`，不内联 `sliderHeight` 高度。
 
 ### 外观
 
 - **`align`（`string`，默认 `"right"`）**：输入框文本对齐方向，数字默认右对齐。
 - **`step`（`number`，默认 `1`）**：`spin` 与 `slider` 模式的步长；非正数或非有限值回退按 `1` 处理。`slider` 的 `input[type=range]` `:step` 也使用该值。
 - **`sliderHeight`（`number | string`，默认 `120`）**：`slider` 且 `sliderOrientation="vertical"` 时纵向滑杆的高度；数字按 px 转为像素值（如 `120` → `'120px'`），字符串原样作为 CSS 长度（如 `'10rem'`）。横向滑杆忽略该字段。
-- **inheritAttrs 与根节点**：组件 `inheritAttrs: false`，根节点为 `<div class="ti-input-num">`（类名合并 `$attrs.class` 与 `props.className` 及模式/只读状态类，`style.width` 取 `props.width || '100%'`）；`props.style` 仍传给内部 `TiInput`，内部输入框默认填满根节点宽度。`mode="input"` 下不改变原有 `.ti-input-box`、`.main-body input` 等内部结构。
-- **`hideBorder`（`boolean`，默认 无）**：模板 `:hideBorder="props.hideBorder"`（`TiInputNum.vue:148`）透传给内部 `TiInput` 隐藏边框。
-- **`inputStyle`（`Vars`，默认 无）**：模板 `:inputStyle="props.inputStyle"`（`TiInputNum.vue:149`）透传给内部输入框样式合并。
-- **`width`（`string`，默认 无）**：`mode="input"` 时透传给内部 `TiInput` 宽度，其他模式内层 `TiInput` 按 `'100%'` 填满外层 `.ti-input-num` 根节点（根节点宽度取 `props.width || '100%'`）。
-- **`prefixIcon`（`TiInputNum.vue:150,152`）显式透传给内部 `TiInput`。
-- **`prefixIconFor` / `if` / `False` / `else`（`TiInputNum.vue:151`）显式透传给内部 `TiInput`。
-- **`suffixIcon`（`TiInputNum.vue:153,155`）显式透传给内部 `TiInput`。
-- **`suffixIconFor`**（`string`，默认 无）：后缀图标用途配置，模板 `:suffix-icon-for="props.suffixIconFor"`（`TiInputNum.vue:154`）显式透传给内部 `TiInput`。
-- **`prefixIconFor`（`string`，默认 无）**：前缀图标用途配置（如 `'clear'` 等），模板 `:prefix-icon-for="props.prefixIconFor"`（`TiInputNum.vue:151`）显式透传给内部 `TiInput`。
-- **`boxFontSize`（`AspectSize`，默认 未设默认（`undefined`））**：源码运行链读取该字段（消费点证据：`TiInputNum.vue:157`），参与样式、提示或交互计算；共享机制可对照 [共享 Props](../../10.concepts/02-common-props.md)。
-- **`boxPadding`（`AspectSize`，默认 未设默认（`undefined`））**：源码运行链读取该字段（消费点证据：`TiInputNum.vue:158`），参与样式、提示或交互计算；共享机制可对照 [共享 Props](../../10.concepts/02-common-props.md)。
-- **`boxRadius`（`AspectSize | "none"`，默认 未设默认（`undefined`））**：源码运行链读取该字段（消费点证据：`TiInputNum.vue:159`），参与样式、提示或交互计算；共享机制可对照 [共享 Props](../../10.concepts/02-common-props.md)。
+- **inheritAttrs 与根节点**：组件 `inheritAttrs: false`，根节点为 `<div class="ti-input-num">`（合并 `$attrs.class`、`props.className`、模式/焦点/只读状态类与 `makeBoxAspectStyle` 计算的 CSS 变量/`style`/`width`）。内部结构为 `.part-main`（可选 `.is-dec` 按钮、`.icon-part.at-prefix`、原生 `input.part-input`、`.icon-part.at-suffix`、可选 `.is-inc` 按钮或 `.part-spin`）+ 可选 `.part-slider-wrap`；**不再渲染 `.ti-input-box`**。
+- **`hideBorder`（`boolean`，默认 无）**：为真时 `.part-main` 及 `mode-slider` 根外框边框色设为透明（保留 1px 占位不跳动）。
+- **`inputStyle`（`Vars`，默认 无）**：合并到原生 `<input class="part-input">` 的内联 `:style`。
+- **`width`（`string`，默认 无）**：写入根节点 `--` 外的 `style.width`（未设置时原生 `.part-input` 以 `width: 100%` 自适应 `.part-main`）；外层宽度由 `props.width` 决定。
+- **`prefixIcon` / `prefixHoverIcon` / `suffixIcon` / `suffixHoverIcon`（`IconInput | null`）**：交给 box3 的 `useBoxPrefixSuffix` 生成 `.icon-part.at-prefix` / `.at-suffix` 图标节点（`v-html` 输出图标 HTML），支持 hover 切换图标与旋转动画样式。
+- **`prefixIconFor` / `suffixIconFor`**（`BoxIconFor`，默认 无）：支持 `'clear'`（即使不传 `prefixIcon` 也会显示默认清除图标；非只读点击清空 `_input_val` 并 emit `change(null)`，只读不响应）、`'copy'`、`'open'`、`'load-options'`（本组件无字典，空操作）、`'click'`（触发对应组件事件）或自定义处理函数。
+- **`boxFontSize` / `boxPadding` / `boxRadius`（`AspectSize`）**：经 `makeBoxAspectStyle` 分别写入根节点 `--box-fontsz` / `--box-padding` / `--box-radius` CSS 变量，原生输入框与 `.part-main` 直接消费（`boxPadding` 默认 `--ti-box-pad-m`）。
+- **滑杆视觉样式**：`<input type="range">` 使用 `appearance: none` 自定义绘制，去掉浏览器默认实心填充条：轨道为 `2px` 细槽
+  （`--ti-color-border-weak` 底 + `--ti-color-mask-thin` 内阴影凹槽），滑钮为小巧圆角方块（横向 `10×12px`、纵向 `12×10px`，
+  `--ti-color-card` 底、`--ti-color-border-dark` 描边、轻投影，悬停/拖动时描边变 `--ti-color-primary`），只读时整体半透明显示。
+- **`type`（`LogicType`）**：经 `makeBoxAspectStyle` 写入 `--box-color-border` 等主题色变量，作用于输入外框与文字颜色。
 - **`flexAuto`（`boolean`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.flexAuto`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
 - **`mainBodyStyle`（`Vars`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.mainBodyStyle`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
 - **`partMainStyle`（`Vars`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.partMainStyle`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
-- **`placeholder`（`string`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.placeholder`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
-- **`tipListMinWidth`（`string`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.tipListMinWidth`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
-- **`tipListWidth`（`string`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.tipListWidth`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
-- **`type`（`LogicType`，默认 未设默认（`undefined`））**：源码运行链读取该字段（消费点证据：`TiInputNum.vue:160`），参与样式、提示或交互计算；共享机制可对照 [共享 Props](../../10.concepts/02-common-props.md)。
+- **`placeholder`（`string`，默认 未设默认（`undefined`））**：原样绑定到原生 `<input class="part-input">` 的 `placeholder` 属性。
+- **`tipListMinWidth` / `tipListWidth`（`string`）**：类型链继承声明字段，改为原生输入框后未消费（无字典下拉提示框）。
 - **`prefixHoverIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.prefixHoverIcon`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
 - **`suffixHoverIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.suffixHoverIcon`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
 

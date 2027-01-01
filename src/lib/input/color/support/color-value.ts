@@ -267,3 +267,43 @@ export function colorToCss(color: NormalizedColor): string {
   const b = clampByte(color.b);
   return `rgba(${r},${g},${b},${roundAlpha(color.a)})`;
 }
+
+//-----------------------------------------------------
+function relativeLuminance(color: { r: number; g: number; b: number }): number {
+  const lin = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(color.r) + 0.7152 * lin(color.g) + 0.0722 * lin(color.b);
+}
+
+function contrastRatio(
+  a: { r: number; g: number; b: number },
+  b: { r: number; g: number; b: number }
+): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/**
+ * 计算 HEX 色板的底色与可读文字色：默认取 RGB 反色（`255 - 通道值`），
+ * 当反色与底色对比度低于 3:1（如中灰反中灰）时回退为对比更高的纯黑或纯白。
+ */
+export function hexContrastPair(hex: string): {
+  backgroundColor: string;
+  color: string;
+} | null {
+  const body = hex.startsWith("#") ? hex : `#${hex}`;
+  const parsed = parseColorInput(body);
+  if (!parsed) {
+    return null;
+  }
+  const backgroundColor = formatColorValue(parsed, "hex6") as string;
+  const inv = { r: 255 - parsed.r, g: 255 - parsed.g, b: 255 - parsed.b };
+  let color = `rgb(${inv.r},${inv.g},${inv.b})`;
+  if (contrastRatio(parsed, inv) < 3) {
+    color = relativeLuminance(parsed) > 0.179 ? "#000000" : "#FFFFFF";
+  }
+  return { backgroundColor, color };
+}
