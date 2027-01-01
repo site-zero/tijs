@@ -101,24 +101,24 @@ status: done
 - **inheritAttrs 与根节点**：组件 `inheritAttrs: false`，根节点为 `<div class="ti-input-num">`（合并 `$attrs.class`、`props.className`、模式/焦点/只读状态类与 `makeBoxAspectStyle` 计算的 CSS 变量/`style`/`width`）。内部结构为 `.part-main`（可选 `.is-dec` 按钮、`.icon-part.at-prefix`、原生 `input.part-input`、`.icon-part.at-suffix`、可选 `.is-inc` 按钮或 `.part-spin`）+ 可选 `.part-slider-wrap`；**不再渲染 `.ti-input-box`**。
 - **`hideBorder`（`boolean`，默认 无）**：为真时 `.part-main` 及 `mode-slider` 根外框边框色设为透明（保留 1px 占位不跳动）。
 - **`inputStyle`（`Vars`，默认 无）**：合并到原生 `<input class="part-input">` 的内联 `:style`。
-- **`width`（`string`，默认 无）**：写入根节点 `--` 外的 `style.width`（未设置时原生 `.part-input` 以 `width: 100%` 自适应 `.part-main`）；外层宽度由 `props.width` 决定。
+- **`width`（`string`，默认 无）**：经 `makeBoxAspectStyle` 写入根节点 `style.width`；原生输入框 `.part-input` 以 `width: 100%` 自适应输入行宽度。
 - **`prefixIcon` / `prefixHoverIcon` / `suffixIcon` / `suffixHoverIcon`（`IconInput | null`）**：交给 box3 的 `useBoxPrefixSuffix` 生成 `.icon-part.at-prefix` / `.at-suffix` 图标节点（`v-html` 输出图标 HTML），支持 hover 切换图标与旋转动画样式。
 - **`prefixIconFor` / `suffixIconFor`**（`BoxIconFor`，默认 无）：支持 `'clear'`（即使不传 `prefixIcon` 也会显示默认清除图标；非只读点击清空 `_input_val` 并 emit `change(null)`，只读不响应）、`'copy'`、`'open'`、`'load-options'`（本组件无字典，空操作）、`'click'`（触发对应组件事件）或自定义处理函数。
-- **`boxFontSize` / `boxPadding` / `boxRadius`（`AspectSize`）**：经 `makeBoxAspectStyle` 分别写入根节点 `--box-fontsz` / `--box-padding` / `--box-radius` CSS 变量，原生输入框与 `.part-main` 直接消费（`boxPadding` 默认 `--ti-box-pad-m`）。
+- **`boxFontSize` / `boxPadding` / `boxRadius`（`AspectSize`）**：支持 `BoxAspectProps` 全套尺寸外观字段，经 `makeBoxAspectStyle` 分别写入根节点 `--box-fontsz` / `--box-padding` / `--box-radius` CSS 变量（`boxPadding` 默认 `--ti-box-pad-m`，`boxRadius: 'none'` 对应 `--ti-measure-r-none` = `0`）。
+- **`BoxAspectProps` 支持一览**：`className`/`style`/`width`/`hideBorder`/`inputStyle`/`partMainStyle`/`mainBodyStyle`/`align`/`boxFontSize`/`boxPadding`/`boxRadius`/`type`/`flexAuto` 均已实际接线消费（`tipListMinWidth`/`tipListWidth` 因本组件无字典下拉提示框而不适用）。其中 `align` 写入 `--box-align` 控制输入文字对齐。
+- **`flexAuto`（`boolean`，默认 `true`）**：根节点加 `.flex-auto`（`flex: 1 1 auto`）或 `flex: 0 1 auto`，与 box3 一致。
+- **`mainBodyStyle` / `partMainStyle`（`Vars`）**：合并到内部 `.part-main` 行容器的内联 `:style`（`mainBodyStyle` 在前、`partMainStyle` 在后）；`hideBorder` 为真时再写入 `border: 0px; borderRadius: 0px`。
+- **`align`（`CssAlignment`，默认 `'right'`）**：写入 `--box-align`，原生 `.part-input` `text-align: var(--box-align)`。
+- **随字号自然跟随（`--box-fontsz`）**：步进按钮列宽为 `calc(var(--box-fontsz) * 1.8)`、箭头字号 `calc(var(--box-fontsz) * 0.85)`，首尾加减按钮宽 `calc(var(--box-fontsz) * 2.3)`、图标字号 `calc(var(--box-fontsz) * 0.9)`；横向滑杆槽高 `calc(var(--box-fontsz) * 1.5)`、内边距 `calc(var(--box-fontsz) * 0.83)`，滑钮直径统一 `1.333em`（`em` 基准显式锁定为 `var(--box-fontsz)`），所有滑钮居中偏移用 `calc` 按当前轨道厚度与滑钮直径计算。
 - **滑杆视觉与动效**：`<input type="range">` 使用 `appearance: none` 自定义绘制，去掉浏览器默认实心填充条：
-  - 轨道为 `5px` 宽/高的凹槽：中间槽底 `--ti-color-border-weak`，内侧用零模糊 `inset` 画两条硬边线夹出凹槽——横向为**上沿 1px 暗线**
-    （`--ti-color-mask-bushy`）+ **下沿 1px 明线**（`--ti-color-card`），纵向为**左沿 1px 暗线 + 右沿 1px 明线**。
-  - 滑钮为直径 `16px` 的**圆形滑柄**：`--ti-color-card` 白底、`2px` `--ti-color-primary` 蓝环描边、轻投影，滑钮中心对齐轨道。
-  - 滑柄动效：`cubic-bezier(0.34, 1.56, 0.64, 1)` 带回弹的过渡；悬停放大 `scale(1.15)` 并出现 `4px` 外晕（`--ti-color-primary-r`），
-    按住拖动放大 `scale(1.3)` 并扩展到 `6px` 外晕，键盘 `:focus-visible` 也显示外晕；只读时整体半透明。
-- **`type`（`LogicType`）**：经 `makeBoxAspectStyle` 写入 `--box-color-border` 等主题色变量，作用于输入外框与文字颜色。
-- **`flexAuto`（`boolean`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.flexAuto`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
-- **`mainBodyStyle`（`Vars`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.mainBodyStyle`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
-- **`partMainStyle`（`Vars`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.partMainStyle`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
+  - **横向轨道**：凹槽厚度 `max(3px, calc(var(--box-fontsz) * 0.3))`，槽底 `--ti-color-border-thin`，内侧用零模糊 `inset` 画 **上沿 1px 暗线**（`--ti-color-border-dark`）+ **下沿 1px 明线**（`--ti-color-card`）夹出凹槽。
+  - **纵向轨道（细缝）**：厚度 `max(1px, calc(var(--box-fontsz) * 0.14))`（12px 字号下约 `1.7px`，细成一条缝），主体为 `--ti-color-border-dark` 细暗缝，紧贴右侧一条 `1px` `--ti-color-card` 明线高光。
+  - **滑钮**：直径 `1.333em`（12px 字号下 `16px`）的圆形滑柄，`--ti-color-card` 白底、`2px` `--ti-color-primary` 蓝环描边、轻投影。
+  - **滑柄动效**：`cubic-bezier(0.34, 1.56, 0.64, 1)` 带回弹的过渡；悬停放大 `scale(1.15)` 并出现 `4px` 外晕（`--ti-color-primary-r`），按住拖动放大 `scale(1.3)` 并扩展到 `6px` 外晕，键盘 `:focus-visible` 也显示外晕；只读时整体半透明。
+- **Focus 样式（与 `TiInputBox` 一致）**：根节点 `is-focused` 时应用 box3 同款三件套——`border-color: var(--box-color-focus-border)`（默认 `--ti-color-primary`）、`background-color: var(--box-color-focus-bg)`（默认 `--ti-color-highlight`）、`color: var(--box-color-focus-text)`（默认 `--ti-color-highlight-f`），作用于输入外框（input/spin 在 `.part-main`，slider 在根外框），输入框与内部按钮文字继承该颜色。
+- **`type`（`LogicType`）**：经 `makeBoxAspectStyle` 写入 `--box-color-border`、`--box-color-text` 以及 `--box-color-focus-border` / `--box-color-focus-bg`（`--ti-color-<type>-r`）/ `--box-color-focus-text`，焦点配色与 box3 `type` 规则一致。
 - **`placeholder`（`string`，默认 未设默认（`undefined`））**：原样绑定到原生 `<input class="part-input">` 的 `placeholder` 属性。
-- **`tipListMinWidth` / `tipListWidth`（`string`）**：类型链继承声明字段，改为原生输入框后未消费（无字典下拉提示框）。
-- **`prefixHoverIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.prefixHoverIcon`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
-- **`suffixHoverIcon`（`IconInput | null`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.suffixHoverIcon`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
+- **`tipListMinWidth` / `tipListWidth`（`string`）**：类型链继承声明字段，本组件无字典下拉提示框，不适用未消费。
 
 ### 回调
 

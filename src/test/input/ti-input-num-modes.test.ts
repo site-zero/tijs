@@ -245,6 +245,44 @@ describe("TiInputNum 三种录入模式", () => {
     expect(m.input().value).toBe("72");
   });
 
+  it("支持 BoxAspectProps 外观字段并在 focusin/focusout 时切换 is-focused 状态类", async () => {
+    const m = mountNum({
+      value: 12,
+      boxFontSize: "b",
+      boxPadding: "s",
+      boxRadius: "none",
+      align: "center",
+      inputStyle: { letterSpacing: "1px" },
+      mainBodyStyle: { marginTop: "2px" },
+      partMainStyle: { marginLeft: "3px" },
+      hideBorder: true,
+      flexAuto: false,
+    });
+    await flush();
+    const root = m.query<HTMLElement>(".ti-input-num");
+    expect(root.style.getPropertyValue("--box-fontsz").trim()).toBe("var(--ti-fontsz-b)");
+    expect(root.style.getPropertyValue("--box-padding").trim()).toBe("var(--ti-box-pad-s)");
+    expect(root.style.getPropertyValue("--box-radius").trim()).toBe("var(--ti-measure-r-none)");
+    expect(root.style.getPropertyValue("--box-align").trim()).toBe("center");
+    expect(root.classList.contains("flex-auto")).toBe(false);
+    expect(root.classList.contains("hide-border")).toBe(true);
+    const pm = m.query<HTMLElement>(".part-main");
+    expect(pm.style.marginTop).toBe("2px");
+    expect(pm.style.marginLeft).toBe("3px");
+    expect(pm.style.border).toContain("0px");
+    expect(m.input().style.letterSpacing).toBe("1px");
+
+    expect(root.classList.contains("is-focused")).toBe(false);
+    m.input().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await flush();
+    expect(root.classList.contains("is-focused")).toBe(true);
+    root.dispatchEvent(
+      new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body })
+    );
+    await flush();
+    expect(root.classList.contains("is-focused")).toBe(false);
+  });
+
   it("spinLeft 左侧步进只渲染一组 is-left 按钮、位于输入框左侧并按 step 步进", async () => {
     const m = mountNum({
       value: 10,

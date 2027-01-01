@@ -31,6 +31,7 @@
     stepPlacement: "right",
     sliderOrientation: "vertical",
     sliderHeight: 120,
+    flexAuto: true,
   });
   //-----------------------------------------------------
   const $root = useTemplateRef<HTMLElement>("root");
@@ -74,6 +75,8 @@
   const TopClass = computed(() => ({
     "is-readonly": !!props.readonly,
     "is-focused": _is_focused.value,
+    "flex-auto": props.flexAuto !== false,
+    "hide-border": !!props.hideBorder,
     "mode-input": InputMode.value === "input",
     "mode-spin": InputMode.value === "spin",
     "mode-slider": InputMode.value === "slider",
@@ -85,6 +88,11 @@
   const RootStyle = computed(() =>
     makeBoxAspectStyle(props, (align) => align || undefined)
   );
+  const PartMainStyle = computed(() => ({
+    ...(props.mainBodyStyle || {}),
+    ...(props.hideBorder ? { border: "0px", borderRadius: "0px" } : {}),
+    ...(props.partMainStyle || {}),
+  }));
   const StepValue = computed(() => {
     const s = props.step;
     return typeof s === "number" && Number.isFinite(s) && s > 0 ? s : 1;
@@ -414,7 +422,7 @@
     @focusin="onRootFocusIn"
     @focusout="onRootFocusOut"
     @keydown="onRootKeydown">
-    <div class="part-main" :class="{ 'hide-border': props.hideBorder }">
+    <div class="part-main" :style="PartMainStyle">
       <div v-if="IsLeftStep" class="part-spin is-left">
         <button
           type="button"
