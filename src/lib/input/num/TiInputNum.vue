@@ -114,6 +114,14 @@
     const v = currentNumeric();
     return Math.min(SliderMax.value, Math.max(SliderMin.value, v));
   });
+  const SliderFillRatio = computed(() => {
+    const span = SliderMax.value - SliderMin.value;
+    if (!(span > 0)) {
+      return 0;
+    }
+    const p = (SliderValue.value - SliderMin.value) / span;
+    return Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : 0;
+  });
   const PrefixSuffix = computed(() =>
     useBoxPrefixSuffix<any>(props, {
       getBoxIcon: () => undefined,
@@ -507,19 +515,24 @@
       class="part-slider-wrap"
       :class="{ 'is-horizontal': !IsVerticalSlider }"
       :style="IsVerticalSlider ? _dock_style : undefined">
-      <input
-        type="range"
-        class="part-slider"
-        :style="SliderRangeStyle"
-        :min="SliderMin"
-        :max="SliderMax"
-        :step="StepValue"
-        :value="SliderValue"
-        :disabled="!!props.readonly"
-        :aria-valuenow="SliderValue"
-        :aria-valuemin="SliderMin"
-        :aria-valuemax="SliderMax"
-        @input.stop="onSliderInput" />
+      <div class="part-range" :style="{ '--fill-p': SliderFillRatio }">
+        <div class="part-track">
+          <div class="part-track-fill"></div>
+        </div>
+        <input
+          type="range"
+          class="part-slider"
+          :style="SliderRangeStyle"
+          :min="SliderMin"
+          :max="SliderMax"
+          :step="StepValue"
+          :value="SliderValue"
+          :disabled="!!props.readonly"
+          :aria-valuenow="SliderValue"
+          :aria-valuemin="SliderMin"
+          :aria-valuemax="SliderMax"
+          @input.stop="onSliderInput" />
+      </div>
     </div>
   </div>
 </template>

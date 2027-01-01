@@ -89,7 +89,7 @@ status: done
     - 控件在窗口上半部（`genDockingStyle()` 返回含 `top`）→ 滑杆**上沿与控件上沿对齐**（`top = rect.top`），向下展开。
     - 控件在窗口下半部（返回含 `bottom`）→ 滑杆**下沿与控件下沿对齐**（`bottom = window.innerHeight - rect.bottom`），向上展开。
     - 焦点从文本框移到滑杆自身（`relatedTarget` 仍在组件根内）时保持打开；焦点移出组件、按 `Escape` 时关闭，并监听窗口 `resize`/`scroll` 刷新位置。
-    - CSS `writing-mode: vertical-lr; direction: rtl`（上高下低），高度由内联样式取 `sliderHeight`。
+    - CSS `writing-mode: vertical-lr; direction: rtl`（上高下低），高度由内联样式取 `sliderHeight`；外层 `.part-slider-wrap` 内边距 `1em 0.6em`（上下头尾各留 `1em` 空白）。
   - `'horizontal'`：横向滑杆**始终显示**、在输入行底部正常文档流内嵌（不浮动），`.part-slider-wrap` 高 `1.5em`、顶部 1px 细分隔线、左右内边距 `0.8em`，滑杆宽 `100%`、
     CSS `writing-mode: horizontal-tb`（默认横向），不内联 `sliderHeight` 高度。
 
@@ -111,10 +111,11 @@ status: done
 - **`align`（`CssAlignment`，默认 `'right'`）**：写入 `--box-align`，原生 `.part-input` `text-align: var(--box-align)`。
 - **随字号自然跟随（纯 `em` 尺寸链）**：根节点 `font-size: var(--box-fontsz)`（`--box-fontsz` 默认 `inherit`，跟随环境字号或 `boxFontSize`）。按钮与滑杆内部元素统一用纯 `em` 而非 `calc(var(--box-fontsz) * ...)`，避免自定义属性值为 `inherit` 时乘法 `calc` 失效退化为默认宽度：
   - 步进按钮列 `.part-spin` 宽 `1.8em`、箭头字号 `0.85em`；首尾加减按钮 `.part-step-btn` 宽 `2.8em`（`font-size: inherit`），内部图标缩小为 `0.65em`；前后缀图标为 `1.1em`。
-  - 横向滑杆槽容器高 `1.5em`、左右内边距 `0.8em`；纵向浮动容器内边距 `0.33em`；滑钮直径统一 `1.333em`，滑杆元素 `font-size: inherit`。
-- **滑杆视觉与动效**：`<input type="range">` 使用 `appearance: none` 自定义绘制，去掉浏览器默认实心填充条：
-  - **横向轨道**：凹槽厚度 `--track-h: max(3px, 0.3em)`，槽底 `--ti-color-border-thin`，内侧用零模糊 `inset` 画 **上沿 1px 暗线**（`--ti-color-border-dark`）+ **下沿 1px 明线**（`--ti-color-card`）夹出凹槽；滑钮用 `margin-top: calc((var(--track-h) - 1.333em) / 2)` 垂直居中。
-  - **纵向轨道（细缝）**：厚度 `--track-w: max(1px, 0.12em)`（14px 字号下约 `1.7px`，细成一条缝），主体为 `--ti-color-border-dark` 细暗缝，紧贴右侧一条 `1px` `--ti-color-card` 明线高光；滑钮用 `margin-left: calc((var(--track-w) - 1.333em) / 2)` 相对细缝水平居中。
+  - 横向滑杆槽容器高 `1.5em`、左右内边距 `0.8em`；纵向浮动容器内边距 `1em 0.6em`（上下头尾各 `1em`，约 `14px` 留白，滑柄到极端值也不局促）；滑钮直径统一 `--thumb-d: 1.333em`，滑杆元素 `font-size: inherit`。
+- **滑杆视觉与动效**：`<input type="range">` 使用 `appearance: none` 自定义绘制，原生轨道透明只负责滑钮与交互；轨道外观由 `.part-range` 内的独立 `.part-track`（含 `.part-track-fill` 进度色带与 `::after` 凹槽光影层）绘制：
+  - **进度色带（已滑过区域着色）**：按 `(当前值 - minValue) / (maxValue - minValue)` 计算 `--fill-p`（写入 `.part-range` 内联样式，范围 `0..1`，随拖动实时更新，不依赖外部回写 `value`）。已滑过部分填充 `--ti-color-primary` 主题色，未触及部分保持 `--ti-color-border-thin` 槽底：横向自左向右（`direction: ltr`）、纵向自下向上（对应 `direction: rtl` 的上高下低）填满至滑钮中心，长度公式为 `(100% - var(--thumb-d)) * var(--fill-p) + var(--thumb-d) / 2`（补偿滑钮两端半径内缩，色带边缘精确停在滑钮中心下方）。
+  - **横向轨道**：凹槽厚度 `--track-h: max(3px, 0.3em)`，槽底 `--ti-color-border-thin`，`.part-track::after` 用零模糊 `inset` 画 **上沿 1px 暗线**（`--ti-color-border-dark`）+ **下沿 1px 明线**（`--ti-color-card`），覆盖在底色与色带之上保持凹槽光影连续；滑钮用 `margin-top: calc((var(--track-h) - var(--thumb-d)) / 2)` 垂直居中。
+  - **纵向轨道（细缝凹槽）**：与横向同款凹槽光影旋转 90°，厚度 `--track-w: max(4px, 0.3em)`（14px 字号下约 `4.2px`），槽底 `--ti-color-border-thin`，`::after` 画 **左内沿 1px 暗线**（`--ti-color-border-dark`）+ **右内沿 1px 明线**（`--ti-color-card`），不再是单色灰柱；滑钮用 `margin-left: calc((var(--track-w) - var(--thumb-d)) / 2)` 相对细缝水平居中。
   - **滑钮**：直径 `1.333em`（14px 字号下约 `18.7px`）的圆形滑柄，`--ti-color-card` 白底、`2px` `--ti-color-primary` 蓝环描边、轻投影。
   - **滑柄动效**：`cubic-bezier(0.34, 1.56, 0.64, 1)` 带回弹的过渡；悬停放大 `scale(1.15)` 并出现 `4px` 外晕（`--ti-color-primary-r`），按住拖动放大 `scale(1.3)` 并扩展到 `6px` 外晕，键盘 `:focus-visible` 也显示外晕；只读时整体半透明。
 - **Focus 样式（与 `TiInputBox` 一致）**：根节点 `is-focused` 时应用 box3 同款三件套——`border-color: var(--box-color-focus-border)`（默认 `--ti-color-primary`）、`background-color: var(--box-color-focus-bg)`（默认 `--ti-color-highlight`）、`color: var(--box-color-focus-text)`（默认 `--ti-color-highlight-f`），作用于输入外框（input/spin 在 `.part-main`，slider 在根外框），输入框与内部按钮文字继承该颜色。

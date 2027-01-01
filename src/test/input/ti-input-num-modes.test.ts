@@ -245,6 +245,36 @@ describe("TiInputNum 三种录入模式", () => {
     expect(m.input().value).toBe("72");
   });
 
+  it("滑杆轨道带已滑过进度图层，--fill-p 按当前值在 [min,max] 中的比例计算并随拖动更新", async () => {
+    const m = mountNum({
+      value: 25,
+      mode: "slider",
+      sliderOrientation: "horizontal",
+      minValue: 0,
+      maxValue: 200,
+    });
+    await flush();
+    const range = m.root.querySelector(".part-range") as HTMLElement;
+    const fill = m.root.querySelector(".part-track-fill") as HTMLElement;
+    expect(fill).toBeTruthy();
+    expect(Number(range.style.getPropertyValue("--fill-p"))).toBeCloseTo(0.125);
+
+    const sl = m.query<HTMLInputElement>("input.part-slider[type='range']");
+    sl.value = "150";
+    sl.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush(8);
+    expect(Number(range.style.getPropertyValue("--fill-p"))).toBeCloseTo(0.75);
+
+    // 纵向滑杆同样渲染进度图层
+    const v = mountNum({ value: 80, mode: "slider", minValue: 0, maxValue: 100 });
+    await flush();
+    v.input().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await flush();
+    const vRange = v.root.querySelector(".part-range") as HTMLElement;
+    expect(vRange.querySelector(".part-track-fill")).toBeTruthy();
+    expect(Number(vRange.style.getPropertyValue("--fill-p"))).toBeCloseTo(0.8);
+  });
+
   it("支持 BoxAspectProps 外观字段并在 focusin/focusout 时切换 is-focused 状态类", async () => {
     const m = mountNum({
       value: 12,
