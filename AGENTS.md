@@ -27,3 +27,4 @@
 - 版本号按 `write-tijs-com.skill.md` 维护；
 - 弃用/占位组件清单与规则见 `101.dev/05-doc-and-deprecation.md`；
 - 构建/发布见 `101.dev/04-build-and-release.md`；常用命令见 `package.json`。
+- 宿主应用链接本仓库联调：在 `vite.config.ts` 加 `tijsSourcePlugin()`（`@site0/tijs/vite-plugin.mjs`），有 `src/` 自动走源码、无 `src/` 自动走 `dist`，勿在各应用手写 alias。
