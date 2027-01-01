@@ -28,3 +28,11 @@
 - 弃用/占位组件清单与规则见 `101.dev/05-doc-and-deprecation.md`；
 - 构建/发布见 `101.dev/04-build-and-release.md`；常用命令见 `package.json`。
 - 宿主应用链接本仓库联调：在 `vite.config.ts` 加 `tijsSourcePlugin()`（`@site0/tijs/vite-plugin.mjs`），有 `src/` 自动走源码、无 `src/` 自动走 `dist`，勿在各应用手写 alias。
+
+## 多智能体并行（worktree）
+
+- 多个智能体同时改本仓库时，各自 `git worktree add <路径> -b <分支>` 开独立 worktree，禁止共用主工作区，也禁止跑 `yarn link` / `yarn unlink`（改全局软链会互相踩踏）。
+- 联调验证必须连 `ti-demo` 一起隔离（同样开 worktree 或独立副本）：共用一个 ti-demo 会经全局 yarn link 解析回主工作区的 `tijs`（`tijsSourcePlugin` 按 realpath 定位包根），worktree 改动根本不会被加载。
+- 新 `tijs` worktree 内先跑 `yarn install`：`ti-demo` 未安装 `prosemirror-*`、`sortablejs` 等依赖，靠 tijs 源码所在目录向上找自己的 `node_modules` 解析。
+- 在隔离的 ti-demo 里只改本地 `node_modules/@site0/tijs` 软链指向自己的 tijs worktree（Windows 用 `mklink /J` 建 junction），不改 `ti-demo` 的 `vite.config.ts` 或提交其配置改动；起 Vite 显式传 `--port` 错开端口。
+- 并行分支都会 bump `package.json` 版本号同一行，后合并者遇冲突时重新 bump 即可。
