@@ -132,7 +132,7 @@ async function pickPureRed(m: MountedColor) {
 }
 
 const numInput = (m: MountedColor, sel: string) =>
-  m.query<HTMLInputElement>(`${sel} input`);
+  m.query<HTMLInputElement>(`${sel} .ti-input-box input`);
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -448,7 +448,12 @@ describe("TiInputColor 组件挂载交互契约", () => {
     expect(query(".part-footer-hex").textContent).toBe("#336699");
     expect(query(".ti-input-box").classList.contains("fixed-font")).toBe(true);
     for (const sel of [".part-r", ".part-g", ".part-b", ".part-alpha"]) {
-      expect(query(`${sel} input`)).toBeTruthy();
+      expect(query(`${sel} .ti-input-box input`)).toBeTruthy();
+      expect(query(`${sel} input[type="range"]`)).toBeTruthy();
+      expect(
+        query(sel).classList.contains("mode-slider") &&
+          query(sel).classList.contains("is-horizontal")
+      ).toBe(true);
     }
     for (const sel of [".part-hex", ".part-clear"]) {
       expect(query(sel)).toBeTruthy();
@@ -665,6 +670,32 @@ describe("TiInputColor 组件挂载交互契约", () => {
     rh.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
     expect(rgbaCase.changes[0]).toBe("rgba(255,0,0,0.5)");
+  });
+
+  it("R/G/B 与 Alpha 水平滑杆通过 range input 事件实时提交（保留 alpha / 更新 alpha）", async () => {
+    const m = mountColor({ props: { value: "#102030", valueType: "hex6" } });
+    await m.openPanel();
+    const rRange = m.query<HTMLInputElement>('.part-r input[type="range"]');
+    rRange.value = "200";
+    rRange.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+    expect(m.changes).toEqual(["#C82030"]);
+    expect(numInput(m, ".part-r").value).toBe("200");
+
+    const rgba = mountColor({
+      props: { value: "rgba(10,20,30,1)", valueType: "rgba" },
+    });
+    await rgba.openPanel();
+    const aRange = rgba.query<HTMLInputElement>('.part-alpha input[type="range"]');
+    expect(aRange.disabled).toBe(false);
+    aRange.value = "40";
+    aRange.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+    expect(rgba.changes).toEqual(["rgba(10,20,30,0.4)"]);
+
+    // hex6 下 Alpha 滑杆 disabled，R 滑杆 enabled
+    expect(m.query<HTMLInputElement>('.part-alpha input[type="range"]').disabled).toBe(true);
+    expect(rRange.disabled).toBe(false);
   });
 
   it("透明度输入仅在带 alpha 输出时修改并按 TiInputNum max=100 夹取（rgba / rgba-tuple）", async () => {

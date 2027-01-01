@@ -11,8 +11,8 @@ status: done
 `TiInputColor` 是输入类（`race: INPUT`）的颜色录入控件，用 `TiInput`（box3）显示当前色值文本、
 等高色块预览（等宽字体 `font-fixed`）与调色板后缀图标；点击后缀图标弹出调色面板（`useDocking` 定位浮层 + 全屏透明遮罩）。
 面板左侧上方是一条扁平的连续色相条（点击/拖动选色相），下方是当前色相的二维 HSV 饱和度/明度色板，
-左下角一行并排「清除颜色」按钮与实时 HEX6 显示；右侧 R/G/B 与透明度数值输入复用 `TiInputNum`，
-底部为等宽字体的 `#` Hex 输入。源码目录：`src/lib/input/color/`。
+左下角一行并排「清除颜色」按钮与实时 HEX6 显示；右侧 R/G/B 与透明度输入复用 `TiInputNum` 并默认启用水平滑块模式
+（上方数值输入框可直接键入，下方水平滑杆拖动实时改色），底部为等宽字体的 `#` Hex 输入。源码目录：`src/lib/input/color/`。
 
 **核心规则是 `value` + `valueType`**：调用方用 `valueType` 指定输出形态，默认 `valueType="auto"`
 表示「输入什么形态就输出什么形态」。组件不依赖核心 `TiColor` 做输入输出转换，而是使用目录内独立
@@ -103,26 +103,29 @@ status: done
 ### 输入框与浮层
 
 - 输入框复用 `TiInput`（box3，加 `fixed-font` 类且主输入框 SCSS 使用 `@include font-fixed`）：前缀头部
-  色块预览与 `.main-body` 输入区域等高（`ResizeObserver` 同步输入区域高度作为预览正方形宽度），底层
-  `--ti-color-border-dark` / `--ti-color-card` 主题棋盘格渐变，上层叠 `rgba(r,g,b,a)` 背景，空值时叠加层透明；
+  色块预览与 `.main-body` 输入区域等高（`ResizeObserver` 同步输入区域高度作为预览正方形宽度），带 `2px` 加粗
+  `--ti-color-border-dark` 边框与轻投影以便识别为色块；底层 `--ti-color-border-dark` / `--ti-color-card` 主题棋盘格渐变，
+  上层叠 `rgba(r,g,b,a)` 背景，空值时叠加层透明；
   右侧后缀图标默认 `fas-palette`、`suffixIconFor="click"`，点击切换浮层。
 - 输入框显示文本按当前生效输出类型格式化：Hex / `rgb` / `rgba` 为对应字符串，`alpha` / `gray` 为
   数字文本（如 `0.6`、`128`），元组类型显示紧凑 JSON（如 `[255,0,0]`）。
-- 面板固定宽 `396px`（`max-width: calc(100vw - 24px)`），内边距 `var(--ti-gap-h)`（16px），左右两列间距
-  `var(--ti-gap-b)`（12px）。左列宽 `216px`，自上而下为：
+- 面板固定宽 `432px`（`max-width: calc(100vw - 24px)`），内边距 `var(--ti-gap-h)`（16px），左右两列间距为
+  `calc(var(--ti-gap-b) * 2)`（24px，较基础 12px 翻倍，拉开色板与输入区间的视距）。左列宽 `232px`，自上而下为：
   - `.part-hue-bar`：高 `12px` 的连续彩虹色相条（底部另留间距与下方色板分隔），带 `.part-hue-thumb`
     位置标记；点击或按住拖动按横向比例选择色相 `0..360`。若当前颜色饱和度为 `0`（灰/白）或明度为 `0`（黑），
     选色相时自动把饱和度、明度置为 `1`，保证能直接选出可见纯色。
-  - `.part-sv-board`：高 `124px` 的二维 HSV 色板，底色为当前色相纯色，叠加「左白右色相」饱和度渐变与
+  - `.part-sv-board`：高 `168px`（宽 `232px`）的二维 HSV 色板，底色为当前色相纯色，叠加「左白右色相」饱和度渐变与
     「上透明下黑」明度渐变（横向饱和度 `0→1`，纵向明度 `1→0`）。`.part-board-cursor` 指示当前或鼠标指向位置。
     **悬停（未按下的 `pointermove`）只更新左下角 `.part-footer-hex` 为该点的 `#RRGGBB`，不修改当前颜色、不 emit；
     鼠标移开恢复显示当前色 HEX6；按下点击或按住拖动才实时提交 RGB**（保留当前内部 alpha）。
   - `.part-left-footer`：左侧「清除颜色」`.part-clear`，右侧等宽字体 `.part-footer-hex`（未悬停时即当前色 `#RRGGBB`）。
-- 右列 R/G/B/透明度各为一行 `label.part-field` + `TiInputNum`（默认 `input` 模式，`precision: 1`、`step: 1`、
-  `partSep: ''`、`:min-value="0"`，RGB `:max-value="255"`、透明度 `:max-value="100"`），均支持直接键入并在
-  change/Enter 提交；超出上下界由 `TiInputNum` 夹取（如 RGB 输 `300` 变 `255`、透明度输 `150` 变 `100`），
-  空串或非法非数字输入恢复原有效值且不 emit。最底部 `.part-hex-wrap` 与左列底行对齐，框内文本与 `#` 前缀均为
-  等宽字体（`@include font-fixed`）。
+- 右列 R/G/B/透明度各为一行 `label.part-field` + `TiInputNum`，**默认启用水平滑块模式**（`mode="slider"`、
+  `sliderOrientation="horizontal"`、`precision: 1`、`step: 1`、`partSep: ''`、`:min-value="0"`，RGB `:max-value="255"`、
+  透明度 `:max-value="100"`）。每块上方为数值输入框（支持直接键入并在 change/Enter 提交），下方为横向滑杆
+  `<input type="range">`（拖动 `input` 事件实时提交 RGB 或 alpha 百分比）；超出上下界由 `TiInputNum` 夹取（如 RGB 输 `300`
+  变 `255`、透明度输 `150` 变 `100`），空串或非法非数字输入恢复原有效值且不 emit。右列用 `justify-content: space-between`
+  均匀分布四个通道块与最底部 `.part-hex-wrap`，与左列等高且底部对齐；`.part-hex-wrap` 框内文本与 `#` 前缀均为等宽字体
+  （`@include font-fixed`）。
 - `canInput`（默认 `true`）允许直接键入颜色字符串（如 `#1A2B3C`、`rgb(10,20,30)`、`rgba(0,0,0,0.5)`），
   在 Enter / change / blur 时解析提交：`valueType="auto"` 时按刚输入的形态更新 `_autoType`
   （例如手输 `rgb(...)` 后输出 `rgb`，手输 3 位 Hex 后输出 `hex3`），并按当前 `valueType` 编码 emit `change`；
@@ -139,8 +142,8 @@ status: done
 下表假设 `readonly` 为 `false`；清除按钮还要求 `clearable` 不为 `false`（否则也置为 `disabled`）。
 预览色块在所有类型与模式下都正常显示当前内部 RGB 与 alpha 叠加效果。
 
-`TiInputNum` 没有原生 `disabled` 透传，面板通过 `:readonly` 控制 R/G/B/透明度是否只读并加 `.is-disabled` 视觉弱化；
-下方表格中的 `disabled` 对 R/G/B/透明度均指「只读不可改值」，对原生 `.part-hex` 与色板交互指 `disabled` / 忽略指针事件。
+`TiInputNum` 对数值文本框用 `:readonly` 控制只读并加 `.is-disabled` 视觉弱化，同时其内部滑杆 `<input type="range">` 在只读时
+直接 `:disabled`；下方表格中 R/G/B/透明度的「只读 / disabled」指文本框只读且滑杆禁用，对原生 `.part-hex` 指 `disabled`。
 
 | 当前生效输出类型 | 色相条 / 二维色板 | R / G / B 输入 | 透明度输入（0–100） | Hex 输入 | 清除颜色 |
 | --- | --- | --- | --- | --- | --- |

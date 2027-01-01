@@ -2,6 +2,7 @@
 import { createApp, h, nextTick, reactive, type App } from "vue";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import TiInputNum from "../../lib/input/num/TiInputNum.vue";
+import { TiInputNumMeta } from "../../lib/input/num/ti-input-num-meta";
 import type { InputNumProps } from "../../lib/input/num/ti-input-num-types";
 
 beforeAll(() => {
@@ -176,5 +177,90 @@ describe("TiInputNum 三种录入模式", () => {
     expect(m2.query<HTMLInputElement>("input.part-slider").style.height).toBe(
       "8rem"
     );
+  });
+
+  it("spin 首尾模式（stepPlacement='ends'）：左减右加按钮渲染在 #head/#tail 并按 step 步进", async () => {
+    const m = mountNum({
+      value: 50,
+      mode: "spin",
+      stepPlacement: "ends",
+      step: 10,
+      minValue: 0,
+      maxValue: 100,
+    });
+    await flush();
+    expect(m.root.querySelector(".part-spin")).toBeNull();
+    const dec = m.query<HTMLButtonElement>(".part-step-btn.is-dec");
+    const inc = m.query<HTMLButtonElement>(".part-step-btn.is-inc");
+    expect(dec.classList.contains("is-dec")).toBe(true);
+    // head 插槽中的减按钮在 DOM 中位于输入框之前，加按钮在之后
+    const children = Array.from(
+      m.query(".ti-input-num > .ti-input-box > .part-main").children
+    );
+    const decIdx = children.indexOf(dec);
+    const incIdx = children.indexOf(inc);
+    expect(decIdx).toBeGreaterThanOrEqual(0);
+    expect(incIdx).toBeGreaterThan(decIdx);
+
+    click(inc);
+    click(inc);
+    click(dec);
+    await flush(8);
+    expect(m.changes).toEqual([60, 70, 60]);
+    expect(m.input().value).toBe("60");
+
+    const ro = mountNum({ value: 10, mode: "spin", stepPlacement: "ends", readonly: true });
+    await flush();
+    expect(ro.query<HTMLButtonElement>(".part-step-btn.is-dec").disabled).toBe(true);
+    expect(ro.query<HTMLButtonElement>(".part-step-btn.is-inc").disabled).toBe(true);
+    click(ro.query(".part-step-btn.is-inc"));
+    await flush(8);
+    expect(ro.changes).toEqual([]);
+  });
+
+  it("横向滑杆（sliderOrientation='horizontal'）：不内联纵向高度、提交 range input 数值", async () => {
+    const m = mountNum({
+      value: 30,
+      mode: "slider",
+      sliderOrientation: "horizontal",
+      minValue: 0,
+      maxValue: 100,
+      step: 2,
+      sliderHeight: 180,
+    });
+    await flush();
+    expect(m.root.querySelector(".ti-input-num.mode-slider.is-horizontal")).toBeTruthy();
+    expect(m.root.querySelector(".ti-input-num.is-vertical")).toBeNull();
+    const sl = m.query<HTMLInputElement>("input.part-slider[type='range']");
+    expect(sl.style.height).toBe("");
+    sl.value = "72";
+    sl.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush(8);
+    expect(m.changes).toEqual([72]);
+    expect(m.input().value).toBe("72");
+  });
+
+  it("元数据 exampleProps 新增 spin/spinEnds/slider/sliderHorizontal 示例且全部可挂载出对应结构", async () => {
+    const names = (TiInputNumMeta.exampleProps || []).map((e) => e.name);
+    for (const expected of ["spin", "spinEnds", "slider", "sliderHorizontal"]) {
+      expect(names).toContain(expected);
+    }
+    // i18n 键 en/zh 一致且为 kebab-case
+    expect(Object.keys(TiInputNumMeta.i18n!.en_us).sort()).toEqual(
+      Object.keys(TiInputNumMeta.i18n!.zh_cn).sort()
+    );
+    for (const ep of TiInputNumMeta.exampleProps || []) {
+      const conf = typeof ep.comConf === "function" ? ep.comConf() : ep.comConf;
+      const m = mountNum(conf as InputNumProps, false);
+      await flush();
+      expect(m.input(), ep.name).toBeTruthy();
+      if (ep.name === "spin") expect(m.root.querySelectorAll(".part-spin .part-step")).toHaveLength(2);
+      if (ep.name === "spinEnds") {
+        expect(m.root.querySelector(".part-step-btn.is-dec")).toBeTruthy();
+        expect(m.root.querySelector(".part-step-btn.is-inc")).toBeTruthy();
+      }
+      if (ep.name === "slider") expect(m.root.querySelector(".mode-slider.is-vertical input[type='range']")).toBeTruthy();
+      if (ep.name === "sliderHorizontal") expect(m.root.querySelector(".mode-slider.is-horizontal input[type='range']")).toBeTruthy();
+    }
   });
 });

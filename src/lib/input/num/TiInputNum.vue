@@ -25,6 +25,8 @@
     autoSelect: true,
     mode: "input",
     step: 1,
+    stepPlacement: "right",
+    sliderOrientation: "vertical",
     sliderHeight: 120,
   });
   //-----------------------------------------------------
@@ -44,11 +46,26 @@
     }
     return vt;
   });
+  const IsRightStep = computed(
+    () =>
+      InputMode.value === "spin" &&
+      (props.stepPlacement ?? "right") !== "ends"
+  );
+  const IsEndsStep = computed(
+    () => InputMode.value === "spin" && props.stepPlacement === "ends"
+  );
+  const IsVerticalSlider = computed(
+    () => (props.sliderOrientation ?? "vertical") !== "horizontal"
+  );
   const TopClass = computed(() => ({
     "is-readonly": !!props.readonly,
     "mode-input": InputMode.value === "input",
     "mode-spin": InputMode.value === "spin",
     "mode-slider": InputMode.value === "slider",
+    "is-horizontal":
+      InputMode.value === "slider" && !IsVerticalSlider.value,
+    "is-vertical":
+      InputMode.value === "slider" && IsVerticalSlider.value,
   }));
   const RootStyle = computed(() => ({
     width: props.width || "100%",
@@ -64,9 +81,14 @@
   const SliderMax = computed(() =>
     Math.max(SliderMin.value, props.maxValue ?? 100)
   );
-  const SliderHeightStyle = computed(() => {
+  const SliderRangeStyle = computed(() => {
+    if (!IsVerticalSlider.value) {
+      return {};
+    }
     const h = props.sliderHeight;
-    return typeof h === "number" ? `${h}px` : h || "120px";
+    return {
+      height: typeof h === "number" ? `${h}px` : h || "120px",
+    };
   });
   const SliderValue = computed(() => {
     const v = currentNumeric();
@@ -282,7 +304,17 @@
       :type="type"
       :width="InnerWidth"
       @change="onChange">
-      <template v-if="InputMode === 'spin'" #tail>
+      <template v-if="IsEndsStep" #head>
+        <button
+          type="button"
+          class="part-step-btn is-dec"
+          title="Decrease"
+          :disabled="props.readonly"
+          @click.stop="applyStep(-1)">
+          <i class="fas fa-minus" aria-hidden="true"></i>
+        </button>
+      </template>
+      <template v-if="IsRightStep" #tail>
         <div class="part-spin">
           <button
             type="button"
@@ -302,12 +334,25 @@
           </button>
         </div>
       </template>
+      <template v-if="IsEndsStep" #tail>
+        <button
+          type="button"
+          class="part-step-btn is-inc"
+          title="Increase"
+          :disabled="props.readonly"
+          @click.stop="applyStep(1)">
+          <i class="fas fa-plus" aria-hidden="true"></i>
+        </button>
+      </template>
     </TiInput>
-    <div v-if="InputMode === 'slider'" class="part-slider-wrap">
+    <div
+      v-if="InputMode === 'slider'"
+      class="part-slider-wrap"
+      :class="{ 'is-horizontal': !IsVerticalSlider }">
       <input
         type="range"
         class="part-slider"
-        :style="{ height: SliderHeightStyle }"
+        :style="SliderRangeStyle"
         :min="SliderMin"
         :max="SliderMax"
         :step="StepValue"

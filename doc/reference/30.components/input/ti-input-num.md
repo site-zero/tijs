@@ -9,7 +9,7 @@ status: done
 ## 介绍
 
 `TiInputNum` 在普通 `TiInput` 之上包装了「显示千分位/分段格式化 + 提交时数值化、精度处理与上下界夹取」的数字输入体验，适合金额、数量输入。
-它支持 `mode` 三种形态：默认普通输入（`input`）、右侧上下步进按钮（`spin`）和下方纵向滑杆（`slider`）。
+它支持 `mode` 三种形态：默认普通输入（`input`）、步进按钮（`spin`，可放右侧上下或首尾左右）和滑杆（`slider`，支持纵向与横向）。
 **普通录入前并不限制只能打数字：它内部是文本输入框，数字过滤发生在提交瞬间；默认 `precision: 0` 在 `Num.round` 中是「原样返回、不取整」。**
 - 组件 `race` 为 `INPUT`，源码目录为 `src/lib/input/num/`。
 - 内部底座是 `TiInput`（box3），所以只读契约同时受 box3 `tryNotifyChange` 守卫保护：只读时提交与清除图标都不发 `change`，外部受控 `value` 更新仍刷新显示。
@@ -66,24 +66,33 @@ status: done
 - **`autoI18n`（`boolean`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.autoI18n`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
 - **`mode`（`InputNumMode`，即 `'input' | 'spin' | 'slider'`，默认 `'input'`）**：录入模式：
   - `'input'`：普通文本输入模式，行为与原有契约完全一致。
-  - `'spin'`：内部 `TiInput` 右侧 `#tail` 位置渲染上下排列的 `.part-spin` 按钮列（`.part-step.is-up` / `.is-down`），
-    点击一次按 `step` 增减；输入框聚焦时按 `ArrowUp` / `ArrowDown` 也可步进。结果先按 `minValue` / `maxValue` 夹取，
-    再按 `precision`（非 0 时 `Num.round`；为 0 时按 `step` 的小数位数四舍五入，避免 `0.1+0.2` 浮点长尾）处理并更新显示，
-    按 `valueType` 输出 `change`；夹取后数值与当前输入值相同（如已到上界）时不重复 emit。`readonly` 时按钮禁用、键盘步进忽略。
-  - `'slider'`：上方保留数值输入框，下方渲染纵向滑杆 `<input type="range" class="part-slider">`（CSS `writing-mode: vertical-lr; direction: rtl`，上高下低），
-    滑杆 `:min="minValue ?? 0"`、`:max="maxValue ?? 100"`、`:step="step"`；拖动触发 `input` 事件即按 `step`/`precision`/`minValue`/`maxValue`
-    提交并刷新输入框显示，`readonly` 时滑杆 `:disabled`。可通过模板 ref 调用 `applyStep(dir)`（`dir` 为 `1` 或 `-1`）触发一次步进，
-    或调用 `refreshDisplay()` 强制用当前 `props.value` 重算并回写输入框文本（适用于外部拒绝非法提交后恢复显示）。
+  - `'spin'`：按 `stepPlacement` 渲染步进按钮（见下）。点击一次按 `step` 增减；输入框聚焦时按 `ArrowUp` / `ArrowDown` 也可步进。
+    结果先按 `minValue` / `maxValue` 夹取，再按 `precision`（非 0 时 `Num.round`；为 0 时按 `step` 的小数位数四舍五入，
+    避免 `0.1+0.2` 浮点长尾）处理并更新显示，按 `valueType` 输出 `change`；夹取后数值与当前输入值相同（如已到上界）时不重复 emit。
+    `readonly` 时按钮禁用、键盘步进忽略。
+  - `'slider'`：上方保留数值输入框，下方按 `sliderOrientation` 渲染纵向或横向滑杆 `<input type="range" class="part-slider">`。
+    滑杆 `:min="minValue ?? 0"`、`:max="maxValue ?? 100"`、`:step="StepValue"`（正数 `step`，否则 `1`）；拖动触发 `input` 事件即按
+    `step`/`precision`/`minValue`/`maxValue` 提交并刷新输入框显示，`readonly` 时滑杆 `:disabled`。可通过模板 ref 调用
+    `applyStep(dir)`（`dir` 为 `1` 或 `-1`）触发一次步进，或调用 `refreshDisplay()` 强制用当前 `props.value` 重算并回写
+    输入框文本（适用于外部拒绝非法提交后恢复显示）。
+- **`stepPlacement`（`InputNumStepPlacement`，即 `'right' | 'ends'`，默认 `'right'`）**：仅 `mode="spin"` 生效：
+  - `'right'`：在内部 `TiInput` 的 `#tail` 渲染上下排列的 `.part-spin` 按钮列（`.part-step.is-up` 增、`.part-step.is-down` 减）。
+  - `'ends'`：在 `#head` 放减按钮 `.part-step-btn.is-dec`（`fa-minus` 图标），在 `#tail` 放加按钮 `.part-step-btn.is-inc`
+    （`fa-plus` 图标），形成输入框左侧减、右侧加的首尾步进器。
+- **`sliderOrientation`（`InputNumSliderOrientation`，即 `'vertical' | 'horizontal'`，默认 `'vertical'`）**：仅 `mode="slider"` 生效：
+  - `'vertical'`：纵向滑杆，CSS `writing-mode: vertical-lr; direction: rtl`（上高下低），高度由内联样式取 `sliderHeight`。
+  - `'horizontal'`：横向滑杆，根节点加 `is-horizontal` 类，CSS `writing-mode: horizontal-tb; direction: ltr`，
+    宽度占满容器（`100%`）、高 `16px`，不内联 `sliderHeight` 高度。
 
 ### 外观
 
 - **`align`（`string`，默认 `"right"`）**：输入框文本对齐方向，数字默认右对齐。
 - **`step`（`number`，默认 `1`）**：`spin` 与 `slider` 模式的步长；非正数或非有限值回退按 `1` 处理。`slider` 的 `input[type=range]` `:step` 也使用该值。
-- **`sliderHeight`（`number | string`，默认 `120`）**：`slider` 模式纵向滑杆的高度；数字按 px 转为像素值（如 `120` → `'120px'`），字符串原样作为 CSS 长度（如 `'10rem'`）。
+- **`sliderHeight`（`number | string`，默认 `120`）**：`slider` 且 `sliderOrientation="vertical"` 时纵向滑杆的高度；数字按 px 转为像素值（如 `120` → `'120px'`），字符串原样作为 CSS 长度（如 `'10rem'`）。横向滑杆忽略该字段。
 - **inheritAttrs 与根节点**：组件 `inheritAttrs: false`，根节点为 `<div class="ti-input-num">`（类名合并 `$attrs.class` 与 `props.className` 及模式/只读状态类，`style.width` 取 `props.width || '100%'`）；`props.style` 仍传给内部 `TiInput`，内部输入框默认填满根节点宽度。`mode="input"` 下不改变原有 `.ti-input-box`、`.main-body input` 等内部结构。
 - **`hideBorder`（`boolean`，默认 无）**：模板 `:hideBorder="props.hideBorder"`（`TiInputNum.vue:148`）透传给内部 `TiInput` 隐藏边框。
 - **`inputStyle`（`Vars`，默认 无）**：模板 `:inputStyle="props.inputStyle"`（`TiInputNum.vue:149`）透传给内部输入框样式合并。
-- **`width`（`string | number`，默认 无）**：模板 `:width="props.width"`（`TiInputNum.vue:160`）透传给内部 `TiInput` 宽度。
+- **`width`（`string`，默认 无）**：`mode="input"` 时透传给内部 `TiInput` 宽度，其他模式内层 `TiInput` 按 `'100%'` 填满外层 `.ti-input-num` 根节点（根节点宽度取 `props.width || '100%'`）。
 - **`prefixIcon`（`TiInputNum.vue:150,152`）显式透传给内部 `TiInput`。
 - **`prefixIconFor` / `if` / `False` / `else`（`TiInputNum.vue:151`）显式透传给内部 `TiInput`。
 - **`suffixIcon`（`TiInputNum.vue:153,155`）显式透传给内部 `TiInput`。
@@ -195,9 +204,139 @@ status: done
 
 `precision: 1` 是四舍五入到个位的倍率参数；金额两位小数展示场景通常配 `precision: 100`（见 `simple`）。
 
+### i18n:ti-input-num-example-spin（`spin`）
+
+**JSON 配置**
+
+```json
+{
+  "value": 10,
+  "mode": "spin",
+  "step": 5,
+  "minValue": 0,
+  "maxValue": 100,
+  "width": "120px"
+}
+```
+
+**Vue 标签**
+
+```xml
+<TiInputNum
+  :value="10"
+  mode="spin"
+  :step="5"
+  :min-value="0"
+  :max-value="100"
+  width="120px"
+  @change="onChange"
+/>
+```
+
+右侧上下步进按钮（`stepPlacement` 默认 `'right'`），每次点击增减 `5`，范围 `0..100`。
+
+### i18n:ti-input-num-example-spin-ends（`spinEnds`）
+
+**JSON 配置**
+
+```json
+{
+  "value": 50,
+  "mode": "spin",
+  "stepPlacement": "ends",
+  "step": 10,
+  "minValue": 0,
+  "maxValue": 100,
+  "width": "140px"
+}
+```
+
+**Vue 标签**
+
+```xml
+<TiInputNum
+  :value="50"
+  mode="spin"
+  step-placement="ends"
+  :step="10"
+  :min-value="0"
+  :max-value="100"
+  width="140px"
+  @change="onChange"
+/>
+```
+
+首尾加减按钮（左 `-` 减、右 `+` 加），每次步进 `10`，范围 `0..100`。
+
+### i18n:ti-input-num-example-slider（`slider`）
+
+**JSON 配置**
+
+```json
+{
+  "value": 30,
+  "mode": "slider",
+  "minValue": 0,
+  "maxValue": 100,
+  "step": 5,
+  "sliderHeight": 120,
+  "width": "80px"
+}
+```
+
+**Vue 标签**
+
+```xml
+<TiInputNum
+  :value="30"
+  mode="slider"
+  :min-value="0"
+  :max-value="100"
+  :step="5"
+  :slider-height="120"
+  width="80px"
+  @change="onChange"
+/>
+```
+
+纵向滑杆（`sliderOrientation` 默认 `'vertical'`），滑杆高度 `120px`，拖动时实时提交并同步上方数值框。
+
+### i18n:ti-input-num-example-slider-horizontal（`sliderHorizontal`）
+
+**JSON 配置**
+
+```json
+{
+  "value": 30,
+  "mode": "slider",
+  "sliderOrientation": "horizontal",
+  "minValue": 0,
+  "maxValue": 100,
+  "step": 1,
+  "width": "200px"
+}
+```
+
+**Vue 标签**
+
+```xml
+<TiInputNum
+  :value="30"
+  mode="slider"
+  slider-orientation="horizontal"
+  :min-value="0"
+  :max-value="100"
+  :step="1"
+  width="200px"
+  @change="onChange"
+/>
+```
+
+横向滑杆宽度占满 `200px` 容器，步长 `1`，拖动时实时提交。
+
 ## 总结
 
-需要千分位显示与提交数值化/范围夹取选 `TiInputNum`。不要指望录入前屏蔽字母（非数字会提交 `NaN`），不要指望 `precision: 0` 帮你四舍五入（它是不取整），也不要配置不透传的 `options` 做数字下拉。带单位的需求用 `TiInputNumUnit`，上下界区间需求用 `TiInputNumRange`。
+需要千分位显示与提交数值化/范围夹取选 `TiInputNum`。需要步进或滑杆时用 `mode: 'spin'`（配 `stepPlacement`、`step`）或 `mode: 'slider'`（配 `sliderOrientation`、`sliderHeight`）。不要指望录入前屏蔽字母（非数字会提交 `NaN`），不要指望 `precision: 0` 帮你四舍五入（它是不取整），也不要配置不透传的 `options` 做数字下拉。带单位的需求用 `TiInputNumUnit`，上下界区间需求用 `TiInputNumRange`。
 
 ## 延伸阅读
 

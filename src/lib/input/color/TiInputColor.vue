@@ -18,6 +18,17 @@
   });
   //-----------------------------------------------------
   type NumInputExpose = { refreshDisplay?: () => void };
+  const NUM_INPUT_COMMON = {
+    mode: "slider",
+    sliderOrientation: "horizontal",
+    minValue: 0,
+    precision: 1,
+    partSep: "",
+    partWidth: 0,
+    step: 1,
+    boxPadding: "s",
+    width: "100%",
+  } as const;
   const $input = useTemplateRef<InputBoxApi>("input");
   const $board = useTemplateRef<HTMLElement>("board");
   const $hueBar = useTemplateRef<HTMLElement>("hueBar");
@@ -344,78 +355,54 @@
                     <span class="part-footer-hex">{{ api.FooterHexText }}</span>
                   </div>
                 </div>
-                <!-- 右侧：R/G/B、透明度与 Hex 输入 -->
+                <!-- 右侧：R/G/B、透明度（默认水平滑块）与 Hex 输入 -->
                 <div class="part-right">
                   <label class="part-field">
                     <span class="part-label">{{ api.LabelR }}</span>
                     <TiInputNum
+                      v-bind="NUM_INPUT_COMMON"
                       ref="rNum"
                       class-name="part-num part-r"
                       :class="{ 'is-disabled': !api.CanPickColor }"
                       :value="api.Color.r"
                       :readonly="!api.CanPickColor"
-                      :min-value="0"
                       :max-value="255"
-                      :precision="1"
-                      :part-sep="''"
-                      :part-width="0"
-                      :step="1"
-                      box-padding="s"
-                      width="100%"
                       @change="onChannelNumChange('r', $event)" />
                   </label>
                   <label class="part-field">
                     <span class="part-label">{{ api.LabelG }}</span>
                     <TiInputNum
+                      v-bind="NUM_INPUT_COMMON"
                       ref="gNum"
                       class-name="part-num part-g"
                       :class="{ 'is-disabled': !api.CanPickColor }"
                       :value="api.Color.g"
                       :readonly="!api.CanPickColor"
-                      :min-value="0"
                       :max-value="255"
-                      :precision="1"
-                      :part-sep="''"
-                      :part-width="0"
-                      :step="1"
-                      box-padding="s"
-                      width="100%"
                       @change="onChannelNumChange('g', $event)" />
                   </label>
                   <label class="part-field">
                     <span class="part-label">{{ api.LabelB }}</span>
                     <TiInputNum
+                      v-bind="NUM_INPUT_COMMON"
                       ref="bNum"
                       class-name="part-num part-b"
                       :class="{ 'is-disabled': !api.CanPickColor }"
                       :value="api.Color.b"
                       :readonly="!api.CanPickColor"
-                      :min-value="0"
                       :max-value="255"
-                      :precision="1"
-                      :part-sep="''"
-                      :part-width="0"
-                      :step="1"
-                      box-padding="s"
-                      width="100%"
                       @change="onChannelNumChange('b', $event)" />
                   </label>
                   <label class="part-field">
                     <span class="part-label">{{ api.LabelAlpha }}</span>
                     <TiInputNum
+                      v-bind="NUM_INPUT_COMMON"
                       ref="aNum"
                       class-name="part-num part-alpha"
                       :class="{ 'is-disabled': !api.CanEditAlpha }"
                       :value="api.AlphaPercent"
                       :readonly="!api.CanEditAlpha"
-                      :min-value="0"
                       :max-value="100"
-                      :precision="1"
-                      :part-sep="''"
-                      :part-width="0"
-                      :step="1"
-                      box-padding="s"
-                      width="100%"
                       @change="onAlphaNumChange" />
                   </label>
                   <div

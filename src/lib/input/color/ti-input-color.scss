@@ -27,8 +27,9 @@
   flex: 0 0 auto;
   align-self: stretch;
   margin: 0 var(--ti-gap-m) 0 var(--ti-gap-s);
-  border: 1px solid var(--ti-color-border-dark);
+  border: 2px solid var(--ti-color-border-dark);
   border-radius: var(--ti-measure-r-s);
+  box-shadow: 0 1px 3px var(--ti-color-mask-thin);
   overflow: hidden;
   box-sizing: border-box;
   background-color: var(--ti-color-card);
@@ -83,7 +84,7 @@
 .ti-input-color-panel {
   padding: var(--ti-gap-h);
   box-sizing: border-box;
-  width: 396px;
+  width: 432px;
   max-width: calc(100vw - 24px);
   font-size: 12px;
   line-height: 1.4;
@@ -93,12 +94,12 @@
   > .part-body {
     display: flex;
     align-items: stretch;
-    gap: var(--ti-gap-b);
+    gap: calc(var(--ti-gap-b) * 2);
   }
 
   .part-left {
-    flex: 0 0 216px;
-    width: 216px;
+    flex: 0 0 232px;
+    width: 232px;
     display: flex;
     flex-direction: column;
     gap: var(--ti-gap-m);
@@ -150,8 +151,8 @@
 
   .part-sv-board {
     position: relative;
-    height: 124px;
-    flex: 0 0 124px;
+    height: 168px;
+    flex: 0 0 168px;
     border: 1px solid var(--ti-color-border-dark);
     border-radius: 2px;
     box-sizing: border-box;
@@ -218,22 +219,25 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--ti-gap-m);
+    justify-content: space-between;
+    gap: var(--ti-gap-s);
   }
 
   .part-field {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--ti-gap-s);
 
     > .part-label {
       flex: 0 0 38px;
+      padding-top: 0;
+      line-height: 22px;
       color: var(--ti-color-card-f);
       white-space: nowrap;
     }
 
     > .ti-input-num {
-      flex: 1 1 auto;
+      flex: 1 1 0;
       min-width: 0;
       width: 100%;
     }
@@ -246,7 +250,6 @@
   .part-hex-wrap {
     display: flex;
     align-items: center;
-    margin-top: auto;
     min-height: 26px;
     border: 1px solid var(--ti-color-border-weak);
     border-radius: var(--ti-measure-r-s);

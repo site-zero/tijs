@@ -9,11 +9,19 @@ export const en_us = {
   'com-name': 'InputNum',
   'example-partly': 'Partly',
   'example-amount': 'Amount',
+  'example-spin': 'Spin buttons',
+  'example-spin-ends': 'Minus / Plus ends',
+  'example-slider': 'Vertical slider',
+  'example-slider-horizontal': 'Horizontal slider',
 };
 export const zh_cn = {
   'com-name': '数字输入',
   'example-partly': '分段显示',
   'example-amount': '货币金额',
+  'example-spin': '步进按钮（右侧）',
+  'example-spin-ends': '首尾加减按钮',
+  'example-slider': '纵向滑杆',
+  'example-slider-horizontal': '横向滑杆',
 };
 export const COM_TYPE = COM_TYPES.InputNum;
 
@@ -35,6 +43,14 @@ export const TiInputNumMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComG
     maxWidth: '300px',
   },
   defaultProps: 'simple',
-  exampleProps: [example.simple, example.partly, example.amount],
+  exampleProps: [
+    example.simple,
+    example.partly,
+    example.amount,
+    example.spin,
+    example.spinEnds,
+    example.slider,
+    example.sliderHorizontal,
+  ],
   group: "form-core" as const,
 };

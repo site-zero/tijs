@@ -10,6 +10,10 @@ export type InputNumValueType = "num" | "str" | "fixed";
 
 export type InputNumMode = "input" | "spin" | "slider";
 
+export type InputNumStepPlacement = "right" | "ends";
+
+export type InputNumSliderOrientation = "vertical" | "horizontal";
+
 export type InputNumProps = CommonProps &
   PlaceholderProps &
   ReadonlyProps &
@@ -96,7 +100,20 @@ export type InputNumProps = CommonProps &
     step?: number;
 
     /**
-     * `slider` 模式下纵向滑杆的高度；数字按 px 处理，也可传 CSS 长度字符串
+     * `spin` 模式下步进按钮的位置：`right` 在输入框右侧上下排列（上增下减），
+     * `ends` 放在输入框首尾（左侧 `-` 减少、右侧 `+` 增加）
+     * @default "right"
+     */
+    stepPlacement?: InputNumStepPlacement;
+
+    /**
+     * `slider` 模式下滑杆方向：`vertical` 纵向、`horizontal` 横向
+     * @default "vertical"
+     */
+    sliderOrientation?: InputNumSliderOrientation;
+
+    /**
+     * `slider` 且 `sliderOrientation="vertical"` 时纵向滑杆的高度；数字按 px 处理，也可传 CSS 长度字符串
      * @default 120
      */
     sliderHeight?: number | string;
