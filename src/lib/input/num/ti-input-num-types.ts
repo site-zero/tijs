@@ -8,6 +8,8 @@ import { CommonProps, HDirecton, Vars } from "../../../_type";
 
 export type InputNumValueType = "num" | "str" | "fixed";
 
+export type InputNumMode = "input" | "spin" | "slider";
+
 export type InputNumProps = CommonProps &
   PlaceholderProps &
   ReadonlyProps &
@@ -80,4 +82,22 @@ export type InputNumProps = CommonProps &
      * 最大值（包含）
      */
     maxValue?: number;
+
+    /**
+     * 录入模式：`input` 普通输入（默认），`spin` 右侧上下步进按钮，`slider` 纵向滑杆
+     * @default "input"
+     */
+    mode?: InputNumMode;
+
+    /**
+     * `spin` 与 `slider` 模式下的步长
+     * @default 1
+     */
+    step?: number;
+
+    /**
+     * `slider` 模式下纵向滑杆的高度；数字按 px 处理，也可传 CSS 长度字符串
+     * @default 120
+     */
+    sliderHeight?: number | string;
   };

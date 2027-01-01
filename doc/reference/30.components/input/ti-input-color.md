@@ -9,9 +9,10 @@ status: done
 ## 介绍
 
 `TiInputColor` 是输入类（`race: INPUT`）的颜色录入控件，用 `TiInput`（box3）显示当前色值文本、
-色块预览与调色板后缀图标；点击后缀图标弹出简洁色板面板（`useDocking` 定位浮层 + 全屏透明遮罩），
-面板内提供 10 个纯色色块、10 列 × 8 行明暗色板矩阵、右侧 R/G/B 与透明度数值输入、`#` Hex 输入和
-左下角「清除颜色」按钮。源码目录：`src/lib/input/color/`。
+等高色块预览（等宽字体 `font-fixed`）与调色板后缀图标；点击后缀图标弹出调色面板（`useDocking` 定位浮层 + 全屏透明遮罩）。
+面板左侧上方是一条扁平的连续色相条（点击/拖动选色相），下方是当前色相的二维 HSV 饱和度/明度色板，
+左下角一行并排「清除颜色」按钮与实时 HEX6 显示；右侧 R/G/B 与透明度数值输入复用 `TiInputNum`，
+底部为等宽字体的 `#` Hex 输入。源码目录：`src/lib/input/color/`。
 
 **核心规则是 `value` + `valueType`**：调用方用 `valueType` 指定输出形态，默认 `valueType="auto"`
 表示「输入什么形态就输出什么形态」。组件不依赖核心 `TiColor` 做输入输出转换，而是使用目录内独立
@@ -101,11 +102,27 @@ status: done
 
 ### 输入框与浮层
 
-- 输入框复用 `TiInput`（box3）：前缀头部显示正方形色块预览（底层 `--ti-color-border-dark` /
-  `--ti-color-card` 主题棋盘格渐变，上层叠 `rgba(r,g,b,a)` 背景，空值时叠加层透明），右侧后缀图标
-  默认 `fas-palette`、`suffixIconFor="click"`，点击切换浮层。
+- 输入框复用 `TiInput`（box3，加 `fixed-font` 类且主输入框 SCSS 使用 `@include font-fixed`）：前缀头部
+  色块预览与 `.main-body` 输入区域等高（`ResizeObserver` 同步输入区域高度作为预览正方形宽度），底层
+  `--ti-color-border-dark` / `--ti-color-card` 主题棋盘格渐变，上层叠 `rgba(r,g,b,a)` 背景，空值时叠加层透明；
+  右侧后缀图标默认 `fas-palette`、`suffixIconFor="click"`，点击切换浮层。
 - 输入框显示文本按当前生效输出类型格式化：Hex / `rgb` / `rgba` 为对应字符串，`alpha` / `gray` 为
   数字文本（如 `0.6`、`128`），元组类型显示紧凑 JSON（如 `[255,0,0]`）。
+- 面板固定宽 `396px`（`max-width: calc(100vw - 24px)`），内边距 `var(--ti-gap-h)`（16px），左右两列间距
+  `var(--ti-gap-b)`（12px）。左列宽 `216px`，自上而下为：
+  - `.part-hue-bar`：高 `12px` 的连续彩虹色相条（底部另留间距与下方色板分隔），带 `.part-hue-thumb`
+    位置标记；点击或按住拖动按横向比例选择色相 `0..360`。若当前颜色饱和度为 `0`（灰/白）或明度为 `0`（黑），
+    选色相时自动把饱和度、明度置为 `1`，保证能直接选出可见纯色。
+  - `.part-sv-board`：高 `124px` 的二维 HSV 色板，底色为当前色相纯色，叠加「左白右色相」饱和度渐变与
+    「上透明下黑」明度渐变（横向饱和度 `0→1`，纵向明度 `1→0`）。`.part-board-cursor` 指示当前或鼠标指向位置。
+    **悬停（未按下的 `pointermove`）只更新左下角 `.part-footer-hex` 为该点的 `#RRGGBB`，不修改当前颜色、不 emit；
+    鼠标移开恢复显示当前色 HEX6；按下点击或按住拖动才实时提交 RGB**（保留当前内部 alpha）。
+  - `.part-left-footer`：左侧「清除颜色」`.part-clear`，右侧等宽字体 `.part-footer-hex`（未悬停时即当前色 `#RRGGBB`）。
+- 右列 R/G/B/透明度各为一行 `label.part-field` + `TiInputNum`（默认 `input` 模式，`precision: 1`、`step: 1`、
+  `partSep: ''`、`:min-value="0"`，RGB `:max-value="255"`、透明度 `:max-value="100"`），均支持直接键入并在
+  change/Enter 提交；超出上下界由 `TiInputNum` 夹取（如 RGB 输 `300` 变 `255`、透明度输 `150` 变 `100`），
+  空串或非法非数字输入恢复原有效值且不 emit。最底部 `.part-hex-wrap` 与左列底行对齐，框内文本与 `#` 前缀均为
+  等宽字体（`@include font-fixed`）。
 - `canInput`（默认 `true`）允许直接键入颜色字符串（如 `#1A2B3C`、`rgb(10,20,30)`、`rgba(0,0,0,0.5)`），
   在 Enter / change / blur 时解析提交：`valueType="auto"` 时按刚输入的形态更新 `_autoType`
   （例如手输 `rgb(...)` 后输出 `rgb`，手输 3 位 Hex 后输出 `hex3`），并按当前 `valueType` 编码 emit `change`；
@@ -122,17 +139,20 @@ status: done
 下表假设 `readonly` 为 `false`；清除按钮还要求 `clearable` 不为 `false`（否则也置为 `disabled`）。
 预览色块在所有类型与模式下都正常显示当前内部 RGB 与 alpha 叠加效果。
 
-| 当前生效输出类型 | 色板色块 | R / G / B 输入 | 透明度输入（0–100） | Hex 输入 | 清除颜色 |
-| --- | --- | --- | --- | --- | --- |
-| `alpha`（含 `auto` 推断为 `alpha`） | disabled | disabled | 启用 | disabled | 可用 |
-| `rgba` / `rgba-tuple`（含 `auto` 推断对应类型） | 可用 | 可用 | 启用 | 可用 | 可用 |
-| `rgb` / `rgb-tuple` / `gray` / `hex3` / `hex6`（含 `auto` 对应推断） | 可用 | 可用 | disabled | 可用 | 可用 |
+`TiInputNum` 没有原生 `disabled` 透传，面板通过 `:readonly` 控制 R/G/B/透明度是否只读并加 `.is-disabled` 视觉弱化；
+下方表格中的 `disabled` 对 R/G/B/透明度均指「只读不可改值」，对原生 `.part-hex` 与色板交互指 `disabled` / 忽略指针事件。
 
-- 色板色块点击：更新内部 RGB（保留当前内部 alpha），`valueType="auto"` 保持当前 `_autoType` 不变，
-  按生效类型格式化并 emit（与 `props.value` 或刚发出值 `deep-equal` 时不重复 emit）。
-- R/G/B 输入：显示当前整数通道值（`0–255`），change / blur / Enter 时校验为 `0–255` 整数后提交，
-  非法输入恢复原值且不 emit。
-- 透明度输入：显示 `Math.round(a*100)` 的 `0–100` 整数，合法输入后按 `a = v / 100` 经 `roundAlpha`
+| 当前生效输出类型 | 色相条 / 二维色板 | R / G / B 输入 | 透明度输入（0–100） | Hex 输入 | 清除颜色 |
+| --- | --- | --- | --- | --- | --- |
+| `alpha`（含 `auto` 推断为 `alpha`） | 禁用 | 只读 | 启用 | disabled | 可用 |
+| `rgba` / `rgba-tuple`（含 `auto` 推断对应类型） | 可用 | 可用 | 启用 | 可用 | 可用 |
+| `rgb` / `rgb-tuple` / `gray` / `hex3` / `hex6`（含 `auto` 对应推断） | 可用 | 可用 | 只读 | 可用 | 可用 |
+
+- 色相条选色与二维色板点击/拖动：更新内部 RGB（色板保留当前内部 alpha），`valueType="auto"` 保持当前
+  `_autoType` 不变，按生效类型格式化并 emit（与内部改动前颜色或刚发出值 `deep-equal` 时不重复 emit；非受控场景下
+  改回初始 `props.value` 仍会正常 emit）。纯 `alpha` 模式下色相条与色板忽略指针操作。
+- R/G/B 输入：显示当前整数通道值（`0–255`），提交非负整数并按 `0..255` 夹取；空串或非数字恢复显示原值且不 emit。
+- 透明度输入：显示 `Math.round(a*100)` 的 `0–100` 整数，输入经 `0..100` 夹取后按 `a = v / 100` 经 `roundAlpha`
   处理并按当前输出类型 emit（如 `0.5`、`rgba(r,g,b,0.5)`、`[r,g,b,0.5]`）；仅在输出含 alpha 时启用。
 - 底部 Hex 输入：固定 `#` 前缀，框内默认显示 6 位 hex 字符（不带 `#`），兼容粘贴带 `#` 的内容（内部
   strip 一个 `#`）。匹配 `/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i` 时更新 RGB 并保留当前内部 alpha；
@@ -177,7 +197,7 @@ status: done
 
 ### 事件
 
-- **`change`**：载荷为 `InputColorValue | null`。在色板点击、合法 R/G/B 或透明度或 Hex 提交、合法主输入框键入提交，且编码后的新值与 `props.value`（或刚发出的值）不 `lodash.isEqual` 深相等时发出；点击「清除颜色」时一律发出 `null` 并关闭浮层。浮层打开/关闭、非法输入恢复、外部 `value` 同步本身不发出 `change`。
+- **`change`**：载荷为 `InputColorValue | null`。在色相条选色、二维色板点击/拖动、合法 R/G/B 或透明度或 Hex 提交、合法主输入框键入提交，且编码后的新值与内部改动前颜色（或刚发出的值）不 `lodash.isEqual` 深相等时发出；点击「清除颜色」时一律发出 `null` 并关闭浮层。色板悬停预览 HEX6、浮层打开/关闭、非法输入恢复、外部 `value` 同步本身不发出 `change`。
 
 ## 更多例子
 
@@ -306,9 +326,9 @@ status: done
 ## 总结
 
 `TiInputColor` 用「内部规范 RGBA + `valueType` 编码器」把 8 种常见颜色表达统一到一个输入框和一张
-简洁色板面板里：`valueType` 显式指定时输出永远稳定，默认 `auto` 则保持调用方/用户的输入形态。
-它不做吸管取屏、HSV 大色域面板、最近使用颜色持久化、CSS 命名色全库搜索，也不引入第三方取色器；
-需要复杂调色或专业取色时，请在此组件之上扩展而不是改核心 `TiColor`。
+HSV 色相/饱和度调色面板里：`valueType` 显式指定时输出永远稳定，默认 `auto` 则保持调用方/用户的输入形态。
+它不做吸管取屏、最近使用颜色持久化、CSS 命名色全库搜索，也不引入第三方取色器；
+需要吸管或调色历史等能力时，请在此组件之上扩展而不是改核心 `TiColor`。
 
 ## 延伸阅读
 
@@ -319,7 +339,7 @@ status: done
   - `src/lib/input/color/TiInputColor.vue` —— 视图接线、`TiInput` 浮层与 `watch` 同步。
   - `src/lib/input/color/use-input-color-api.ts` —— 内部颜色状态、面板交互与变更通知逻辑。
   - `src/lib/input/color/support/color-value.ts` —— `parseColorInput` / `resolveValueType` / `formatColorValue` / `roundAlpha` / `grayFromRgb` 纯函数。
-  - `src/lib/input/color/support/color-palette.ts` —— 纯色条与 10×8 色板矩阵常量表。
+  - `src/lib/input/color/support/color-palette.ts` —— `hsvToRgb` / `rgbToHsv` / `hsvToHex` 色相与二维色板换算纯函数。
 - **相关文档**
   - 数字录入参考：[TiInputNum 数字框](ti-input-num.md) —— 数值校验与 `valueType` 思路相近。
   - 浮层日期选择参考：[TiInputDate 日期选择](ti-input-date.md) —— 同样使用 `TiInput` 后缀图标 + `useDocking` 浮层 + 遮罩模式。

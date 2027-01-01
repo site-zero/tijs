@@ -5,13 +5,14 @@ import TiInputColor from "../../lib/input/color/TiInputColor.vue";
 import { TiInputColorMeta } from "../../lib/input/color/ti-input-color-meta";
 import type { InputColorProps } from "../../lib/input/color/ti-input-color-types";
 import {
-  COLOR_SWATCH_MATRIX,
-  PURE_COLOR_SWATCHES,
   colorToCss,
   formatColorValue,
   grayFromRgb,
+  hsvToHex,
+  hsvToRgb,
   parseColorInput,
   resolveValueType,
+  rgbToHsv,
   roundAlpha,
   type NormalizedColor,
 } from "../../lib/input/color/support";
@@ -49,6 +50,89 @@ function leftClick(el: Element) {
     new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 })
   );
 }
+
+function mockRect(
+  el: Element,
+  left = 0,
+  top = 0,
+  width = 200,
+  height = 100
+) {
+  (el as HTMLElement).getBoundingClientRect = () =>
+    ({
+      left,
+      top,
+      width,
+      height,
+      right: left + width,
+      bottom: top + height,
+      x: left,
+      y: top,
+      toJSON: () => ({}),
+    }) as DOMRect;
+}
+
+function firePointer(el: Element | Window, type: string, x = 0, y = 0) {
+  el.dispatchEvent(
+    new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      clientX: x,
+      clientY: y,
+    })
+  );
+}
+
+type MountedColor = ReturnType<typeof mountColor>;
+
+function boardEvent(
+  m: MountedColor,
+  type: string,
+  rx: number,
+  ry: number,
+  target: "el" | "window" = "el"
+) {
+  const board = m.query(".part-sv-board");
+  mockRect(board, 0, 0, 200, 100);
+  firePointer(
+    target === "window" ? window : board,
+    type,
+    rx * 200,
+    ry * 100
+  );
+}
+
+function hueEvent(
+  m: MountedColor,
+  type: string,
+  rx: number,
+  target: "el" | "window" = "el"
+) {
+  const bar = m.query(".part-hue-bar");
+  mockRect(bar, 0, 0, 200, 12);
+  firePointer(
+    target === "window" ? window : bar,
+    type,
+    rx * 200,
+    6
+  );
+}
+
+async function clickBoardAt(m: MountedColor, rx: number, ry: number) {
+  boardEvent(m, "pointerdown", rx, ry);
+  firePointer(window, "pointerup", rx * 200, ry * 100);
+  await flush();
+}
+
+async function pickPureRed(m: MountedColor) {
+  hueEvent(m, "pointerdown", 0);
+  firePointer(window, "pointerup", 0, 6);
+  await clickBoardAt(m, 1, 0);
+}
+
+const numInput = (m: MountedColor, sel: string) =>
+  m.query<HTMLInputElement>(`${sel} input`);
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -259,21 +343,27 @@ describe("TiInputColor support/color-value 纯函数契约", () => {
     expect(resolveValueType(null, "auto", "rgba")).toBe("rgba");
   });
 
-  it("colorToCss 与色板常量结构（10 纯色 + 10列×8行矩阵，全部合法 hex）", () => {
+  it("colorToCss 与 HSV 色相/饱和度转换纯函数契约", () => {
     expect(colorToCss({ r: 10, g: 20, b: 30, a: 0.30000000000000004 })).toBe(
       "rgba(10,20,30,0.3)"
     );
-    expect(PURE_COLOR_SWATCHES).toHaveLength(10);
-    expect(COLOR_SWATCH_MATRIX).toHaveLength(8);
-    for (const hex of PURE_COLOR_SWATCHES) {
-      expect(hex).toMatch(/^#[0-9A-F]{6}$/);
+    expect(hsvToHex(0, 1, 1)).toBe("#FF0000");
+    expect(hsvToHex(270, 1, 1)).toBe("#8000FF");
+    expect(hsvToHex(360, 1, 1)).toBe("#FF0000");
+    expect(hsvToHex(90, 1, 1)).toBe("#80FF00");
+    expect(hsvToRgb(0, 0.5, 1)).toEqual({ r: 255, g: 128, b: 128 });
+    // 常见色 RGB -> HSV -> RGB 往返一致
+    for (const hex of ["#FF0000", "#33AAFF", "#8000FF", "#112233", "#808080"]) {
+      const rgb = parseColorInput(hex)!;
+      const hsv = rgbToHsv(rgb);
+      expect(hsvToHex(hsv.h, hsv.s, hsv.v)).toBe(hex);
     }
-    for (const row of COLOR_SWATCH_MATRIX) {
-      expect(row).toHaveLength(10);
-      for (const hex of row) {
-        expect(hex).toMatch(/^#[0-9A-F]{6}$/);
-      }
-    }
+    // 无彩色时 rgbToHsv 的 s=0，由 hue 参数决定色相
+    expect(rgbToHsv({ r: 128, g: 128, b: 128 })).toEqual({
+      h: 0,
+      s: 0,
+      v: 128 / 255,
+    });
   });
 });
 
@@ -345,15 +435,22 @@ describe("TiInputColor 组件挂载交互契约", () => {
     expect(root.querySelector(".part-preview")).toBeTruthy();
   });
 
-  it("点击后缀打开浮层且结构完整（10 纯色 + 80 色板 + R/G/B/透明度 + 清除 + Hex），遮罩点击关闭", async () => {
+  it("点击后缀打开浮层且结构完整（色相条 + 二维色板 + TiInputNum 通道 + 清除 + 悬停/Hex），遮罩点击关闭", async () => {
     const { root, query, openPanel } = mountColor({
       props: { value: "#336699" },
     });
     await openPanel();
     expect(query(".ti-input-color-panel")).toBeTruthy();
-    expect(root.querySelectorAll(".part-hues .part-swatch")).toHaveLength(10);
-    expect(root.querySelectorAll(".part-matrix .part-swatch")).toHaveLength(80);
-    for (const sel of [".part-r", ".part-g", ".part-b", ".part-alpha", ".part-hex", ".part-clear"]) {
+    expect(query(".part-hue-bar")).toBeTruthy();
+    expect(query(".part-hue-thumb")).toBeTruthy();
+    expect(query(".part-sv-board")).toBeTruthy();
+    expect(query(".part-board-cursor")).toBeTruthy();
+    expect(query(".part-footer-hex").textContent).toBe("#336699");
+    expect(query(".ti-input-box").classList.contains("fixed-font")).toBe(true);
+    for (const sel of [".part-r", ".part-g", ".part-b", ".part-alpha"]) {
+      expect(query(`${sel} input`)).toBeTruthy();
+    }
+    for (const sel of [".part-hex", ".part-clear"]) {
       expect(query(sel)).toBeTruthy();
     }
     leftClick(query(".ti-input-color-popmask"));
@@ -361,62 +458,107 @@ describe("TiInputColor 组件挂载交互契约", () => {
     expect(root.querySelector(".ti-input-color-panel")).toBeNull();
   });
 
-  it("点色板更新值、浮层保持打开、同值不重复 emit；auto 保持当前 _autoType", async () => {
-    const { root, changes, query, queryAll, openPanel } = mountColor({
-      props: { value: "#000000", valueType: "auto" },
-    });
-    await openPanel();
-    const swatch = query('.part-hues .part-swatch[data-color="#FF0000"]');
-    leftClick(swatch);
-    await flush();
-    expect(changes).toEqual(["#FF0000"]);
-    expect(root.querySelector(".ti-input-color-panel")).toBeTruthy();
+  it("点二维色板更新值、浮层保持打开、同值不重复 emit；auto 保持当前 _autoType", async () => {
+    const m = mountColor({ props: { value: "#FF0000", valueType: "auto" } });
+    await m.openPanel();
+    // 当前色相为红(h=0)，点 (s=0.5, v=1) 得到 #FF8080
+    await clickBoardAt(m, 0.5, 0);
+    expect(m.changes).toEqual(["#FF8080"]);
+    expect(m.root.querySelector(".ti-input-color-panel")).toBeTruthy();
 
-    // 再点一次相同色块：值未变化不再重复 emit
-    leftClick(swatch);
-    await flush();
-    expect(changes).toEqual(["#FF0000"]);
+    await clickBoardAt(m, 0.5, 0);
+    expect(m.changes).toEqual(["#FF8080"]);
+    expect(numInput(m, ".part-alpha").readOnly).toBe(true);
 
-    // auto 下内部仍是 hex6 时透明度输入 disabled
-    expect(query<HTMLInputElement>(".part-alpha").disabled).toBe(true);
-    // 色板矩阵点击也保持打开
-    leftClick(queryAll(".part-matrix .part-swatch")[11]);
+    await clickBoardAt(m, 0.25, 0.5);
+    expect(m.changes).toHaveLength(2);
+    expect(m.root.querySelector(".ti-input-color-panel")).toBeTruthy();
+  });
+
+  it("鼠标悬停二维色板只在色板下方显示该点 HEX6 不改值，移开恢复，点击/拖动才提交", async () => {
+    const m = mountColor({ props: { value: "#FF0000", valueType: "hex6" } });
+    await m.openPanel();
+    const footer = m.query(".part-footer-hex");
+    const main = m.query<HTMLInputElement>(".ti-input-box .main-body input");
+    expect(footer.textContent).toBe("#FF0000");
+
+    boardEvent(m, "pointermove", 0.5, 0);
     await flush();
-    expect(changes).toHaveLength(2);
-    expect(root.querySelector(".ti-input-color-panel")).toBeTruthy();
+    expect(footer.textContent).toBe(hsvToHex(0, 0.5, 1));
+    expect(main.value).toBe("#FF0000");
+    expect(m.changes).toEqual([]);
+
+    boardEvent(m, "pointerleave", 0.5, 0);
+    await flush();
+    expect(footer.textContent).toBe("#FF0000");
+
+    // 按下后拖到 (s=0.8, v=0.8)，移动过程持续提交，松开后停止
+    boardEvent(m, "pointerdown", 0.4, 0.3);
+    await flush();
+    firePointer(window, "pointermove", 0.8 * 200, 0.2 * 100);
+    await flush();
+    expect(m.changes[m.changes.length - 1]).toBe(hsvToHex(0, 0.8, 0.8));
+    expect(footer.textContent).toBe(hsvToHex(0, 0.8, 0.8));
+    firePointer(window, "pointerup", 0.8 * 200, 0.2 * 100);
+    const lenAfterUp = m.changes.length;
+    firePointer(window, "pointermove", 0.1 * 200, 0.9 * 100);
+    await flush();
+    expect(m.changes).toHaveLength(lenAfterUp);
+  });
+
+  it("顶部色相条点击/拖动选择色相并联动二维色板基色，白色初值选色相直接得到纯色", async () => {
+    const m = mountColor({ props: { value: "#8000FF", valueType: "hex6" } });
+    await m.openPanel();
+    expect(m.query(".part-hue-bar").getAttribute("aria-valuenow")).toBe("270");
+    const leftPct = parseFloat(
+      m.query<HTMLElement>(".part-hue-thumb").style.left
+    );
+    expect(leftPct).toBeCloseTo(75, 1);
+
+    hueEvent(m, "pointerdown", 0.5);
+    firePointer(window, "pointerup", 100, 6);
+    await flush();
+    expect(m.changes).toEqual([hsvToHex(180, 1, 1)]);
+    expect(m.query(".part-hue-bar").getAttribute("aria-valuenow")).toBe("180");
+
+    const white = mountColor({ props: { value: "#FFFFFF", valueType: "hex6" } });
+    await white.openPanel();
+    hueEvent(white, "pointerdown", 0.25);
+    firePointer(window, "pointerup", 50, 6);
+    await flush();
+    expect(white.changes).toEqual([hsvToHex(90, 1, 1)]);
   });
 
   it("auto 下外部 value 为空回退 hex6 首次选色输出 #RRGGBB；数字 0 推断 gray", async () => {
     const emptyCase = mountColor({ props: { value: null, valueType: "auto" } });
     await emptyCase.openPanel();
-    leftClick(emptyCase.query('.part-swatch[data-color="#FF0000"]'));
-    await flush();
+    await clickBoardAt(emptyCase, 1, 0);
     expect(emptyCase.changes).toEqual(["#FF0000"]);
 
     const grayCase = mountColor({ props: { value: 0, valueType: "auto" } });
     await grayCase.openPanel();
-    // gray 非带 alpha 类型，透明度 disabled，色板可用
-    expect(grayCase.query<HTMLInputElement>(".part-alpha").disabled).toBe(true);
-    expect(grayCase.query<HTMLInputElement>(".part-r").disabled).toBe(false);
-    leftClick(grayCase.query('.part-swatch[data-color="#FF0000"]'));
-    await flush();
+    // gray 非带 alpha 类型，透明度只读，色板可用
+    expect(numInput(grayCase, ".part-alpha").readOnly).toBe(true);
+    expect(numInput(grayCase, ".part-r").readOnly).toBe(false);
+    await clickBoardAt(grayCase, 1, 0);
     expect(grayCase.changes).toEqual([76]);
   });
 
-  it("valueType='alpha'：只启用透明度与清除，其余 disabled；输入 50 输出 0.5 且浮层不关闭", async () => {
-    const { root, changes, query, openPanel } = mountColor({
-      props: { value: 0.6, valueType: "alpha" },
-    });
-    await openPanel();
-    for (const sw of root.querySelectorAll<HTMLButtonElement>(".part-swatch")) {
-      expect(sw.disabled).toBe(true);
+  it("valueType='alpha'：只启用透明度与清除，其余禁用；输入 50 输出 0.5 且浮层不关闭", async () => {
+    const m = mountColor({ props: { value: 0.6, valueType: "alpha" } });
+    const { root, changes, query } = m;
+    await m.openPanel();
+    expect(query(".part-sv-board").classList.contains("is-disabled")).toBe(true);
+    expect(query(".part-hue-bar").classList.contains("is-disabled")).toBe(true);
+    await clickBoardAt(m, 1, 0);
+    expect(changes).toEqual([]);
+    for (const sel of [".part-r", ".part-g", ".part-b"]) {
+      expect(numInput(m, sel).readOnly).toBe(true);
     }
-    for (const sel of [".part-r", ".part-g", ".part-b", ".part-hex"]) {
-      expect(query<HTMLInputElement>(sel).disabled).toBe(true);
-    }
+    expect(query<HTMLInputElement>(".part-hex").disabled).toBe(true);
     expect(query<HTMLButtonElement>(".part-clear").disabled).toBe(false);
-    const alpha = query<HTMLInputElement>(".part-alpha");
-    expect(alpha.disabled).toBe(false);
+    const alpha = numInput(m, ".part-alpha");
+    expect(alpha.readOnly).toBe(false);
     expect(alpha.value).toBe("60");
 
     alpha.value = "50";
@@ -444,56 +586,61 @@ describe("TiInputColor 组件挂载交互契约", () => {
       const m = mountColor({ props });
       await m.openPanel();
       expect(
-        m.query<HTMLInputElement>(".part-r").disabled,
+        numInput(m, ".part-r").readOnly,
         JSON.stringify(props)
       ).toBe(!swEnabled);
       expect(m.query<HTMLInputElement>(".part-hex").disabled).toBe(!swEnabled);
-      expect(m.query<HTMLInputElement>(".part-alpha").disabled).toBe(
-        !alphaEnabled
+      expect(numInput(m, ".part-alpha").readOnly).toBe(!alphaEnabled);
+      expect(m.query(".part-sv-board").classList.contains("is-disabled")).toBe(
+        !swEnabled
       );
     }
   });
 
-  it("RGB 通道与 Hex 3/6 位输入：合法提交、非法恢复原值不 emit", async () => {
-    const { changes, query, openPanel } = mountColor({
-      props: { value: "#102030", valueType: "hex6" },
-    });
-    await openPanel();
+  it("RGB 通道复用 TiInputNum（超界按 min/max 夹取，空/非法恢复原值）；Hex 3/6 位输入保持原契约", async () => {
+    const m = mountColor({ props: { value: "#102030", valueType: "hex6" } });
+    await m.openPanel();
 
-    const r = query<HTMLInputElement>(".part-r");
+    const r = numInput(m, ".part-r");
     r.value = "200";
     r.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    expect(changes).toEqual(["#C82030"]);
+    expect(m.changes).toEqual(["#C82030"]);
 
     r.value = "300";
     r.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    expect(changes).toHaveLength(1);
-    expect(r.value).toBe("200");
+    expect(m.changes).toEqual(["#C82030", "#FF2030"]);
+    expect(r.value).toBe("255");
 
     r.value = "";
     r.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    expect(changes).toHaveLength(1);
-    expect(r.value).toBe("200");
+    expect(m.changes).toHaveLength(2);
+    expect(r.value).toBe("255");
 
-    const hex = query<HTMLInputElement>(".part-hex");
+    r.value = "abc";
+    r.dispatchEvent(new Event("change", { bubbles: true }));
+    await flush();
+    expect(m.changes).toHaveLength(2);
+    expect(r.value).toBe("255");
+
+    const hex = m.query<HTMLInputElement>(".part-hex");
     hex.value = "1a2";
     hex.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    expect(changes).toEqual(["#C82030", "#11AA22"]);
+    expect(m.changes[2]).toBe("#11AA22");
     expect(hex.value).toBe("11AA22");
 
     hex.value = "#A1B2C3";
     hex.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    expect(changes[2]).toBe("#A1B2C3");
+    expect(m.changes[3]).toBe("#A1B2C3");
 
     hex.value = "zzzz";
     hex.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    expect(changes).toHaveLength(3);
+    expect(m.changes).toHaveLength(4);
     expect(hex.value).toBe("A1B2C3");
   });
 
@@ -520,12 +667,12 @@ describe("TiInputColor 组件挂载交互契约", () => {
     expect(rgbaCase.changes[0]).toBe("rgba(255,0,0,0.5)");
   });
 
-  it("透明度输入仅在带 alpha 输出时修改并输出正确格式（rgba / rgba-tuple / alpha）", async () => {
+  it("透明度输入仅在带 alpha 输出时修改并按 TiInputNum max=100 夹取（rgba / rgba-tuple）", async () => {
     const rgba = mountColor({
       props: { value: "rgba(10,20,30,1)", valueType: "rgba" },
     });
     await rgba.openPanel();
-    const a = rgba.query<HTMLInputElement>(".part-alpha");
+    const a = numInput(rgba, ".part-alpha");
     a.value = "25";
     a.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
@@ -534,14 +681,14 @@ describe("TiInputColor 组件挂载交互契约", () => {
     a.value = "150";
     a.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    expect(rgba.changes).toHaveLength(1);
-    expect(a.value).toBe("25");
+    expect(rgba.changes).toEqual(["rgba(10,20,30,0.25)", "rgba(10,20,30,1)"]);
+    expect(a.value).toBe("100");
 
     const rt = mountColor({
       props: { value: [10, 20, 30, 1], valueType: "rgba-tuple" },
     });
     await rt.openPanel();
-    const ra = rt.query<HTMLInputElement>(".part-alpha");
+    const ra = numInput(rt, ".part-alpha");
     ra.value = "10";
     ra.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
@@ -549,10 +696,11 @@ describe("TiInputColor 组件挂载交互契约", () => {
   });
 
   it("主输入框直接键入：auto 按输入形态更新 _autoType；非法恢复原值不 emit", async () => {
-    const { changes, query } = mountColor({
+    const m = mountColor({
       props: { value: "#FFFFFF", valueType: "auto" },
     });
-    const main = query<HTMLInputElement>(".ti-input-box .main-body input");
+    const { changes } = m;
+    const main = m.query<HTMLInputElement>(".ti-input-box .main-body input");
 
     main.value = "rgb(10,20,30)";
     main.dispatchEvent(new Event("change", { bubbles: true }));
@@ -560,34 +708,33 @@ describe("TiInputColor 组件挂载交互契约", () => {
     expect(changes).toEqual(["rgb(10,20,30)"]);
     expect(main.value).toBe("rgb(10,20,30)");
 
-    // auto 保持刚推断出的 rgb 类型
-    const suffix = query(".ti-input-color .at-suffix");
-    leftClick(suffix);
+    // auto 保持刚推断出的 rgb 类型：选纯红后输出仍是 rgb(...)
+    leftClick(m.query(".ti-input-color .at-suffix"));
     await flush();
-    leftClick(query('.part-hues .part-swatch[data-color="#FF0000"]'));
-    await flush();
-    expect(changes[1]).toBe("rgb(255,0,0)");
+    await pickPureRed(m);
+    expect(changes[changes.length - 1]).toBe("rgb(255,0,0)");
 
     main.value = "#1A2B3C";
     main.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    expect(changes[2]).toBe("#1A2B3C");
+    expect(changes[changes.length - 1]).toBe("#1A2B3C");
 
     main.value = "rgba(1, 2, 3, 0.5)";
     main.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    expect(changes[3]).toBe("rgba(1,2,3,0.5)");
+    expect(changes[changes.length - 1]).toBe("rgba(1,2,3,0.5)");
+    const lenBeforeBad = changes.length;
 
     main.value = "not-a-color";
     main.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    expect(changes).toHaveLength(4);
+    expect(changes).toHaveLength(lenBeforeBad);
     expect(main.value).toBe("rgba(1,2,3,0.5)");
 
     main.value = "";
     main.dispatchEvent(new Event("change", { bubbles: true }));
     await flush();
-    expect(changes).toHaveLength(4);
+    expect(changes).toHaveLength(lenBeforeBad);
     expect(main.value).toBe("rgba(1,2,3,0.5)");
   });
 
@@ -608,9 +755,9 @@ describe("TiInputColor 组件挂载交互契约", () => {
     expect(ci.query<HTMLInputElement>(".main-body input").readOnly).toBe(true);
     await ci.openPanel();
     expect(ci.root.querySelector(".ti-input-color-panel")).toBeTruthy();
-    leftClick(ci.query('.part-swatch[data-color="#FF0000"]'));
-    await flush();
-    expect(ci.changes).toEqual(["#FF0000"]);
+    await clickBoardAt(ci, 1, 0);
+    expect(ci.changes).toHaveLength(1);
+    expect(ci.changes[0]).toMatch(/^#[0-9A-F]{6}$/);
 
     const ro = mountColor({ props: { value: "#112233", readonly: true } });
     await ro.openPanel();
@@ -647,27 +794,28 @@ describe("TiInputColor 组件挂载交互契约", () => {
   });
 
   it("v-model 回写（exampleModel change->value）不循环多发、alpha 回写不丢内部 RGB", async () => {
-    const { state, changes, query, openPanel } = mountColor({
-      props: { value: "#336699", valueType: "auto" },
+    const m = mountColor({
+      props: { value: "#FF0000", valueType: "auto" },
       vModel: true,
     });
-    await openPanel();
-    leftClick(query('.part-swatch[data-color="#FF0000"]'));
+    const { state, changes } = m;
+    await m.openPanel();
+    await clickBoardAt(m, 0.5, 0);
     await flush(8);
-    expect(changes).toEqual(["#FF0000"]);
-    expect(state.value).toBe("#FF0000");
+    expect(changes).toEqual(["#FF8080"]);
+    expect(state.value).toBe("#FF8080");
 
-    // 切到 alpha 类型并修改透明度，回写 0.5 后内部 RGB 不丢
+    // 切到 alpha 类型并修改透明度，回写 0.3 后内部 RGB 不丢
     state.valueType = "alpha";
     await flush();
-    const a = query<HTMLInputElement>(".part-alpha");
+    const a = numInput(m, ".part-alpha");
     a.value = "30";
     a.dispatchEvent(new Event("change", { bubbles: true }));
     await flush(8);
-    expect(changes).toEqual(["#FF0000", 0.3]);
+    expect(changes).toEqual(["#FF8080", 0.3]);
     expect(state.value).toBe(0.3);
     // 面板保持打开且 r 值仍是 255
-    expect(query<HTMLInputElement>(".part-r").value).toBe("255");
+    expect(numInput(m, ".part-r").value).toBe("255");
   });
 
   it("className 与 style 合并到根元素", async () => {
@@ -721,16 +869,16 @@ describe("TiInputColor alpha=0/1 explicit valueType sync regression", () => {
     await m.openPanel();
     await tick();
     expect(m.query<HTMLInputElement>(".ti-input-box .main-body input").value).toBe("0");
-    expect(m.query<HTMLInputElement>(".part-alpha").value).toBe("0");
+    expect(numInput(m, ".part-alpha").value).toBe("0");
 
     m.state.value = 0.5;
     await tick();
     expect(m.query<HTMLInputElement>(".ti-input-box .main-body input").value).toBe("0.5");
-    expect(m.query<HTMLInputElement>(".part-alpha").value).toBe("50");
+    expect(numInput(m, ".part-alpha").value).toBe("50");
 
     m.state.value = 0;
     await tick();
     expect(m.query<HTMLInputElement>(".ti-input-box .main-body input").value).toBe("0");
-    expect(m.query<HTMLInputElement>(".part-alpha").value).toBe("0");
+    expect(numInput(m, ".part-alpha").value).toBe("0");
   });
 });

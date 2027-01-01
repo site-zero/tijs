@@ -12,8 +12,11 @@ import type {
 import {
   colorToCss,
   formatColorValue,
+  hsvToHex,
+  hsvToRgb,
   parseColorInput,
   resolveValueType,
+  rgbToHsv,
   roundAlpha,
   type NormalizedColor,
 } from "./support";
@@ -59,6 +62,9 @@ export function useInputColorApi(
   const _auto_type = ref<InputColorResolvedType>("hex6");
   const _input_text = ref<string>("");
   const _show_panel = ref<boolean>(false);
+  const _hue = ref<number>(0);
+  const _hover_hex = ref<string | null>(null);
+  const _hover_sv = ref<{ s: number; v: number } | null>(null);
   const _last_emitted = ref<{ has: boolean; value: InputColorValue | null }>({
     has: false,
     value: null,
@@ -107,6 +113,37 @@ export function useInputColorApi(
   const PopupStyle = computed(() =>
     _show_panel.value ? dock.genDockingStyle() : {}
   );
+  const Hue = computed<number>(() => _hue.value);
+  const HueThumbStyle = computed(() => ({
+    left: `${Math.min(100, Math.max(0, (_hue.value / 360) * 100))}%`,
+    backgroundColor: hsvToHex(_hue.value, 1, 1),
+  }));
+  const BoardColor = computed<string>(() =>
+    `hsl(${_hue.value}, 100%, 50%)`
+  );
+  const BoardCursorStyle = computed(() => {
+    const cur = _hover_sv.value;
+    let s: number;
+    let v: number;
+    if (cur) {
+      s = cur.s;
+      v = cur.v;
+    } else {
+      const hsv = rgbToHsv(_color.value);
+      s = hsv.s;
+      v = hsv.v;
+    }
+    return {
+      left: `${s * 100}%`,
+      top: `${(1 - v) * 100}%`,
+      backgroundColor: hsvToHex(_hue.value, s, v),
+    };
+  });
+  const FooterHexText = computed<string>(
+    () =>
+      _hover_hex.value ||
+      (formatColorValue(_color.value, "hex6") as string)
+  );
   const ClearText = computed(() =>
     I18n.text("i18n:ti-input-color-clear-color", "Clear color")
   );
@@ -132,23 +169,49 @@ export function useInputColorApi(
       return;
     }
     _show_panel.value = !_show_panel.value;
+    if (!_show_panel.value) {
+      clearBoardHover();
+    }
   }
 
   //-----------------------------------------------------
   function closePanel() {
     _show_panel.value = false;
+    clearBoardHover();
   }
 
   //-----------------------------------------------------
-  function selectSwatch(hex: string) {
-    if (!CanPickColor.value) {
+  function selectHueRatio(ratio: number) {
+    if (!CanPickColor.value || !Number.isFinite(ratio)) {
       return;
     }
-    const parsed = parseColorInput(hex);
-    if (!parsed) {
+    const r = Math.min(0.999999, Math.max(0, ratio));
+    const h = r * 360;
+    _hue.value = h;
+    const hsv = rgbToHsv(_color.value);
+    const s = hsv.s > 0 ? hsv.s : 1;
+    const v = hsv.v > 0 ? hsv.v : 1;
+    notifyOutput({ ...hsvToRgb(h, s, v), a: _color.value.a });
+  }
+
+  //-----------------------------------------------------
+  function updateBoardPoint(ratioX: number, ratioY: number, commit: boolean) {
+    if (!Number.isFinite(ratioX) || !Number.isFinite(ratioY)) {
       return;
     }
-    notifyOutput({ ...parsed, a: _color.value.a });
+    const s = Math.min(1, Math.max(0, ratioX));
+    const v = Math.min(1, Math.max(0, 1 - ratioY));
+    _hover_sv.value = { s, v };
+    _hover_hex.value = hsvToHex(_hue.value, s, v);
+    if (commit && CanPickColor.value) {
+      notifyOutput({ ...hsvToRgb(_hue.value, s, v), a: _color.value.a });
+    }
+  }
+
+  //-----------------------------------------------------
+  function clearBoardHover() {
+    _hover_hex.value = null;
+    _hover_sv.value = null;
   }
 
   //-----------------------------------------------------
@@ -168,6 +231,10 @@ export function useInputColorApi(
       return false;
     }
     notifyOutput({ ..._color.value, [channel]: v });
+    const hsv = rgbToHsv(_color.value);
+    if (hsv.s > 0) {
+      _hue.value = hsv.h;
+    }
     return true;
   }
 
@@ -207,6 +274,10 @@ export function useInputColorApi(
       { ...parsed, a: _color.value.a },
       nextAuto
     );
+    const hsv = rgbToHsv(parsed);
+    if (hsv.s > 0) {
+      _hue.value = hsv.h;
+    }
     return true;
   }
 
@@ -230,6 +301,10 @@ export function useInputColorApi(
       _auto_type.value
     );
     notifyOutput(parsed, nextType);
+    const hsv = rgbToHsv(parsed);
+    if (hsv.s > 0) {
+      _hue.value = hsv.h;
+    }
     restoreInputText();
     return true;
   }
@@ -245,6 +320,7 @@ export function useInputColorApi(
       _auto_type.value = "hex6";
     }
     _show_panel.value = false;
+    clearBoardHover();
     _last_emitted.value = { has: true, value: null };
     emit("change", null);
   }
@@ -295,6 +371,10 @@ export function useInputColorApi(
     }
     const nextType = resolveValueType(raw, vt, _auto_type.value);
     _color.value = parsed;
+    const hsv = rgbToHsv(parsed);
+    if (hsv.s > 0) {
+      _hue.value = hsv.h;
+    }
     _is_empty.value = false;
     _auto_type.value = nextType;
     _input_text.value = formatDisplayText(parsed, nextType);
@@ -313,6 +393,10 @@ export function useInputColorApi(
     nextColor: NormalizedColor,
     nextAutoType?: InputColorResolvedType
   ) {
+    const prevType = EffectiveType.value;
+    const prevVal = _is_empty.value
+      ? null
+      : formatColorValue(_color.value, prevType);
     _color.value = normalizeColor(nextColor);
     _is_empty.value = false;
     if (nextAutoType) {
@@ -320,7 +404,12 @@ export function useInputColorApi(
     }
     const outVal = formatColorValue(_color.value, EffectiveType.value);
     _input_text.value = formatDisplayText(_color.value, EffectiveType.value);
-    if (_.isEqual(props.value, outVal)) {
+    // 与内部改动前的值比较：非受控场景下用户改回原 props.value 仍属于真实变更
+    if (
+      prevVal !== null &&
+      EffectiveType.value === prevType &&
+      _.isEqual(prevVal, outVal)
+    ) {
       return;
     }
     if (
@@ -350,6 +439,11 @@ export function useInputColorApi(
     PreviewCss,
     TopClass,
     PopupStyle,
+    Hue,
+    HueThumbStyle,
+    BoardColor,
+    BoardCursorStyle,
+    FooterHexText,
     EffectiveType,
     ClearText,
     LabelR,
@@ -359,7 +453,9 @@ export function useInputColorApi(
     // 事件响应
     togglePanel,
     closePanel,
-    selectSwatch,
+    selectHueRatio,
+    updateBoardPoint,
+    clearBoardHover,
     commitChannel,
     commitAlpha,
     commitHex,

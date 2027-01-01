@@ -1,34 +1,86 @@
 @use "@site0/tijs/sass/_all.scss" as *;
 
 .ti-input-num {
-  --box-color-border: var(--ti-color-border-dark);
-  --box-color-text: var(--ti-color-box-f);
-  --box-color-bg: var(--ti-color-box);
-  --box-color-focus-border: var(--ti-color-primary);
-  --box-color-focus-text: var(--ti-color-highlight-f);
-  --box-color-focus-bg: var(--ti-color-highlight);
-  --box-fontsz: inherits;
-  @include flex-align-nowrap($ai: stretch);
-  font-size: var(--box-fontsz);
-  border: 1px solid var(--box-color-border);
-  background-color: var(--box-color-bg);
-  color: var(--box-color-text);
-  font-size: var(--box-fontsz);
-  border-radius: var(--box-radius);
-  user-select: none;
-  > input {
-    flex: 1 1 auto;
-    padding: var(--box-padding);
-    width: 80%;
-    outline: none;
-    border: 0;
-    font-size: inherit;
-    font-family: inherit;
-    background-color: transparent;
+  display: block;
+  flex: 1 1 auto;
+  box-sizing: border-box;
+
+  > .ti-input-box {
+    width: 100%;
+  }
+}
+
+//-------------------- spin 模式上下步进按钮
+.ti-input-num .part-spin {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 22px;
+  width: 22px;
+  margin-left: -1px;
+  border: 1px solid var(--ti-color-border-dark);
+  border-radius: 0 var(--ti-measure-r-s) var(--ti-measure-r-s) 0;
+  background-color: var(--ti-color-box);
+  color: var(--ti-color-box-f);
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+
+  > .part-step {
+    flex: 1 1 50%;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
     color: inherit;
-    text-align: var(--box-align);
-    &[readonly] {
-      cursor: default;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    @include flex-center;
+
+    & + .part-step {
+      border-top: 1px solid var(--ti-color-border-thin);
+    }
+
+    &:not(:disabled):hover {
+      background-color: var(--ti-color-highlight);
+      color: var(--ti-color-highlight-f);
+    }
+
+    &:disabled {
+      color: var(--ti-color-disable-b);
+      cursor: not-allowed;
+    }
+  }
+}
+
+//-------------------- slider 模式纵向滑杆
+.ti-input-num.mode-slider {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ti-gap-m);
+
+  > .ti-input-box {
+    align-self: stretch;
+  }
+
+  .part-slider-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2px 0;
+  }
+
+  .part-slider {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    width: 20px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--ti-color-primary);
+
+    &:disabled {
+      cursor: not-allowed;
     }
   }
 }

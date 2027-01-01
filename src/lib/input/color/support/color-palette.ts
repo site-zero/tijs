@@ -1,118 +1,106 @@
-/**
- * 顶部纯色色相条：10 个高饱和纯色色块。
- */
-export const PURE_COLOR_SWATCHES: readonly string[] = [
-  "#FF0000",
-  "#FF8000",
-  "#FFFF00",
-  "#80FF00",
-  "#00FF00",
-  "#00FF80",
-  "#00FFFF",
-  "#0080FF",
-  "#4000FF",
-  "#FF00FF",
-];
+import { formatColorValue } from "./color-value";
+
+export type HsvColor = {
+  /** 色相，单位度，范围 `[0, 360)` */
+  h: number;
+  /** 饱和度，范围 `0..1` */
+  s: number;
+  /** 明度，范围 `0..1` */
+  v: number;
+};
+
+function clamp01(n: number): number {
+  if (!Number.isFinite(n)) {
+    return 0;
+  }
+  return Math.min(1, Math.max(0, n));
+}
+
+function normalizeHue(h: number): number {
+  if (!Number.isFinite(h)) {
+    return 0;
+  }
+  return ((h % 360) + 360) % 360;
+}
 
 /**
- * 下方明暗色板矩阵：10 列 × 8 行。
- * 首行为白到黑的灰度梯度，其余各行按列对应 10 个色相由浅到深排布。
+ * HSV 转整数 RGB（`h` 为度，内部自动归一到 `[0, 360)`；`s`、`v` 自动钳制到 `0..1`）。
  */
-export const COLOR_SWATCH_MATRIX: readonly (readonly string[])[] = [
-  [
-    "#FFFFFF",
-    "#F2F2F2",
-    "#E4E4E4",
-    "#D4D4D4",
-    "#BFBFBF",
-    "#A6A6A6",
-    "#808080",
-    "#595959",
-    "#333333",
-    "#000000",
-  ],
-  [
-    "#FFE5E5",
-    "#FFF0E0",
-    "#FFFFE0",
-    "#F2FFE0",
-    "#E5FFE5",
-    "#E0FFF2",
-    "#E0FFFF",
-    "#E0F2FF",
-    "#EAE0FF",
-    "#FFE0FF",
-  ],
-  [
-    "#FFCCCC",
-    "#FFE0BF",
-    "#FFFFB3",
-    "#E0FFB3",
-    "#CCFFCC",
-    "#B3FFE0",
-    "#B3FFFF",
-    "#B3E0FF",
-    "#D6BFFF",
-    "#FFB3FF",
-  ],
-  [
-    "#FF9999",
-    "#FFCC99",
-    "#FFFF80",
-    "#CCFF80",
-    "#99FF99",
-    "#80FFCC",
-    "#80FFFF",
-    "#80CCFF",
-    "#BF99FF",
-    "#FF80FF",
-  ],
-  [
-    "#FF6666",
-    "#FFB366",
-    "#FFFF4D",
-    "#B3FF4D",
-    "#66FF66",
-    "#4DFFBF",
-    "#4DFFFF",
-    "#4DB3FF",
-    "#A64DFF",
-    "#FF4DFF",
-  ],
-  [
-    "#FF3333",
-    "#FF9933",
-    "#FFFF1A",
-    "#99FF1A",
-    "#33FF33",
-    "#1AFFB3",
-    "#1AFFFF",
-    "#1A99FF",
-    "#8C1AFF",
-    "#FF1AFF",
-  ],
-  [
-    "#CC0000",
-    "#CC6600",
-    "#CCCC00",
-    "#66CC00",
-    "#00CC00",
-    "#00CC66",
-    "#00CCCC",
-    "#0066CC",
-    "#3300CC",
-    "#CC00CC",
-  ],
-  [
-    "#800000",
-    "#804000",
-    "#808000",
-    "#408000",
-    "#008000",
-    "#008040",
-    "#008080",
-    "#004080",
-    "#200080",
-    "#800080",
-  ],
-];
+export function hsvToRgb(
+  h: number,
+  s: number,
+  v: number
+): { r: number; g: number; b: number } {
+  const hn = normalizeHue(h) / 60;
+  const sn = clamp01(s);
+  const vn = clamp01(v);
+  const c = vn * sn;
+  const x = c * (1 - Math.abs((hn % 2) - 1));
+  const m = vn - c;
+  let rp = 0;
+  let gp = 0;
+  let bp = 0;
+  if (hn < 1) {
+    rp = c;
+    gp = x;
+  } else if (hn < 2) {
+    rp = x;
+    gp = c;
+  } else if (hn < 3) {
+    gp = c;
+    bp = x;
+  } else if (hn < 4) {
+    gp = x;
+    bp = c;
+  } else if (hn < 5) {
+    rp = x;
+    bp = c;
+  } else {
+    rp = c;
+    bp = x;
+  }
+  return {
+    r: Math.round((rp + m) * 255),
+    g: Math.round((gp + m) * 255),
+    b: Math.round((bp + m) * 255),
+  };
+}
+
+/**
+ * RGB 转 HSV；无彩色（灰度/黑/白）时 `h` 返回 `0`，调用方需要保留原色相时应自行判断 `s > 0`。
+ */
+export function rgbToHsv(color: {
+  r: number;
+  g: number;
+  b: number;
+}): HsvColor {
+  const r = clamp01(color.r / 255);
+  const g = clamp01(color.g / 255);
+  const b = clamp01(color.b / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0;
+  if (d > 0) {
+    if (max === r) {
+      h = 60 * (((g - b) / d) % 6);
+    } else if (max === g) {
+      h = 60 * ((b - r) / d + 2);
+    } else {
+      h = 60 * ((r - g) / d + 4);
+    }
+  }
+  return {
+    h: normalizeHue(h),
+    s: max === 0 ? 0 : d / max,
+    v: max,
+  };
+}
+
+/**
+ * HSV 转 6 位大写 Hex（带 `#` 前缀）。
+ */
+export function hsvToHex(h: number, s: number, v: number): string {
+  const { r, g, b } = hsvToRgb(h, s, v);
+  return formatColorValue({ r, g, b, a: 1 }, "hex6") as string;
+}

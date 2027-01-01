@@ -117,7 +117,7 @@ export const amountFields: FieldRefer[] = [
 - **备选/不要走弯路**：组件输入去空格走 `valuePiping` 默认 `$TRIM`（其 `trimed` 开关未接线，`$TRIM` 总执行；不去空白时在 `valuePiping` 中去掉 `$TRIM`）；不要用 `use-value-input` 当组件去空格方案（当前无组件消费，其 `trimed` 只在独立调用 `tidyValue` 时生效）；标签集合用 [TiInputMultiLines](30.components/input/ti-input-multi-lines.md)、编码 + 描述用 [TiInputCode](30.components/input/ti-input-code.md)。
 ### 3.2 数字、金额、单位与区间、评分｜别名：数字输入、金额、区间、评分
 - **首选**：数值 + 单位 [TiInputNumUnit](30.components/input/ti-input-num-unit.md)（`optionFilter` 写在 `units`）；区间 [TiInputNumRange](30.components/input/ti-input-num-range.md)；评分 [TiScore](30.components/input/ti-score.md)；数字 / 格式化见最小示例。
-- **最小示例**：[TiInputNum 例子](30.components/input/ti-input-num.md)（`precision` 基数、`partTo` 分段）。
+- **最小示例**：[TiInputNum 例子](30.components/input/ti-input-num.md)（`precision` 基数、`partTo` 分段；`mode` 支持普通输入 `input` / 上下步进 `spin`（配 `step`）/ 纵向滑杆 `slider`（配 `minValue`、`maxValue`、`sliderHeight`））。
 - **机制**：[use-input-range-api](40.features/range/use-input-range-api.md)、[range 概述](40.features/range/range-overview.md)、[Num](20.core-utils/80-num.md)。
 - **备选/不要走弯路**：`precision` 不是小数位数；别用文本 + 正则拼金额；图标 / 经纬度见 [TiInputIcon](30.components/input/ti-input-icon.md)（占位）、[TiInputLngLat](30.components/input/ti-input-lnglat.md)；颜色录入见 3.6。
 ### 3.3 日期、时间与日期范围｜别名：日期、时间、日期范围、日历
@@ -164,7 +164,7 @@ void dataValidator;
 ```
 ### 3.6 颜色录入与取值格式（valueType / auto）｜别名：颜色选择、取色器、色板、RGB、RGBA、透明度、Hex
 - **首选**：颜色输入框 [TiInputColor](30.components/input/ti-input-color.md)：用 `valueType` 指定输出（`rgb` / `rgba` / `rgb-tuple` / `rgba-tuple` / `alpha` / `gray` / `hex3` / `hex6`），默认 `'auto'` 保持输入形态（空值回退 `hex6`）。
-- **最小示例**：[TiInputColor 例子](30.components/input/ti-input-color.md)（含 8 种输出格式对照表、auto 推断与 `0`/`1` 边界、面板可用控件表与 5 个可挂载示例）。
+- **最小示例**：[TiInputColor 例子](30.components/input/ti-input-color.md)（顶部色相条 + 下方二维 HSV 饱和度/明度色板、悬停显示实时 HEX6 而不改值、R/G/B/透明度复用 `TiInputNum`；含 8 种输出格式对照表与 `auto` 边界）。
 - **机制**：组件内 `support/color-value.ts` 纯函数转换（不改核心 `TiColor`）；浮层复用 `TiInput` 后缀图标 + `useDocking` 与遮罩模式。
 - **备选/不要走弯路**：`auto` 下数字 `0` 与 `1` 是灰度不是透明度，精确 alpha `0`/`1` 要显式 `valueType="alpha"`；纯 `alpha` 模式下色板/RGB/Hex 均 disabled；清空统一 emit `null`，删空输入框文字不会发 `null`。
 ## 4. 展示与布局

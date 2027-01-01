@@ -15,17 +15,20 @@
   &.is-readonly .part-preview {
     opacity: 0.8;
   }
+
+  :deep(.main-body input) {
+    @include font-fixed;
+  }
 }
 
 .ti-input-color .part-preview {
   position: relative;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
-  align-self: center;
-  margin: 0 var(--ti-gap-s);
+  width: 32px;
+  flex: 0 0 auto;
+  align-self: stretch;
+  margin: 0 var(--ti-gap-m) 0 var(--ti-gap-s);
   border: 1px solid var(--ti-color-border-dark);
-  border-radius: var(--ti-measure-r-t);
+  border-radius: var(--ti-measure-r-s);
   overflow: hidden;
   box-sizing: border-box;
   background-color: var(--ti-color-card);
@@ -44,8 +47,8 @@
       transparent 75%,
       var(--ti-color-border-dark) 75%
     );
-  background-size: 8px 8px;
-  background-position: 0 0, 4px 4px;
+  background-size: 10px 10px;
+  background-position: 0 0, 5px 5px;
 
   > .part-preview-color {
     position: absolute;
@@ -78,72 +81,121 @@
 // 色板面板
 //-----------------------------------------------------
 .ti-input-color-panel {
-  padding: var(--ti-gap-b);
+  padding: var(--ti-gap-h);
   box-sizing: border-box;
-  width: 356px;
+  width: 396px;
   max-width: calc(100vw - 24px);
   font-size: 12px;
   line-height: 1.4;
   color: var(--ti-color-card-f);
+  user-select: none;
 
   > .part-body {
     display: flex;
-    align-items: flex-start;
+    align-items: stretch;
     gap: var(--ti-gap-b);
   }
 
   .part-left {
-    flex: 0 0 224px;
-    width: 224px;
+    flex: 0 0 216px;
+    width: 216px;
     display: flex;
     flex-direction: column;
+    gap: var(--ti-gap-m);
+  }
+
+  .part-hue-bar {
+    position: relative;
+    height: 12px;
+    flex: 0 0 12px;
+    margin-bottom: 4px;
+    border: 1px solid var(--ti-color-border-dark);
+    border-radius: 2px;
+    box-sizing: border-box;
+    cursor: crosshair;
+    background-image: linear-gradient(
+      to right,
+      hsl(0, 100%, 50%) 0%,
+      hsl(60, 100%, 50%) 16.6667%,
+      hsl(120, 100%, 50%) 33.3333%,
+      hsl(180, 100%, 50%) 50%,
+      hsl(240, 100%, 50%) 66.6667%,
+      hsl(300, 100%, 50%) 83.3333%,
+      hsl(360, 100%, 50%) 100%
+    );
+    touch-action: none;
+
+    > .part-hue-thumb {
+      position: absolute;
+      top: 50%;
+      width: 6px;
+      height: 18px;
+      transform: translate(-50%, -50%);
+      border: 1px solid var(--ti-color-card);
+      border-radius: 2px;
+      box-shadow: 0 0 3px var(--ti-color-mask-heavy);
+      box-sizing: border-box;
+      pointer-events: none;
+    }
+
+    &.is-disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+
+      > .part-hue-thumb {
+        display: none;
+      }
+    }
+  }
+
+  .part-sv-board {
+    position: relative;
+    height: 124px;
+    flex: 0 0 124px;
+    border: 1px solid var(--ti-color-border-dark);
+    border-radius: 2px;
+    box-sizing: border-box;
+    cursor: crosshair;
+    touch-action: none;
+    background-image:
+      linear-gradient(to top, #000, rgba(0, 0, 0, 0)),
+      linear-gradient(to right, #fff, rgba(255, 255, 255, 0));
+
+    > .part-board-cursor {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      transform: translate(-50%, -50%);
+      border: 2px solid var(--ti-color-card);
+      border-radius: 3px;
+      box-shadow: 0 0 0 1px var(--ti-color-mask-heavy), 0 1px 4px var(--ti-color-mask-bushy);
+      box-sizing: border-box;
+      pointer-events: none;
+    }
+
+    &.is-disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+    }
+  }
+
+  .part-left-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 26px;
     gap: var(--ti-gap-s);
   }
 
-  .part-hues {
-    display: grid;
-    grid-template-columns: repeat(10, minmax(0, 1fr));
-    gap: 2px;
-  }
-
-  .part-matrix {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-
-    > .part-matrix-row {
-      display: grid;
-      grid-template-columns: repeat(10, minmax(0, 1fr));
-      gap: 2px;
-    }
-  }
-
-  .part-swatch {
-    height: 20px;
-    padding: 0;
-    border: 1px solid var(--ti-color-border-thin);
-    border-radius: 2px;
-    cursor: pointer;
-    box-sizing: border-box;
-
-    &:not(:disabled):hover {
-      border-color: var(--ti-color-primary);
-    }
-
-    &.is-selected {
-      outline: 2px solid var(--ti-color-primary);
-      outline-offset: -1px;
-    }
-
-    &:disabled {
-      cursor: not-allowed;
-      opacity: 0.35;
-    }
+  .part-footer-hex {
+    @include font-fixed;
+    color: var(--ti-color-card-f);
+    font-size: 12px;
+    white-space: nowrap;
   }
 
   .part-clear {
-    align-self: flex-start;
-    margin-top: 2px;
+    align-self: center;
     padding: 2px 0;
     border: none;
     background: transparent;
@@ -166,7 +218,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--ti-gap-s);
+    gap: var(--ti-gap-m);
   }
 
   .part-field {
@@ -175,41 +227,27 @@
     gap: var(--ti-gap-s);
 
     > .part-label {
-      flex: 0 0 40px;
+      flex: 0 0 38px;
       color: var(--ti-color-card-f);
       white-space: nowrap;
     }
+
+    > .ti-input-num {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+    }
   }
 
-  .part-num,
-  .part-alpha {
-    flex: 1 1 auto;
-    min-width: 0;
-    width: 100%;
-    box-sizing: border-box;
-    padding: 3px 6px;
-    font: inherit;
-    color: var(--ti-color-box-f);
-    background-color: var(--ti-color-box);
-    border: 1px solid var(--ti-color-border-weak);
-    border-radius: var(--ti-measure-r-s);
-
-    &:focus {
-      outline: none;
-      border-color: var(--ti-color-primary);
-    }
-
-    &:disabled {
-      color: var(--ti-color-disable-b);
-      background-color: var(--ti-color-disable-r);
-      cursor: not-allowed;
-    }
+  .part-num.is-disabled {
+    opacity: 0.65;
   }
 
   .part-hex-wrap {
     display: flex;
     align-items: center;
-    margin-top: 2px;
+    margin-top: auto;
+    min-height: 26px;
     border: 1px solid var(--ti-color-border-weak);
     border-radius: var(--ti-measure-r-s);
     background-color: var(--ti-color-box);
@@ -218,16 +256,18 @@
     box-sizing: border-box;
 
     > .part-hex-prefix {
+      @include font-fixed;
       color: var(--ti-color-card-f);
       opacity: 0.7;
     }
 
     > .part-hex {
+      @include font-fixed;
       flex: 1 1 auto;
       min-width: 0;
       width: 100%;
-      padding: 3px 6px 3px 2px;
-      font: inherit;
+      padding: 4px 6px 4px 2px;
+      font-size: 12px;
       color: inherit;
       background: transparent;
       border: none;

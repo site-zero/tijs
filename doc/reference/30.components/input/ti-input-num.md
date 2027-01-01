@@ -9,7 +9,8 @@ status: done
 ## 介绍
 
 `TiInputNum` 在普通 `TiInput` 之上包装了「显示千分位/分段格式化 + 提交时数值化、精度处理与上下界夹取」的数字输入体验，适合金额、数量输入。
-**录入前并不限制只能打数字：它内部是文本输入框，数字过滤发生在提交瞬间；默认 `precision: 0` 在 `Num.round` 中是「原样返回、不取整」。**
+它支持 `mode` 三种形态：默认普通输入（`input`）、右侧上下步进按钮（`spin`）和下方纵向滑杆（`slider`）。
+**普通录入前并不限制只能打数字：它内部是文本输入框，数字过滤发生在提交瞬间；默认 `precision: 0` 在 `Num.round` 中是「原样返回、不取整」。**
 - 组件 `race` 为 `INPUT`，源码目录为 `src/lib/input/num/`。
 - 内部底座是 `TiInput`（box3），所以只读契约同时受 box3 `tryNotifyChange` 守卫保护：只读时提交与清除图标都不发 `change`，外部受控 `value` 更新仍刷新显示。
 
@@ -63,11 +64,23 @@ status: done
 - **提交转换边界（非数字与空值）**：提交链为：trim → 空串直接发 `null` → 移除 `partSep` → `(str as any) * 1` 数值化 → `Num.round` → `minValue`/`maxValue` 夹取 → 按 `valueType` 包装（`num` 或 `auto` 数值模式直接发数；`str` 用模板串 `${v2}`）。**非数字输入（如 `'abc'`）没有拒绝分支**：`num` 模式发数值 `NaN`（`Number.isNaN` 为真），`str` 模式发字符串 `'NaN'`；表单业务请自行判 `Number.isNaN`。
 - **`autoFocus`（`boolean`，默认 无）**：模板 `:auto-focus="props.autoFocus"`（`TiInputNum.vue:145`）显式透传给内部 `TiInput` 控制自动聚焦（与 `autoSelect` 并列生效）。
 - **`autoI18n`（`boolean`，默认 未设默认（`undefined`））**：在本组件 SFC 模板中显式读取 `props.autoI18n`（`src/lib/input/num/TiInputNum.vue`）绑定到内部子组件或根节点，参与渲染/行为。
+- **`mode`（`InputNumMode`，即 `'input' | 'spin' | 'slider'`，默认 `'input'`）**：录入模式：
+  - `'input'`：普通文本输入模式，行为与原有契约完全一致。
+  - `'spin'`：内部 `TiInput` 右侧 `#tail` 位置渲染上下排列的 `.part-spin` 按钮列（`.part-step.is-up` / `.is-down`），
+    点击一次按 `step` 增减；输入框聚焦时按 `ArrowUp` / `ArrowDown` 也可步进。结果先按 `minValue` / `maxValue` 夹取，
+    再按 `precision`（非 0 时 `Num.round`；为 0 时按 `step` 的小数位数四舍五入，避免 `0.1+0.2` 浮点长尾）处理并更新显示，
+    按 `valueType` 输出 `change`；夹取后数值与当前输入值相同（如已到上界）时不重复 emit。`readonly` 时按钮禁用、键盘步进忽略。
+  - `'slider'`：上方保留数值输入框，下方渲染纵向滑杆 `<input type="range" class="part-slider">`（CSS `writing-mode: vertical-lr; direction: rtl`，上高下低），
+    滑杆 `:min="minValue ?? 0"`、`:max="maxValue ?? 100"`、`:step="step"`；拖动触发 `input` 事件即按 `step`/`precision`/`minValue`/`maxValue`
+    提交并刷新输入框显示，`readonly` 时滑杆 `:disabled`。可通过模板 ref 调用 `applyStep(dir)`（`dir` 为 `1` 或 `-1`）触发一次步进，
+    或调用 `refreshDisplay()` 强制用当前 `props.value` 重算并回写输入框文本（适用于外部拒绝非法提交后恢复显示）。
 
 ### 外观
 
 - **`align`（`string`，默认 `"right"`）**：输入框文本对齐方向，数字默认右对齐。
-- **inheritAttrs 与根节点**：组件 `inheritAttrs: false`，未消费属性不会自动散落到根 div。
+- **`step`（`number`，默认 `1`）**：`spin` 与 `slider` 模式的步长；非正数或非有限值回退按 `1` 处理。`slider` 的 `input[type=range]` `:step` 也使用该值。
+- **`sliderHeight`（`number | string`，默认 `120`）**：`slider` 模式纵向滑杆的高度；数字按 px 转为像素值（如 `120` → `'120px'`），字符串原样作为 CSS 长度（如 `'10rem'`）。
+- **inheritAttrs 与根节点**：组件 `inheritAttrs: false`，根节点为 `<div class="ti-input-num">`（类名合并 `$attrs.class` 与 `props.className` 及模式/只读状态类，`style.width` 取 `props.width || '100%'`）；`props.style` 仍传给内部 `TiInput`，内部输入框默认填满根节点宽度。`mode="input"` 下不改变原有 `.ti-input-box`、`.main-body input` 等内部结构。
 - **`hideBorder`（`boolean`，默认 无）**：模板 `:hideBorder="props.hideBorder"`（`TiInputNum.vue:148`）透传给内部 `TiInput` 隐藏边框。
 - **`inputStyle`（`Vars`，默认 无）**：模板 `:inputStyle="props.inputStyle"`（`TiInputNum.vue:149`）透传给内部输入框样式合并。
 - **`width`（`string | number`，默认 无）**：模板 `:width="props.width"`（`TiInputNum.vue:160`）透传给内部 `TiInput` 宽度。
