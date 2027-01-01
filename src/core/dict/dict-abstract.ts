@@ -1,11 +1,17 @@
-import _ from 'lodash';
 import { DictItem, IDict } from './dict-types';
 
+/**
+ * 原始项与标准项两套方法的桥接基类。
+ *
+ * 子类只需实现原始项的数据获取与字段抽取（`getData`/`queryData`/`getChildren`/`getItem`/
+ * `checkItem`/`getItemValue`/`getItemText`/`getItemTip`/`getItemIcon`），所有 `*Std*` 与
+ * 文本/图标/提示读取统一在这里桥接。
+ */
 export abstract class AbstractDict<T, V> implements IDict<T, V> {
   abstract clearCache(): void;
-  abstract getData(force: boolean, signal?: AbortSignal): Promise<T[]>;
+  abstract getData(force?: boolean, signal?: AbortSignal): Promise<T[]>;
   abstract getItem(val: V, signal?: AbortSignal): Promise<T | undefined>;
-  abstract queryData(args: any[], signal?: AbortSignal): Promise<T[]>;
+  abstract queryData(args: any, signal?: AbortSignal): Promise<T[]>;
   abstract getChildren(v: V, signal?: AbortSignal): Promise<T[]>;
   abstract checkItem(val: V, signal?: AbortSignal): Promise<T>;
 
@@ -15,106 +21,55 @@ export abstract class AbstractDict<T, V> implements IDict<T, V> {
   abstract getItemIcon(it: T): string;
   abstract isMatched(item: T, val: V): boolean;
 
-  async getStdData(
-    force: boolean,
-    signal?: AbortSignal
-  ): Promise<DictItem<V>[]> {
-    return new Promise<DictItem<V>[]>((resolve, reject) => {
-      this.getData(force, signal)
-        .then((items) => {
-          let list = _.map(items, (it) => this.toStdItem(it));
-          resolve(list);
-        })
-        .catch(reject);
-    });
+  async getStdData(force?: boolean, signal?: AbortSignal): Promise<DictItem<V>[]> {
+    const list = await this.getData(force, signal);
+    return list.map((it) => this.toStdItem(it));
   }
 
-  async queryStdData(
-    args: any[],
-    signal?: AbortSignal
-  ): Promise<DictItem<V>[]> {
-    return new Promise<DictItem<V>[]>((resolve, reject) => {
-      this.queryData(args, signal)
-        .then((items) => {
-          let list = _.map(items, (it) => this.toStdItem(it));
-          resolve(list);
-        })
-        .catch(reject);
-    });
+  async queryStdData(args: any, signal?: AbortSignal): Promise<DictItem<V>[]> {
+    const list = await this.queryData(args, signal);
+    return list.map((it) => this.toStdItem(it));
   }
 
   async getStdChildren(v: V, signal?: AbortSignal): Promise<DictItem<V>[]> {
-    return new Promise<DictItem<V>[]>((resolve, reject) => {
-      this.getChildren(v, signal)
-        .then((items) => {
-          let list = _.map(items, (it) => this.toStdItem(it));
-          resolve(list);
-        })
-        .catch(reject);
-    });
+    const list = await this.getChildren(v, signal);
+    return list.map((it) => this.toStdItem(it));
   }
 
   async checkStdItem(val: V, signal?: AbortSignal): Promise<DictItem<V>> {
-    return new Promise<DictItem<V>>((resolve, reject) => {
-      this.checkItem(val, signal)
-        .then((it) => {
-          let re = this.toStdItem(it);
-          resolve(re);
-        })
-        .catch(reject);
-    });
+    const it = await this.checkItem(val, signal);
+    return this.toStdItem(it);
   }
 
   async getStdItem(
     val: V,
     signal?: AbortSignal
   ): Promise<DictItem<V> | undefined> {
-    return new Promise<DictItem<V> | undefined>((resolve, reject) => {
-      this.getItem(val, signal)
-        .then((it) => {
-          let re = it ? this.toStdItem(it) : undefined;
-          resolve(re);
-        })
-        .catch(reject);
-    });
+    const it = await this.getItem(val, signal);
+    return it ? this.toStdItem(it) : undefined;
   }
 
   async getText(val: V, signal?: AbortSignal): Promise<string> {
-    return new Promise<string>((resolve, reject) => {
-      this.checkItem(val, signal)
-        .then((it: T) => {
-          let s = this.getItemText(it);
-          resolve(s);
-        })
-        .catch(reject);
-    });
+    const it = await this.checkItem(val, signal);
+    return this.getItemText(it);
   }
+
   async getTip(val: V, signal?: AbortSignal): Promise<string> {
-    return new Promise<string>((resolve, reject) => {
-      this.checkItem(val, signal)
-        .then((it: T) => {
-          let s = this.getItemTip(it);
-          resolve(s);
-        })
-        .catch(reject);
-    });
+    const it = await this.checkItem(val, signal);
+    return this.getItemTip(it);
   }
+
   async getIcon(val: V, signal?: AbortSignal): Promise<string> {
-    return new Promise<string>((resolve, reject) => {
-      this.checkItem(val, signal)
-        .then((it: T) => {
-          let s = this.getItemIcon(it);
-          resolve(s);
-        })
-        .catch(reject);
-    });
+    const it = await this.checkItem(val, signal);
+    return this.getItemIcon(it);
   }
 
   toStdItem(it: T, index: number = -1): DictItem<V> {
-    let icon = this.getItemIcon(it);
-    let text = this.getItemText(it);
-    let value = this.getItemValue(it, index);
-    let tip = this.getItemTip(it);
-    return new DictItem<V>(value, text, icon, tip);
+    return new DictItem<V>(
+      this.getItemValue(it, index),
+      this.getItemText(it),
+      this.getItemIcon(it),
+      this.getItemTip(it)
+    );
   }
 }

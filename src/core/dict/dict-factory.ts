@@ -5,7 +5,7 @@ export class DictFactoryImpl<T, V> implements DictFactory<T, V> {
   private _DICTS = new Map<string, IDict<T, V>>();
 
   createDict(options: DictOptions<T, V>, name?: string): IDict<T, V> {
-    let dict = new DictImpl<T, V>(options);
+    const dict = new DictImpl<T, V>(options);
     dict.__create_name = name;
     dict.__create_options = options;
     if (name) {
@@ -15,14 +15,13 @@ export class DictFactoryImpl<T, V> implements DictFactory<T, V> {
   }
 
   setDict(name: string, dict: IDict<T, V>): IDict<T, V> | undefined {
-    let d = this._DICTS.get(name);
+    const old = this._DICTS.get(name);
     this._DICTS.set(name, dict);
-    return d;
+    return old;
   }
 
   hasDict(name: string): boolean {
-    let dict = this._DICTS.get(name);
-    return dict ? true : false;
+    return this._DICTS.has(name);
   }
 
   getDict(name: string): IDict<T, V> | undefined {
@@ -30,7 +29,7 @@ export class DictFactoryImpl<T, V> implements DictFactory<T, V> {
   }
 
   checktDict(name: string): IDict<T, V> {
-    let dict = this._DICTS.get(name);
+    const dict = this._DICTS.get(name);
     if (!dict) {
       throw new Error(`Dictionay<${name}> NOT Exists!!!`);
     }
