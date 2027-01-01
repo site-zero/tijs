@@ -146,7 +146,7 @@ describe("TiInputNum 三种录入模式", () => {
     expect(ro.changes).toEqual([]);
   });
 
-  it("slider 模式：纵向滑杆高度/范围/步长属性生效，拖动提交数值并同步显示", async () => {
+  it("纵向 slider 默认不显示，聚焦后出现并按 sliderHeight/范围/步长提交", async () => {
     const m = mountNum({
       value: 40,
       mode: "slider",
@@ -155,6 +155,9 @@ describe("TiInputNum 三种录入模式", () => {
       step: 10,
       sliderHeight: 160,
     });
+    await flush();
+    expect(m.root.querySelector("input.part-slider")).toBeNull();
+    m.input().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     await flush();
     const sl = m.query<HTMLInputElement>("input.part-slider[type='range']");
     expect(sl).toBeTruthy();
@@ -173,6 +176,8 @@ describe("TiInputNum 三种录入模式", () => {
 
     // 支持字符串 CSS 高度
     const m2 = mountNum({ value: 1, mode: "slider", sliderHeight: "8rem" });
+    await flush();
+    m2.input().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     await flush();
     expect(m2.query<HTMLInputElement>("input.part-slider").style.height).toBe(
       "8rem"
@@ -240,12 +245,85 @@ describe("TiInputNum 三种录入模式", () => {
     expect(m.input().value).toBe("72");
   });
 
-  it("元数据 exampleProps 新增 spin/spinEnds/slider/sliderHorizontal 示例且全部可挂载出对应结构", async () => {
+  it("spinLeft 左侧步进只渲染一组 is-left 按钮、位于输入框左侧并按 step 步进", async () => {
+    const m = mountNum({
+      value: 10,
+      mode: "spin",
+      stepPlacement: "left",
+      step: 5,
+      minValue: 0,
+      maxValue: 100,
+    });
+    await flush();
+    const spins = m.root.querySelectorAll(".part-spin");
+    expect(spins).toHaveLength(1);
+    const spin = spins[0] as HTMLElement;
+    expect(spin.classList.contains("is-left")).toBe(true);
+    expect(m.query(".part-main").firstElementChild).toBe(spin);
+    click(m.query(".part-spin .part-step.is-up"));
+    await flush(8);
+    expect(m.changes).toEqual([15]);
+    expect(m.input().value).toBe("15");
+  });
+
+  it("纵向滑杆：按窗口位置自动停靠上沿或下沿，焦点进入滑杆不关闭，失焦/Escape 关闭", async () => {
+    const winH = window.innerHeight || 768;
+    // 上半屏 → 上沿对齐 (top = box.top)
+    const topCase = mountNum({ value: 20, mode: "slider", sliderHeight: 100 });
+    await flush();
+    (topCase.root.querySelector(".ti-input-num") as HTMLElement).getBoundingClientRect = () =>
+      ({ left: 100, right: 220, top: 40, bottom: 76, width: 120, height: 36, x: 100, y: 40, toJSON: () => ({}) }) as DOMRect;
+    topCase.input().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await flush();
+    const topWrap = topCase.query<HTMLElement>(".part-slider-wrap");
+    expect(topWrap.style.position).toBe("fixed");
+    expect(topWrap.style.top).toBe("40px");
+    expect(topWrap.style.bottom).toBe("");
+
+    // 焦点从文本框移到滑杆内部时不关闭
+    const range = topCase.query<HTMLInputElement>("input.part-slider");
+    topWrap.dispatchEvent(
+      new FocusEvent("focusin", { bubbles: true })
+    );
+    topCase.input().dispatchEvent(
+      new FocusEvent("focusout", { bubbles: true, relatedTarget: range })
+    );
+    await flush();
+    expect(topCase.root.querySelector("input.part-slider")).toBeTruthy();
+
+    // 焦点移出组件后延迟检查关闭
+    topWrap.dispatchEvent(
+      new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body })
+    );
+    await flush();
+    expect(topCase.root.querySelector("input.part-slider")).toBeNull();
+
+    // 下半屏 → 下沿对齐 (bottom 非空)
+    const bottomCase = mountNum({ value: 20, mode: "slider", sliderHeight: 100 });
+    await flush();
+    (bottomCase.root.querySelector(".ti-input-num") as HTMLElement).getBoundingClientRect = () =>
+      ({ left: 100, right: 220, top: 600, bottom: 636, width: 120, height: 36, x: 100, y: 600, toJSON: () => ({}) }) as DOMRect;
+    expect(winH).toBeGreaterThan(636);
+    bottomCase.input().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await flush();
+    const bWrap = bottomCase.query<HTMLElement>(".part-slider-wrap");
+    expect(bWrap.style.bottom).not.toBe("");
+    expect(bWrap.style.top).toBe("");
+
+    // Escape 立即关闭
+    bottomCase.root.querySelector<HTMLElement>(".ti-input-num")!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+    );
+    await flush();
+    expect(bottomCase.root.querySelector("input.part-slider")).toBeNull();
+  });
+
+  it("元数据 exampleProps 新增步进/滑杆示例且全部可挂载出对应结构", async () => {
     const names = (TiInputNumMeta.exampleProps || []).map((e) => e.name);
-    for (const expected of ["spin", "spinEnds", "slider", "sliderHorizontal"]) {
+    for (const expected of ["spin", "spinLeft", "spinEnds", "slider", "sliderHorizontal"]) {
       expect(names).toContain(expected);
     }
-    // i18n 键 en/zh 一致且为 kebab-case
+    // i18n 键 en/zh 一致
     expect(Object.keys(TiInputNumMeta.i18n!.en_us).sort()).toEqual(
       Object.keys(TiInputNumMeta.i18n!.zh_cn).sort()
     );
@@ -254,12 +332,18 @@ describe("TiInputNum 三种录入模式", () => {
       const m = mountNum(conf as InputNumProps, false);
       await flush();
       expect(m.input(), ep.name).toBeTruthy();
-      if (ep.name === "spin") expect(m.root.querySelectorAll(".part-spin .part-step")).toHaveLength(2);
+      if (ep.name === "spin") expect(m.root.querySelectorAll(".part-spin.is-right")).toHaveLength(1);
+      if (ep.name === "spinLeft") expect(m.root.querySelectorAll(".part-spin.is-left")).toHaveLength(1);
       if (ep.name === "spinEnds") {
         expect(m.root.querySelector(".part-step-btn.is-dec")).toBeTruthy();
         expect(m.root.querySelector(".part-step-btn.is-inc")).toBeTruthy();
       }
-      if (ep.name === "slider") expect(m.root.querySelector(".mode-slider.is-vertical input[type='range']")).toBeTruthy();
+      if (ep.name === "slider") {
+        expect(m.root.querySelector(".mode-slider.is-vertical input[type='range']")).toBeNull();
+        m.input().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+        await flush();
+        expect(m.root.querySelector(".mode-slider.is-vertical input[type='range']")).toBeTruthy();
+      }
       if (ep.name === "sliderHorizontal") expect(m.root.querySelector(".mode-slider.is-horizontal input[type='range']")).toBeTruthy();
     }
   });

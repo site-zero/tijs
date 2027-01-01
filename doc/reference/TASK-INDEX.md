@@ -117,7 +117,7 @@ export const amountFields: FieldRefer[] = [
 - **备选/不要走弯路**：组件输入去空格走 `valuePiping` 默认 `$TRIM`（其 `trimed` 开关未接线，`$TRIM` 总执行；不去空白时在 `valuePiping` 中去掉 `$TRIM`）；不要用 `use-value-input` 当组件去空格方案（当前无组件消费，其 `trimed` 只在独立调用 `tidyValue` 时生效）；标签集合用 [TiInputMultiLines](30.components/input/ti-input-multi-lines.md)、编码 + 描述用 [TiInputCode](30.components/input/ti-input-code.md)。
 ### 3.2 数字、金额、单位与区间、评分｜别名：数字输入、金额、区间、评分
 - **首选**：数值 + 单位 [TiInputNumUnit](30.components/input/ti-input-num-unit.md)（`optionFilter` 写在 `units`）；区间 [TiInputNumRange](30.components/input/ti-input-num-range.md)；评分 [TiScore](30.components/input/ti-score.md)；数字 / 格式化见最小示例。
-- **最小示例**：[TiInputNum 例子](30.components/input/ti-input-num.md)（`precision` 基数、`partTo` 分段；`mode` 支持普通输入 `input` / 步进 `spin`（`stepPlacement` 右侧上下 `right` 或首尾加减 `ends`，配 `step`）/ 滑杆 `slider`（`sliderOrientation` 纵 `vertical` 或横 `horizontal`，配 `minValue`、`maxValue`、`sliderHeight`））。
+- **最小示例**：[TiInputNum 例子](30.components/input/ti-input-num.md)（`precision` 基数、`partTo` 分段；`mode` 支持普通输入 `input` / 步进 `spin`（`stepPlacement` 左 `left`、右 `right` 或首尾加减 `ends`，配 `step`）/ 滑杆 `slider`（`sliderOrientation` 聚焦浮动纵滑杆 `vertical` 或内嵌横滑杆 `horizontal`，配 `minValue`、`maxValue`、`sliderHeight`））。
 - **机制**：[use-input-range-api](40.features/range/use-input-range-api.md)、[range 概述](40.features/range/range-overview.md)、[Num](20.core-utils/80-num.md)。
 - **备选/不要走弯路**：`precision` 不是小数位数；别用文本 + 正则拼金额；图标 / 经纬度见 [TiInputIcon](30.components/input/ti-input-icon.md)（占位）、[TiInputLngLat](30.components/input/ti-input-lnglat.md)；颜色录入见 3.6。
 ### 3.3 日期、时间与日期范围｜别名：日期、时间、日期范围、日历

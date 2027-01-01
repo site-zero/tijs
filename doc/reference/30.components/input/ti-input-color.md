@@ -125,7 +125,7 @@ status: done
 - 右列 R/G/B/透明度各为一行 `label.part-field` + `TiInputNum`（内部为原生 `input.part-input` 等宽输入框，无 `.ti-input-box` 嵌套），**默认启用水平滑块模式**（`mode="slider"`、
   `sliderOrientation="horizontal"`、`precision: 1`、`step: 1`、`partSep: ''`、`:min-value="0"`，RGB `:max-value="255"`、
   透明度 `:max-value="100"`）。每块上方为数值输入框（支持直接键入并在 change/Enter 提交），下方内嵌细槽水平滑杆
-  `<input type="range">`（拖动 `input` 事件实时提交 RGB 或 alpha 百分比）；超出上下界由 `TiInputNum` 夹取（如 RGB 输 `300`
+  `<input type="range">`（5px 明暗双线凹槽轨道 + 16px 圆形滑柄，拖动 `input` 事件实时提交 RGB 或 alpha 百分比）；超出上下界由 `TiInputNum` 夹取（如 RGB 输 `300`
   变 `255`、透明度输 `150` 变 `100`），空串或非法非数字输入恢复原有效值且不 emit。右列用 `justify-content: space-between`
   均匀分布四个通道块与最底部 `.part-hex-wrap`，与左列等高且底部对齐；`.part-hex-wrap` 框内文本与 `#` 前缀均为等宽字体
   （`@include font-fixed`）。

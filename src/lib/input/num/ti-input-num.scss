@@ -43,7 +43,7 @@
       background-color: transparent;
       border: 0;
       outline: none;
-      border-radius: var(--box-radius);
+      border-radius: 0;
       box-sizing: border-box;
 
       &[readonly] {
@@ -123,21 +123,35 @@
   }
 }
 
-//-------------------- spin 模式右侧上下步进按钮
+//-------------------- spin 模式上下步进按钮（圆角只在外框，内部分隔纯直线）
 .ti-input-num .part-spin {
   display: flex;
   flex-direction: column;
   flex: 0 0 22px;
   width: 22px;
   align-self: stretch;
-  background-color: var(--ti-color-box);
+  border-radius: 0;
+  background-color: transparent;
+
+  &.is-left {
+    border-right: 1px solid var(--ti-color-border-thin);
+  }
+
+  &.is-right {
+    border-left: 1px solid var(--ti-color-border-thin);
+  }
 
   > .part-step {
+    -webkit-appearance: none;
+    appearance: none;
     flex: 1 1 50%;
     min-height: 0;
     padding: 0;
+    margin: 0;
     border: none;
-    background: transparent;
+    border-radius: 0;
+    background-color: transparent;
+    background-image: none;
     color: inherit;
     font-family: $f_fixed;
     font-size: 11px;
@@ -163,12 +177,17 @@
 
 //-------------------- spin 模式首尾加减按钮（左减右加）
 .ti-input-num .part-step-btn {
+  -webkit-appearance: none;
+  appearance: none;
   flex: 0 0 28px;
   width: 28px;
   align-self: stretch;
   padding: 0;
+  margin: 0;
   border: none;
+  border-radius: 0;
   background-color: transparent;
+  background-image: none;
   color: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -193,7 +212,7 @@
   }
 }
 
-//-------------------- slider 模式：横向内嵌底部、纵向浮动右侧
+//-------------------- slider 模式：横向内嵌底部、纵向聚焦浮动停靠
 .ti-input-num.mode-slider {
   border: 1px solid var(--box-color-border);
   border-radius: var(--box-radius);
@@ -210,7 +229,7 @@
     border-color: var(--box-color-focus-border);
   }
 
-  // 滑杆轨道与滑钮（精细凹槽 + 独立小滑钮，去掉浏览器默认蓝条）
+  // 滑杆轨道与圆形滑钮：明线 + 暗线凹槽 + 弹性微动效
   .part-slider {
     -webkit-appearance: none;
     appearance: none;
@@ -218,7 +237,6 @@
     outline: none;
     margin: 0;
     cursor: pointer;
-    accent-color: var(--ti-color-border-dark);
 
     &:disabled {
       cursor: not-allowed;
@@ -226,110 +244,143 @@
     }
 
     &::-webkit-slider-runnable-track {
-      background: var(--ti-color-border-weak);
+      background-color: var(--ti-color-border-weak);
       border-radius: 2px;
-      box-shadow: inset 0 1px 1px var(--ti-color-mask-thin);
     }
 
     &::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      background: var(--ti-color-card);
-      border: 1px solid var(--ti-color-border-dark);
-      border-radius: 3px;
-      box-shadow: 0 1px 2px var(--ti-color-mask-thin);
+      background-color: var(--ti-color-card);
+      border: 2px solid var(--ti-color-primary);
+      border-radius: 50%;
+      box-shadow: 0 1px 3px var(--ti-color-mask-thin);
       cursor: grab;
       transition:
-        border-color 0.15s,
-        background-color 0.15s;
+        transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.2s ease,
+        border-color 0.15s ease;
 
       &:hover {
-        border-color: var(--ti-color-primary);
+        transform: scale(1.15);
+        box-shadow:
+          0 0 0 4px var(--ti-color-primary-r),
+          0 2px 4px var(--ti-color-mask-thin);
       }
 
       &:active {
         cursor: grabbing;
-        background-color: var(--ti-color-card);
+        transform: scale(1.3);
         border-color: var(--ti-color-primary);
+        box-shadow: 0 0 0 6px var(--ti-color-primary-r);
       }
     }
 
-    &::-moz-range-track {
-      background: var(--ti-color-border-weak);
-      height: 2px;
-      border-radius: 2px;
+    &:hover::-webkit-slider-thumb {
+      transform: scale(1.15);
+      box-shadow:
+        0 0 0 4px var(--ti-color-primary-r),
+        0 2px 4px var(--ti-color-mask-thin);
+    }
+
+    &:active::-webkit-slider-thumb {
+      transform: scale(1.3);
+      border-color: var(--ti-color-primary);
+      box-shadow: 0 0 0 6px var(--ti-color-primary-r);
+    }
+
+    &:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 4px var(--ti-color-primary-r);
     }
 
     &::-moz-range-thumb {
-      background: var(--ti-color-card);
-      border: 1px solid var(--ti-color-border-dark);
-      border-radius: 3px;
-      width: 10px;
-      height: 12px;
+      background-color: var(--ti-color-card);
+      border: 2px solid var(--ti-color-primary);
+      border-radius: 50%;
+      width: 14px;
+      height: 14px;
+      transition:
+        transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.2s ease;
     }
   }
 
-  // 横向滑杆：正常文档流贴底，宽度铺满
+  // 横向滑杆：正常文档流贴底内嵌，宽度铺满
   &.is-horizontal {
     .part-slider-wrap {
       display: flex;
       align-items: center;
       width: 100%;
-      height: 14px;
-      padding: 0 var(--ti-gap-m);
+      height: 18px;
+      padding: 0 10px;
       box-sizing: border-box;
       border-top: 1px solid var(--ti-color-border-thin);
     }
 
     .part-slider {
       width: 100%;
-      height: 12px;
+      height: 16px;
     }
 
+    // 横向凹槽：轨道内侧上沿 1px 暗线 + 下沿内侧 1px 明线夹出中间槽底
     .part-slider::-webkit-slider-runnable-track {
-      height: 2px;
+      height: 5px;
+      background-color: var(--ti-color-border-weak);
+      border-radius: 2px;
+      box-shadow:
+        inset 0 1px 0 var(--ti-color-mask-bushy),
+        inset 0 -1px 0 var(--ti-color-card);
     }
 
     .part-slider::-webkit-slider-thumb {
-      width: 10px;
-      height: 12px;
-      margin-top: -5px;
+      width: 16px;
+      height: 16px;
+      margin-top: -5.5px;
+    }
+
+    .part-slider::-moz-range-track {
+      height: 4px;
+      background-color: var(--ti-color-border-weak);
+      box-shadow: inset 0 1px 2px var(--ti-color-mask-bushy), 0 1px 0 var(--ti-color-card);
     }
   }
 
-  // 纵向滑杆：绝对定位浮动在输入框右侧，不占文档流高度
+  // 纵向滑杆：聚焦时经 useDocking 定位浮动（内联 position:fixed / top 或 bottom）
   &.is-vertical {
     .part-slider-wrap {
-      position: absolute;
-      top: 0;
-      left: calc(100% + 4px);
-      z-index: 5;
+      z-index: $z-menu;
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 3px;
+      padding: 4px;
       box-sizing: border-box;
       border: 1px solid var(--ti-color-border-thin);
       border-radius: var(--ti-measure-r-s);
       background-color: var(--ti-color-box);
-      box-shadow: 0 2px 6px var(--ti-color-mask-thin);
+      box-shadow: 2px 3px 10px var(--ti-color-mask-thin);
     }
 
     .part-slider {
       writing-mode: vertical-lr;
       direction: rtl;
-      width: 12px;
+      width: 16px;
       min-height: 40px;
     }
 
+    // 纵向凹槽：轨道内侧左沿 1px 暗线 + 右沿内侧 1px 明线夹出中间槽底
     .part-slider::-webkit-slider-runnable-track {
-      width: 2px;
+      width: 5px;
+      background-color: var(--ti-color-border-weak);
+      border-radius: 2px;
+      box-shadow:
+        inset 1px 0 0 var(--ti-color-mask-bushy),
+        inset -1px 0 0 var(--ti-color-card);
     }
 
     .part-slider::-webkit-slider-thumb {
-      width: 12px;
-      height: 10px;
-      margin-left: -5px;
+      width: 16px;
+      height: 16px;
+      margin-left: -5.5px;
     }
   }
 }

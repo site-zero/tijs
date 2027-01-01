@@ -10,7 +10,7 @@ export type InputNumValueType = "num" | "str" | "fixed";
 
 export type InputNumMode = "input" | "spin" | "slider";
 
-export type InputNumStepPlacement = "right" | "ends";
+export type InputNumStepPlacement = "left" | "right" | "ends";
 
 export type InputNumSliderOrientation = "vertical" | "horizontal";
 
@@ -100,8 +100,8 @@ export type InputNumProps = CommonProps &
     step?: number;
 
     /**
-     * `spin` 模式下步进按钮的位置：`right` 在输入框右侧上下排列（上增下减），
-     * `ends` 放在输入框首尾（左侧 `-` 减少、右侧 `+` 增加）
+     * `spin` 模式下步进按钮的位置：`right` 在输入框右侧上下排列（左侧带分隔竖线），
+     * `left` 在输入框左侧上下排列（右侧带分隔竖线），`ends` 放在输入框首尾（左侧 `-` 减少、右侧 `+` 增加）
      * @default "right"
      */
     stepPlacement?: InputNumStepPlacement;

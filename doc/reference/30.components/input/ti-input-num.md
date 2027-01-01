@@ -70,21 +70,27 @@ status: done
   - `'spin'`：按 `stepPlacement` 在 `.part-main` 内部渲染步进按钮（见下）。点击一次按 `step` 增减；组件内按 `ArrowUp` / `ArrowDown` 也可步进（`input` 普通模式不拦截方向键）。
     结果先按 `minValue` / `maxValue` 夹取，再按 `precision`（非 0 时 `Num.round`；为 0 时按 `step` 的小数位数四舍五入，
     避免 `0.1+0.2` 浮点长尾）处理并更新显示，按 `valueType` 输出 `change`；夹取后数值与当前输入值相同（如已到上界）时不重复 emit。
-    `readonly` 时按钮禁用、键盘步进忽略。
+    `readonly` 时按钮禁用、键盘步进忽略。所有内部按钮强制 `appearance: none; border-radius: 0`（覆盖全局 `button` 的圆角与背景），
+    圆角只由最外层输入框容器承担，内部上下或左右分隔均为 1px 直线。
   - `'slider'`：输入行 `.part-main` 外再包一层统一外框（根节点 `.ti-input-num.mode-slider` 持边框），按 `sliderOrientation`
-    放置 `<input type="range" class="part-slider">`（纵向绝对定位浮动在输入框右侧，横向正常文档流内嵌在输入行底部）。
+    放置 `<input type="range" class="part-slider">`（纵向聚焦后浮动停靠，横向始终内嵌在输入行底部）。
     滑杆 `:min="minValue ?? 0"`、`:max="maxValue ?? 100"`、`:step="StepValue"`（正数 `step`，否则 `1`）；拖动触发 `input` 事件即按
     `step`/`precision`/`minValue`/`maxValue` 提交并刷新输入框显示，`readonly` 时滑杆 `:disabled`。可通过模板 ref 调用
     `applyStep(dir)`（`dir` 为 `1` 或 `-1`）触发一次步进，或调用 `refreshDisplay()` 强制用当前 `props.value` 重算并回写
     原生输入框文本（同步写 `input.value`，不受 Vue 同值跳过影响）。
-- **`stepPlacement`（`InputNumStepPlacement`，即 `'right' | 'ends'`，默认 `'right'`）**：仅 `mode="spin"` 生效：
-  - `'right'`：在 `.part-main` 末尾渲染上下排列的 `.part-spin` 按钮列（`.part-step.is-up` 增、`.part-step.is-down` 减），无外凸边框，收在同一个圆角外框里。
-  - `'ends'`：在原生输入框前放减按钮 `.part-step-btn.is-dec`（`fa-minus` 图标，右侧细分隔线），后放加按钮 `.part-step-btn.is-inc`
-    （`fa-plus` 图标，左侧细分隔线），形成输入框左侧减、右侧加的首尾步进器。
+- **`stepPlacement`（`InputNumStepPlacement`，即 `'left' | 'right' | 'ends'`，默认 `'right'`）**：仅 `mode="spin"` 生效，三种模式互斥只渲染对应按钮组：
+  - `'right'`：在输入框右侧渲染上下排列的 `.part-spin.is-right` 按钮列（`.part-step.is-up` 增、`.part-step.is-down` 减），左侧带 `1px` 分隔竖线。
+  - `'left'`：在输入框最左侧渲染上下排列的 `.part-spin.is-left` 按钮列，右侧带 `1px` 分隔竖线（与输入文本隔开）。
+  - `'ends'`：在原生输入框前放减按钮 `.part-step-btn.is-dec`（`fa-minus` 图标，右侧 `1px` 分隔线），后放加按钮 `.part-step-btn.is-inc`
+    （`fa-plus` 图标，左侧 `1px` 分隔线），形成输入框左侧减、右侧加的首尾步进器。
 - **`sliderOrientation`（`InputNumSliderOrientation`，即 `'vertical' | 'horizontal'`，默认 `'vertical'`）**：仅 `mode="slider"` 生效：
-  - `'vertical'`：纵向滑杆浮动在输入框右侧（`.part-slider-wrap` 绝对定位 `top: 0; left: calc(100% + 4px)`，带细边框胶囊底与轻阴影，
-    **不占文档流高度**，根节点高度仍等于输入行高度）。CSS `writing-mode: vertical-lr; direction: rtl`（上高下低），高度由内联样式取 `sliderHeight`。
-  - `'horizontal'`：横向滑杆在输入行底部正常文档流显示（不浮动），`.part-slider-wrap` 高 `14px`、顶部 1px 细分隔线，滑杆宽 `100%`、
+  - `'vertical'`：**仅聚焦时显示**（根组件监听 `focusin`/`focusout` 维护内部焦点态；未聚焦不渲染滑杆）。显示时通过 `useDocking`
+    根据控件在窗口中的位置自动停靠到右侧（`position: fixed; left: rect.right + 4px`，带细边框胶囊底与轻阴影，不占文档流高度）：
+    - 控件在窗口上半部（`genDockingStyle()` 返回含 `top`）→ 滑杆**上沿与控件上沿对齐**（`top = rect.top`），向下展开。
+    - 控件在窗口下半部（返回含 `bottom`）→ 滑杆**下沿与控件下沿对齐**（`bottom = window.innerHeight - rect.bottom`），向上展开。
+    - 焦点从文本框移到滑杆自身（`relatedTarget` 仍在组件根内）时保持打开；焦点移出组件、按 `Escape` 时关闭，并监听窗口 `resize`/`scroll` 刷新位置。
+    - CSS `writing-mode: vertical-lr; direction: rtl`（上高下低），高度由内联样式取 `sliderHeight`。
+  - `'horizontal'`：横向滑杆**始终显示**、在输入行底部正常文档流内嵌（不浮动），`.part-slider-wrap` 高 `18px`、顶部 1px 细分隔线、左右内边距 `10px`，滑杆宽 `100%`、
     CSS `writing-mode: horizontal-tb; direction: ltr`，不内联 `sliderHeight` 高度。
 
 ### 外观
@@ -99,9 +105,12 @@ status: done
 - **`prefixIcon` / `prefixHoverIcon` / `suffixIcon` / `suffixHoverIcon`（`IconInput | null`）**：交给 box3 的 `useBoxPrefixSuffix` 生成 `.icon-part.at-prefix` / `.at-suffix` 图标节点（`v-html` 输出图标 HTML），支持 hover 切换图标与旋转动画样式。
 - **`prefixIconFor` / `suffixIconFor`**（`BoxIconFor`，默认 无）：支持 `'clear'`（即使不传 `prefixIcon` 也会显示默认清除图标；非只读点击清空 `_input_val` 并 emit `change(null)`，只读不响应）、`'copy'`、`'open'`、`'load-options'`（本组件无字典，空操作）、`'click'`（触发对应组件事件）或自定义处理函数。
 - **`boxFontSize` / `boxPadding` / `boxRadius`（`AspectSize`）**：经 `makeBoxAspectStyle` 分别写入根节点 `--box-fontsz` / `--box-padding` / `--box-radius` CSS 变量，原生输入框与 `.part-main` 直接消费（`boxPadding` 默认 `--ti-box-pad-m`）。
-- **滑杆视觉样式**：`<input type="range">` 使用 `appearance: none` 自定义绘制，去掉浏览器默认实心填充条：轨道为 `2px` 细槽
-  （`--ti-color-border-weak` 底 + `--ti-color-mask-thin` 内阴影凹槽），滑钮为小巧圆角方块（横向 `10×12px`、纵向 `12×10px`，
-  `--ti-color-card` 底、`--ti-color-border-dark` 描边、轻投影，悬停/拖动时描边变 `--ti-color-primary`），只读时整体半透明显示。
+- **滑杆视觉与动效**：`<input type="range">` 使用 `appearance: none` 自定义绘制，去掉浏览器默认实心填充条：
+  - 轨道为 `5px` 宽/高的凹槽：中间槽底 `--ti-color-border-weak`，内侧用零模糊 `inset` 画两条硬边线夹出凹槽——横向为**上沿 1px 暗线**
+    （`--ti-color-mask-bushy`）+ **下沿 1px 明线**（`--ti-color-card`），纵向为**左沿 1px 暗线 + 右沿 1px 明线**。
+  - 滑钮为直径 `16px` 的**圆形滑柄**：`--ti-color-card` 白底、`2px` `--ti-color-primary` 蓝环描边、轻投影，滑钮中心对齐轨道。
+  - 滑柄动效：`cubic-bezier(0.34, 1.56, 0.64, 1)` 带回弹的过渡；悬停放大 `scale(1.15)` 并出现 `4px` 外晕（`--ti-color-primary-r`），
+    按住拖动放大 `scale(1.3)` 并扩展到 `6px` 外晕，键盘 `:focus-visible` 也显示外晕；只读时整体半透明。
 - **`type`（`LogicType`）**：经 `makeBoxAspectStyle` 写入 `--box-color-border` 等主题色变量，作用于输入外框与文字颜色。
 - **`flexAuto`（`boolean`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.flexAuto`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
 - **`mainBodyStyle`（`Vars`，默认 未设默认（`undefined`））**：类型链继承声明字段，但本组件 SFC 模板与主 hook 未直接读取 `props.mainBodyStyle`（多为底座/共享类型继承的剩余声明键），在本组件当前视图下不保证生效。
@@ -233,7 +242,40 @@ status: done
 />
 ```
 
-右侧上下步进按钮（`stepPlacement` 默认 `'right'`），每次点击增减 `5`，范围 `0..100`。
+右侧上下步进按钮（`stepPlacement` 默认 `'right'`），左侧带分隔竖线，每次点击增减 `5`，范围 `0..100`。
+
+### i18n:ti-input-num-example-spin-left（`spinLeft`）
+
+**JSON 配置**
+
+```json
+{
+  "value": 10,
+  "mode": "spin",
+  "stepPlacement": "left",
+  "step": 5,
+  "minValue": 0,
+  "maxValue": 100,
+  "width": "120px"
+}
+```
+
+**Vue 标签**
+
+```xml
+<TiInputNum
+  :value="10"
+  mode="spin"
+  step-placement="left"
+  :step="5"
+  :min-value="0"
+  :max-value="100"
+  width="120px"
+  @change="onChange"
+/>
+```
+
+左侧上下步进按钮，右侧带分隔竖线与输入文本隔开，每次点击增减 `5`。
 
 ### i18n:ti-input-num-example-spin-ends（`spinEnds`）
 
@@ -299,7 +341,7 @@ status: done
 />
 ```
 
-纵向滑杆（`sliderOrientation` 默认 `'vertical'`），滑杆高度 `120px`，拖动时实时提交并同步上方数值框。
+纵向滑杆（`sliderOrientation` 默认 `'vertical'`）：聚焦输入框后才显示，按窗口上下半区自动停靠到控件右侧并与上沿或下沿对齐；滑杆高度 `120px`，拖动实时提交。
 
 ### i18n:ti-input-num-example-slider-horizontal（`sliderHorizontal`）
 

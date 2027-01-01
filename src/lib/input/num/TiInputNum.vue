@@ -1,7 +1,8 @@
 <script lang="ts" setup>
   import _ from "lodash";
-  import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
+  import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
   import { Bank, Num, tiGetDefaultComPropValue } from "../../../core";
+  import { useDocking } from "../../_features/use-docking";
   import { COM_TYPES } from "../../lib-com-types";
   import { makeBoxAspectStyle } from "../box3/_fea/use-box-aspect";
   import { useBoxPrefixSuffix } from "../box3/_fea/use-box-prefix-suffix";
@@ -32,9 +33,16 @@
     sliderHeight: 120,
   });
   //-----------------------------------------------------
+  const $root = useTemplateRef<HTMLElement>("root");
   const $input = useTemplateRef<HTMLInputElement>("input");
   const _input_val = ref("");
   const _is_focused = ref(false);
+  const _dock_style = ref<Record<string, string>>({});
+  const dock = useDocking({
+    getElement: () => $root.value,
+    space: 4,
+  });
+  let _blur_timer: ReturnType<typeof setTimeout> | null = null;
   //-----------------------------------------------------
   const InputMode = computed(() => props.mode ?? "input");
   const ValueType = computed((): InputNumValueType => {
@@ -52,7 +60,10 @@
   const IsRightStep = computed(
     () =>
       InputMode.value === "spin" &&
-      (props.stepPlacement ?? "right") !== "ends"
+      (props.stepPlacement ?? "right") === "right"
+  );
+  const IsLeftStep = computed(
+    () => InputMode.value === "spin" && props.stepPlacement === "left"
   );
   const IsEndsStep = computed(
     () => InputMode.value === "spin" && props.stepPlacement === "ends"
@@ -258,16 +269,70 @@
     onChange(el.value);
   }
   //-----------------------------------------------------
-  function onNativeFocus(evt: FocusEvent) {
+  function updateVerticalDock() {
+    const el = $root.value;
+    if (!el || InputMode.value !== "slider" || !IsVerticalSlider.value) {
+      _dock_style.value = {};
+      return;
+    }
+    const docked = dock.genDockingStyle() as Record<string, any>;
+    const rect = el.getBoundingClientRect();
+    const style: Record<string, string> = {
+      position: "fixed",
+      left: `${Math.round(rect.right + 4)}px`,
+    };
+    if ("top" in docked) {
+      // 控件在窗口上半部：滑杆上沿与控件上沿对齐，向下展开
+      style.top = `${Math.round(rect.top)}px`;
+    } else {
+      // 控件在窗口下半部：滑杆下沿与控件下沿对齐，向上展开
+      style.bottom = `${Math.round(window.innerHeight - rect.bottom)}px`;
+    }
+    _dock_style.value = style;
+  }
+  //-----------------------------------------------------
+  function stopVerticalListeners() {
+    window.removeEventListener("resize", updateVerticalDock);
+    window.removeEventListener("scroll", updateVerticalDock, true);
+  }
+  //-----------------------------------------------------
+  function onRootFocusIn(evt: FocusEvent) {
+    if (_blur_timer) {
+      clearTimeout(_blur_timer);
+      _blur_timer = null;
+    }
+    const wasFocused = _is_focused.value;
     _is_focused.value = true;
-    const el = evt.target as HTMLInputElement | null;
-    if (el && props.autoSelect && !props.readonly) {
-      el.select?.();
+    if (evt.target === $input.value && props.autoSelect && !props.readonly) {
+      ($input.value as HTMLInputElement | null)?.select?.();
+    }
+    if (!wasFocused && InputMode.value === "slider" && IsVerticalSlider.value) {
+      updateVerticalDock();
+      window.addEventListener("resize", updateVerticalDock);
+      window.addEventListener("scroll", updateVerticalDock, true);
+    } else if (wasFocused && InputMode.value === "slider" && IsVerticalSlider.value) {
+      updateVerticalDock();
     }
   }
   //-----------------------------------------------------
-  function onNativeBlur() {
-    _is_focused.value = false;
+  function onRootFocusOut(evt: FocusEvent) {
+    const next = evt.relatedTarget as Node | null;
+    if (next && $root.value?.contains(next)) {
+      return;
+    }
+    if (_blur_timer) {
+      clearTimeout(_blur_timer);
+    }
+    _blur_timer = setTimeout(() => {
+      _blur_timer = null;
+      const active = document.activeElement;
+      if ($root.value && active && $root.value.contains(active)) {
+        return;
+      }
+      _is_focused.value = false;
+      _dock_style.value = {};
+      stopVerticalListeners();
+    }, 0);
   }
   //-----------------------------------------------------
   function applyStep(dir: 1 | -1) {
@@ -287,6 +352,15 @@
   }
   //-----------------------------------------------------
   function onRootKeydown(evt: KeyboardEvent) {
+    if (evt.key === "Escape" && InputMode.value === "slider" && IsVerticalSlider.value) {
+      ($input.value as HTMLInputElement | null)?.blur();
+      const active = document.activeElement as HTMLElement | null;
+      active?.blur?.();
+      _is_focused.value = false;
+      _dock_style.value = {};
+      stopVerticalListeners();
+      return;
+    }
     if (props.readonly || InputMode.value === "input") {
       return;
     }
@@ -321,16 +395,44 @@
     }
   });
   //-----------------------------------------------------
+  onBeforeUnmount(() => {
+    if (_blur_timer) {
+      clearTimeout(_blur_timer);
+    }
+    stopVerticalListeners();
+  });
+  //-----------------------------------------------------
   defineExpose({ refreshDisplay, applyStep });
   //-----------------------------------------------------
 </script>
 <template>
   <div
+    ref="root"
     class="ti-input-num"
     :class="[$attrs.class, props.className, TopClass]"
     :style="RootStyle"
+    @focusin="onRootFocusIn"
+    @focusout="onRootFocusOut"
     @keydown="onRootKeydown">
     <div class="part-main" :class="{ 'hide-border': props.hideBorder }">
+      <div v-if="IsLeftStep" class="part-spin is-left">
+        <button
+          type="button"
+          class="part-step is-up"
+          title="Increase"
+          :disabled="!!props.readonly"
+          @click.stop="applyStep(1)">
+          <i class="fas fa-caret-up" aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          class="part-step is-down"
+          title="Decrease"
+          :disabled="!!props.readonly"
+          @click.stop="applyStep(-1)">
+          <i class="fas fa-caret-down" aria-hidden="true"></i>
+        </button>
+      </div>
       <button
         v-if="IsEndsStep"
         type="button"
@@ -357,9 +459,7 @@
         :readonly="!!props.readonly"
         :placeholder="props.placeholder"
         @input="onNativeInput"
-        @change="onNativeChange"
-        @focus="onNativeFocus"
-        @blur="onNativeBlur" />
+        @change="onNativeChange" />
       <div
         v-if="Suffix.hasIcon.value"
         class="icon-part at-suffix"
@@ -375,7 +475,7 @@
         @click.stop="applyStep(1)">
         <i class="fas fa-plus" aria-hidden="true"></i>
       </button>
-      <div v-if="IsRightStep" class="part-spin">
+      <div v-if="IsRightStep" class="part-spin is-right">
         <button
           type="button"
           class="part-step is-up"
@@ -395,9 +495,10 @@
       </div>
     </div>
     <div
-      v-if="InputMode === 'slider'"
+      v-if="InputMode === 'slider' && (!IsVerticalSlider || _is_focused)"
       class="part-slider-wrap"
-      :class="{ 'is-horizontal': !IsVerticalSlider }">
+      :class="{ 'is-horizontal': !IsVerticalSlider }"
+      :style="IsVerticalSlider ? _dock_style : undefined">
       <input
         type="range"
         class="part-slider"
