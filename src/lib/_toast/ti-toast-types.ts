@@ -10,6 +10,10 @@ import {
 
 export type ToastProps = CommonProps &
   ComRef & {
+    /**
+     * 预留图标字段（修正旧默认笔误后的默认值为 fas-thumbtack）。
+     * 默认模板左侧渲染图钉按钮、右侧关闭按钮，不额外渲染该 icon。
+     */
     icon?: IconInput;
     // 样式
     type?: LogicType;
