@@ -5,53 +5,54 @@ import { Dom } from "../../core";
 import { ToastProps } from "./ti-toast-types";
 import TiToast from "./TiToast.vue";
 
-export async function Toast(content: string, setup: ToastProps = {}) {
-  let props = _.assign({ content }, setup);
-  return openToast(props);
+/**
+ * 弹出一个轻提示。返回的 Promise 在该提示关闭并销毁后 resolve。
+ */
+export async function Toast(content: string, setup: ToastProps = {}): Promise<void> {
+  return openToast(_.assign({ content }, setup));
 }
 
-export async function openToast(props: ToastProps) {
-  // 确保已经存在了对应的 DOM  结构
+/**
+ * 打开一个轻提示（按 props 配置）。返回的 Promise 在提示销毁后 resolve。
+ */
+export async function openToast(props: ToastProps): Promise<void> {
   const pos = props.position || "top";
-  let $toa = prepare_toast_dom(pos);
+  const $toa = prepareToastItemDom(pos);
+  const $con = $toa.parentElement;
 
-  // 准备异步返回
-  return new Promise<void>((_resolve) => {
-    // 创建 Vue 实例
+  return new Promise<void>((resolve) => {
+    let released = false;
     const app = createApp(TiToast, {
       ...props,
       releaseDom: () => {
+        if (released) return;
+        released = true;
         app.unmount();
-        $toa.remove();
+        Dom.remove($toa);
+        // 位置容器为空时一并回收，避免页面上堆积全屏空的 .toast-con 层
+        if ($con && $con.childElementCount === 0) {
+          Dom.remove($con);
+        }
+        resolve();
       },
     });
-    // 挂载 Vue 实例
     app.mount($toa);
   });
 }
 
 /**
- * 需要确保网页的结构是
+ * 确保网页中存在对应位置的容器结构，并新建一个 `.toast-item` 挂载点：
  *
  * ```bash
  * <body>
  * |-- div.ti-toast-gasket
- * |   |-- div.toast-con at-left
- * |   |-- div.toast-con at-right
- * |   |-- div.toast-con at-top
- * |   |   |-- <TiToast>
- * |   |-- div.toast-con at-bottom
- * |   |-- div.toast-con at-center
- * |   |-- div.toast-con at-free
- * |   |-- div.toast-con at-left-top
- * |   |-- div.toast-con at-right-top
- * |   |-- div.toast-con at-bottom-left
- * |   |-- div.toast-con at-bottom-right"
+ * |   |-- div.toast-con.at-top
+ * |   |   |-- div.toast-item  <-- 返回该节点
  * ```
  */
-function prepare_toast_dom(pos: PopPosition) {
-  let $body = document.body as HTMLBodyElement;
-  let $gask = Dom.find(":scope > .ti-toast-gasket", $body);
+function prepareToastItemDom(pos: PopPosition): HTMLElement {
+  const $body = document.body;
+  let $gask = Dom.find(":scope > .ti-toast-gasket", $body) as HTMLElement;
   if (!$gask) {
     $gask = Dom.createElement({
       $p: $body,
@@ -59,7 +60,7 @@ function prepare_toast_dom(pos: PopPosition) {
       className: "ti-toast-gasket",
     });
   }
-  let $con = Dom.find(`:scope > .toast-con.at-${pos}`, $gask);
+  let $con = Dom.find(`:scope > .toast-con.at-${pos}`, $gask) as HTMLElement;
   if (!$con) {
     $con = Dom.createElement({
       $p: $gask,
@@ -68,11 +69,9 @@ function prepare_toast_dom(pos: PopPosition) {
     });
   }
 
-  let $toa = Dom.createElement({
+  return Dom.createElement({
     $p: $con,
     tagName: "div",
     className: `toast-item`,
   });
-
-  return $toa;
 }

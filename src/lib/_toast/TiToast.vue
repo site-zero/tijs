@@ -7,7 +7,7 @@
   import { ToastBoxProps } from "./ti-toast-types";
   //-----------------------------------------------------
   const props = withDefaults(defineProps<ToastBoxProps>(), {
-    icon: "fas-thumbstack",
+    icon: "fas-thumbtack",
     content: "",
     contentType: "text",
     tranSpeed: "slow",
