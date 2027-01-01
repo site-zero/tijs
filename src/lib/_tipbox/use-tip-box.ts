@@ -1,6 +1,7 @@
-import { Alg, Dom, Rect, TipsApi, Vars } from "@site0/tijs";
 import _ from "lodash";
 import { createApp } from "vue";
+import { Alg, Dom } from "../../core";
+import { Rect, Vars } from "../../_type";
 import { TipBoxProps, TipInstance } from "./lib-tip-types";
 import TipBoxApp from "./TipBoxApp.vue";
 import {
@@ -8,9 +9,17 @@ import {
   TipBoxDockingContext,
   useTipBoxDocking,
 } from "./use-tip-box-docking";
+import type { TipsApi } from "./use-tips-api";
 
-function __prepare_body_wrapper(src: HTMLElement) {
-  let body = src.ownerDocument.body;
+/** 已进入擦除流程的实例，保证 eraseTip 幂等（只退场一次、只 unmount 一次）。 */
+const erasingInstances = new WeakSet<TipInstance>();
+
+export function isTipErasing(tipObj: TipInstance): boolean {
+  return erasingInstances.has(tipObj);
+}
+
+function ensureBodyWrapper(src: HTMLElement): HTMLElement {
+  const body = src.ownerDocument.body;
   let wrap = Dom.find("div.ti-tip-wrapper", body);
   if (!wrap) {
     wrap = Dom.createElement({
@@ -22,32 +31,26 @@ function __prepare_body_wrapper(src: HTMLElement) {
   return wrap;
 }
 
-function __prepare_box_style(tip: TipBoxProps, _win: Rect) {
-  // 分析一下样式
-  let fontsz = tip.fontSize ?? "s";
-  let padding = tip.padding ?? "m";
-  let radius = tip.radius ?? "s";
-  let type = tip.type ?? "tip";
+function buildBoxStyles(tip: TipBoxProps) {
+  const fontsz = tip.fontSize ?? "s";
+  const padding = tip.padding ?? "m";
+  const radius = tip.radius ?? "s";
+  const type = tip.type ?? "tip";
 
-  // 计算目标绝对定位点
-  let boxSty = {
+  // 外层只负责定位与箭头，不抢触发元素的 hover/点击；内层内容区开放交互
+  const boxSty: Vars = {
     "--tip-color": `var(--ti-color-${type})`,
-    "position": "fixed",
-    "left": 0,
-    "top": 0,
-    "zIndex": 9999999,
-    "opacity": 0,
-    // 提示框容器只负责定位与箭头，不抢触发元素的 hover / 点击；内容区再开放交互
+    position: "fixed",
+    left: 0,
+    top: 0,
+    zIndex: 9999999,
+    opacity: 0,
     pointerEvents: "none",
-  } as Vars;
+  };
 
-  // 内容容器的样式
-  let conSty = {
+  const conSty: Vars = {
     position: "relative",
     pointerEvents: "auto",
-    //background: '#FF0',
-    // maxHeight: tip.maxHeight ?? `${Math.round(win.height * 0.4)}px`,
-    // maxWidth: tip.maxWidth ?? `${Math.round(win.width * 0.4)}px`,
     minHeight: tip.minHeight ?? "10px",
     minWidth: tip.minWidth ?? "50px",
     maxHeight: tip.maxHeight,
@@ -60,14 +63,14 @@ function __prepare_box_style(tip: TipBoxProps, _win: Rect) {
     padding: `var(--ti-box-pad-${padding})`,
     borderRadius: `var(--ti-measure-r-${radius})`,
     color: `var(--ti-color-${type}-r)`,
-    backgroundColor: `var(--tip-color)`,
+    backgroundColor: "var(--tip-color)",
     boxShadow: "3px 3px 10px var(--ti-color-mask-thin)",
-  } as Vars;
+  };
 
   return { boxSty, conSty };
 }
 
-function __prepre_box_dom(
+function mountTipContent(
   tip: TipBoxProps,
   wrap: HTMLElement,
   boxSty: Vars,
@@ -75,23 +78,19 @@ function __prepre_box_dom(
   _dx: TipBoxDockingContext,
   docking: TipBoxDockingApi
 ) {
-  // 那么就创建对应的元素
-  // 包裹区域
-  let $tipbox = Dom.createElement({
+  const $tipbox = Dom.createElement({
     tagName: "DIV",
     className: "ti-tipbox",
     style: boxSty,
     $p: wrap,
   });
-  // 内容容器
-  let $tipcon = Dom.createElement({
+  const $tipcon = Dom.createElement({
     tagName: "DIV",
     className: "tipbox-con",
     style: conSty,
     $p: $tipbox,
   });
-  // 指示箭头
-  let $tiparrow = Dom.createElement({
+  const $tiparrow = Dom.createElement({
     tagName: "DIV",
     className: "tipbox-arrow",
     style: {
@@ -100,14 +99,12 @@ function __prepre_box_dom(
       height: 0,
       overflow: "hidden",
       border: `${_dx.arrowSize}px solid transparent`,
-      // 箭头只是视觉指示，不能盖住触发元素的 hover / 点击
       pointerEvents: "none",
     },
     $p: $tipbox,
   });
 
-  // 准备显示控件
-  let comConf: Vars = _.assign({}, tip.comConf);
+  const comConf: Vars = _.assign({}, tip.comConf);
   if (!tip.comConf) {
     _.defaults(comConf, {
       text: tip.content,
@@ -116,26 +113,17 @@ function __prepre_box_dom(
     });
   }
 
-  let app = createApp(TipBoxApp, {
+  const app = createApp(TipBoxApp, {
     comType: tip.comType,
     comConf,
     readyEvent: tip.readyEvent ?? "ready",
     updateDocking: () => {
-      docking.initDocking(_dx, {
-        $tipbox,
-        $tipcon,
-        $tiparrow,
-      });
+      docking.initDocking(_dx, { $tipbox, $tipcon, $tiparrow });
     },
   });
   app.mount($tipcon);
 
-  return {
-    $tipbox,
-    $tipcon,
-    $tiparrow,
-    app,
-  };
+  return { $tipbox, $tipcon, $tiparrow, app };
 }
 
 export function drawTipBox(
@@ -144,31 +132,22 @@ export function drawTipBox(
   target: HTMLElement
 ): TipInstance | undefined {
   const docking = useTipBoxDocking(tip, target);
-
   const _dx = docking.createDockingContext();
-  let { win, arrowSize } = _dx;
+  const { win } = _dx;
 
-  // 构建初始的样式
-  let { boxSty, conSty } = __prepare_box_style(tip, win);
-  //console.log('css', boxSty);
+  const { boxSty, conSty } = buildBoxStyles(tip);
+  const wrap = ensureBodyWrapper(target);
+  const { $tipbox, $tipcon, $tiparrow, app } = mountTipContent(
+    tip,
+    wrap,
+    boxSty,
+    conSty,
+    _dx,
+    docking
+  );
 
-  // 确保 body 下面有 tip 的插槽
-  let wrap = __prepare_body_wrapper(target);
+  docking.initDocking(_dx, { $tipbox, $tipcon, $tiparrow });
 
-  // 准备初始化的 DOM
-  let re = __prepre_box_dom(tip, wrap, boxSty, conSty, _dx, docking);
-  if (!re) {
-    return;
-  }
-  let { $tipbox, $tipcon, $tiparrow, app } = re;
-
-  docking.initDocking(_dx, {
-    $tipbox,
-    $tipcon,
-    $tiparrow,
-  });
-
-  // 返回必要信息给调用者
   return {
     id: Alg.genSnowQ(10, "TIP-"),
     _api: api,
@@ -181,25 +160,38 @@ export function drawTipBox(
   };
 }
 
-export function eraseTip(tipObj: TipInstance) {
-  // 看看转场时间
-  let { conTransform, tr_du, $tipbox, app } = tipObj;
+/**
+ * 擦除提示实例（幂等）：
+ * 1. 立即从实例表与目标元素标记中摘除，防止被再次命中擦除或被误判为仍在显示；
+ * 2. 给容器打上 `data-erasing="1"` 并播放退场过渡（时长与 tr_du 对齐）；
+ * 3. 过渡结束后一次性 unmount 并移除 DOM。
+ */
+export function eraseTip(tipObj: TipInstance): void {
+  if (!tipObj || erasingInstances.has(tipObj)) {
+    return;
+  }
+  erasingInstances.add(tipObj);
+
+  tipObj._api.removeInstance(tipObj);
+  if (tipObj.$target && (tipObj.$target as any).__tip_obj === tipObj) {
+    delete (tipObj.$target as any).__tip_obj;
+  }
+
+  const { conTransform, $tipbox, app } = tipObj;
+  const outMs = Math.max(0, tipObj.tr_du || 300);
+
+  $tipbox.setAttribute("data-erasing", "1");
   Dom.updateStyle($tipbox, {
-    transication: "200mx",
-    transform: conTransform,
+    transition: `opacity ${outMs}ms ease-out, transform ${outMs}ms ease-out`,
+    transform: conTransform || "",
     opacity: 0,
   });
 
-  // 最后移除 tip 的定义和 DOM
-  _.delay(() => {
+  setTimeout(() => {
     app.unmount();
     Dom.remove($tipbox);
-    delete (tipObj.$target as any).__tip_obj;
-    tipObj._api.removeInstance(tipObj);
-  }, tr_du);
-
-  Dom.updateStyle($tipbox, { display: "none" });
-  app.unmount();
-  Dom.remove($tipbox);
-  delete (tipObj.$target as any).__tip_obj;
+    if (tipObj.$target && (tipObj.$target as any).__tip_obj === tipObj) {
+      delete (tipObj.$target as any).__tip_obj;
+    }
+  }, outMs);
 }

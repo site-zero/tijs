@@ -104,6 +104,9 @@ export function useTipBoxDocking(tip: TipBoxProps, target: HTMLElement) {
     options: TipBoxDockingOptions
   ) {
     let { $tipbox, $tipcon, $tiparrow } = options;
+    if ($tipbox.getAttribute("data-erasing") === "1" || !$tipbox.isConnected) {
+      return;
+    }
 
     // 很好，现在显示了对象，需要针对显示的对象进行调整
     _dx.box = Rects.createBy($tipbox);
@@ -134,6 +137,9 @@ export function useTipBoxDocking(tip: TipBoxProps, target: HTMLElement) {
 
     // 然后马上设置一下入场位置
     _.delay(() => {
+      if ($tipbox.getAttribute("data-erasing") === "1" || !$tipbox.isConnected) {
+        return;
+      }
       let { tr_du } = _dx;
       Dom.updateStyle($tipbox, {
         opacity: 1,

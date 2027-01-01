@@ -66,7 +66,7 @@ export function demoTipable() {
 
 ## 注意事项
 
-- **全局监听启动现状**：`getAppTipsApi` 背后依赖应用级提示注册表；`use-app-tips.ts` 中的全局事件 watcher（`src/lib/_tipbox/use-app-tips.ts:14-16,55-60,119,123-126`）在 `src/` 内没有自动启动调用（需宿主或入口显式初始化；且传入的数值 `delay` 会被内部固定值 800/0 覆盖）。未启动时 DOM 上的 `data-tip` 只是标记，不一定出现 TipBox 浮层。本示例因此只断言 `TipDataConfig` 配置状态。
+- **全局监听启动现状**：`getAppTipsApi` 背后依赖应用级提示注册表；`use-app-tips.ts` 中的全局事件 watcher（`src/lib/_tipbox/use-app-tips.ts` 的 `watchDocumentForTips`）在 `src/` 内没有自动启动调用（需宿主或入口显式初始化）。`delay` 规则：显式给定的数字或数字字符串 `delay` 优先生效；未指定时默认 800ms，配置了 `modifier` 且未给 `delay` 时默认 0ms 立即显示。组件内通过 `useTipable()` 注册的 Tip 会在组件卸载时自动注销。未启动时 DOM 上的 `data-tip` 只是标记，不一定出现 TipBox 浮层。本示例因此只断言 `TipDataConfig` 配置状态。
 - 组件里忘记在 `onBeforeUnmount` 调 `deposeTip()` 会把孤儿提示留在全局提示表中；`TiToggle`/`TiCheck` 已内置清理，自己封装时必须照做。
 - `tipable` 是否可传对象类型、可用 `dockMode` 取值等，均以 `src/lib/_tipbox/lib-tip-types.ts:70-133` 的 `TipBoxProps` 类型定义为准；`content` 不在 `TipableProps` 中。
 
