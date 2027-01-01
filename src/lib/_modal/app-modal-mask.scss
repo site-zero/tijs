@@ -9,54 +9,56 @@
 // 遮罩层
 .app-modal-mask {
   position: fixed;
+  // 无论是否显示遮罩都使用 flex 定位，保证 position=left/right 且指定高度时垂直居中
+  display: flex;
+
+  &[modal-at="left"] {
+    justify-content: flex-start;
+    align-items: center;
+  }
+  &[modal-at="right"] {
+    justify-content: flex-end;
+    align-items: center;
+  }
+  &[modal-at="top"] {
+    justify-content: center;
+    align-items: flex-start;
+  }
+  &[modal-at="bottom"] {
+    justify-content: center;
+    align-items: flex-end;
+  }
+  &[modal-at="center"] {
+    justify-content: center;
+    align-items: center;
+  }
+  &[modal-at="free"] {
+    justify-content: center;
+    align-items: center;
+  }
+  &[modal-at="left-top"] {
+    justify-content: flex-start;
+    align-items: flex-start;
+  }
+  &[modal-at="right-top"] {
+    justify-content: flex-end;
+    align-items: flex-start;
+  }
+  &[modal-at="bottom-left"] {
+    justify-content: flex-start;
+    align-items: flex-end;
+  }
+  &[modal-at="bottom-right"] {
+    justify-content: flex-end;
+    align-items: flex-end;
+  }
 
   /*
   Show mask
   */
   &.show-mask {
-    display: flex;
     background-color: var(--ti-color-mask-thin);
     inset: 0;
-    &[modal-at="left"] {
-      justify-content: flex-start;
-      align-items: center;
-    }
-    &[modal-at="right"] {
-      justify-content: flex-end;
-      align-items: center;
-    }
-    &[modal-at="top"] {
-      justify-content: center;
-      align-items: flex-start;
-    }
-    &[modal-at="bottom"] {
-      justify-content: center;
-      align-items: flex-end;
-    }
-    &[modal-at="center"] {
-      justify-content: center;
-      align-items: center;
-    }
-    &[modal-at="free"] {
-      justify-content: center;
-      align-items: center;
-    }
-    &[modal-at="left-top"] {
-      justify-content: flex-start;
-      align-items: flex-start;
-    }
-    &[modal-at="right-top"] {
-      justify-content: flex-end;
-      align-items: flex-start;
-    }
-    &[modal-at="bottom-left"] {
-      justify-content: flex-start;
-      align-items: flex-end;
-    }
-    &[modal-at="bottom-right"] {
-      justify-content: flex-end;
-      align-items: flex-end;
-    }
   }
 
   /*

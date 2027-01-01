@@ -94,7 +94,10 @@ function mountTipContent(
     tagName: "DIV",
     className: "tipbox-arrow",
     style: {
-      position: "relative",
+      // 绝对定位脱离文档流：既不撑大 $tipbox 尺寸，又让 transform 原点固定在盒左上角
+      position: "absolute",
+      left: 0,
+      top: 0,
       width: 0,
       height: 0,
       overflow: "hidden",

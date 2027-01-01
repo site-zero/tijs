@@ -1,7 +1,28 @@
 @use '@site0/tijs/sass/_all.scss' as *;
 
+// 靠近视口边缘时的吸边亮块预览（与弹窗同在遮罩层内，半透明高亮覆盖层且不拦截鼠标）
+.app-modal-mask > .modal-snap-preview {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+  box-sizing: border-box;
+  background-color: var(--ti-color-primary-b, rgba(33, 150, 243, 0.45));
+  border: 2px solid var(--ti-color-primary, #2196f3);
+  box-shadow:
+    0 0 SZ(16) var(--ti-color-primary-b, rgba(33, 150, 243, 0.6)),
+    inset 0 0 SZ(20) rgba(255, 255, 255, 0.45);
+  border-radius: var(--ti-measure-r-s, 4px);
+  opacity: 0.55;
+  transition:
+    left 120ms ease-out,
+    top 120ms ease-out,
+    width 120ms ease-out,
+    height 120ms ease-out;
+}
+
 .ti-app-modal {
   position: relative;
+  z-index: 1;
   background-color: var(--ti-color-card);
   box-shadow: SZ(5) SZ(5) SZ(20) var(--ti-color-mask-bushy);
   display: grid;

@@ -417,3 +417,75 @@ describe("modal viewport edge radius and docked-edge resize rules", () => {
     expect(modalEl.style.left).toBe("0px");
   });
 });
+
+describe("modal edge snap preview and snap-on-release", () => {
+  it("snapModalBox snaps move within threshold on any edge/corner and resize only on dragged edge", async () => {
+    const { snapModalBox } = await import("../../lib/_modal/modal-geometry");
+    const vp = { width: 1000, height: 800 };
+
+    const nearLeft = snapModalBox({ left: 7, top: 100, width: 300, height: 200 }, vp);
+    expect(nearLeft.hasSnap).toBe(true);
+    expect(nearLeft.box).toEqual({ left: 0, top: 100, width: 300, height: 200 });
+
+    const nearTopRight = snapModalBox({ left: 694, top: -6, width: 300, height: 200 }, vp);
+    expect(nearTopRight.snapped).toEqual({ left: false, right: true, top: true, bottom: false });
+    expect(nearTopRight.box).toEqual({ left: 700, top: 0, width: 300, height: 200 });
+
+    const farAway = snapModalBox({ left: 30, top: 100, width: 300, height: 200 }, vp);
+    expect(farAway.hasSnap).toBe(false);
+
+    // resize 'w' 只吸附左边、保持右锚点 300 不动调整宽度
+    const rW = snapModalBox({ left: 5, top: 100, width: 295, height: 200 }, vp, { resizeDir: "w" });
+    expect(rW.box).toEqual({ left: 0, top: 100, width: 300, height: 200 });
+
+    // resize 's' 只吸附底边、top 不动调整高度
+    const rS = snapModalBox({ left: 100, top: 590, width: 300, height: 206 }, vp, { resizeDir: "s" });
+    expect(rS.box).toEqual({ left: 100, top: 590, width: 300, height: 210 });
+
+    // resize 'w' 即使右边缘靠近视口右边也不吸附右边缘
+    const rOnlyW = snapModalBox({ left: 5, top: 100, width: 991, height: 200 }, vp, { resizeDir: "w" });
+    expect(rOnlyW.snapped.right).toBe(false);
+  });
+
+  it("mounted modal shows bright preview near edge and snaps on pointerup", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const app = createApp(TiAppModal, {
+      comType: "ModalTestBody",
+      width: "320px",
+      height: "240px",
+      position: "center",
+      returnValue: vi.fn(),
+      releaseDom: vi.fn(),
+    } as AppModalInitProps);
+    app.mount(host);
+    const modalEl = host.querySelector(".ti-app-modal") as HTMLElement;
+    stubModalRect(modalEl, { left: 100, top: 100, width: 320, height: 240 });
+    await nextTick();
+
+    const header = modalEl.querySelector(":scope > .ti-block > header") as HTMLElement;
+    header.dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true, clientX: 150, clientY: 110, button: 0 })
+    );
+    // 拖到 left = 100 - 94 = 6（距左边缘 6px，在 10px 阈值内）
+    window.dispatchEvent(
+      new MouseEvent("pointermove", { bubbles: true, clientX: 150 - 94, clientY: 110, button: 0 })
+    );
+    await nextTick();
+
+    const preview = host.querySelector(".modal-snap-preview") as HTMLElement;
+    expect(preview).toBeTruthy();
+    expect(preview.style.left).toBe("0px");
+    expect(modalEl.style.left).toBe("6px"); // 松手前弹窗跟随鼠标，亮块显示吸附目标
+
+    window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    await nextTick();
+
+    expect(host.querySelector(".modal-snap-preview")).toBeNull();
+    expect(modalEl.style.left).toBe("0px");
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-tl")).toBe("0px");
+
+    app.unmount();
+    host.remove();
+  });
+});

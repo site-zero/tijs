@@ -183,6 +183,84 @@ export function resizeModalBox(
   };
 }
 
+/** 靠近视口边缘多少像素内触发吸边预览与吸附 */
+export const SNAP_THRESHOLD_PX = 10;
+
+export interface SnapOptions {
+  /** 缩放时传入当前句柄方向，只吸附该方向涉及的视口边；不传表示移动，四边均可吸附 */
+  resizeDir?: ResizeDir;
+  threshold?: number;
+}
+
+export interface SnapResult {
+  box: ModalBox;
+  snapped: EdgeFlags;
+  hasSnap: boolean;
+}
+
+/**
+ * 计算吸边结果（纯函数）：
+ * - 移动：靠近左/上/右/下边缘（距离 ≤ threshold）时位置吸附到该边缘，宽高不变；可同时吸附相邻两边（角部）；
+ * - 缩放：仅吸附被拖动句柄涉及的边，保持对侧锚点不动并调整宽高。
+ */
+export function snapModalBox(
+  box: ModalBox,
+  viewport: ViewportSize,
+  opts?: SnapOptions
+): SnapResult {
+  const threshold = opts?.threshold ?? SNAP_THRESHOLD_PX;
+  const dir = opts?.resizeDir;
+  const canSnap = (side: "left" | "right" | "top" | "bottom"): boolean => {
+    if (!dir) return true;
+    const key = side === "left" ? "w" : side === "right" ? "e" : side === "top" ? "n" : "s";
+    return dir.includes(key as "w" | "e" | "n" | "s");
+  };
+
+  let { left, top, width, height } = box;
+  const snapped: EdgeFlags = { left: false, right: false, top: false, bottom: false };
+
+  if (canSnap("left") && Math.abs(left) <= threshold) {
+    width = dir ? left + width : width;
+    left = 0;
+    snapped.left = true;
+  }
+  if (canSnap("right") && Math.abs(viewport.width - (box.left + box.width)) <= threshold) {
+    if (dir) {
+      width = viewport.width - left;
+    } else {
+      left = viewport.width - width;
+    }
+    snapped.right = true;
+  }
+  if (canSnap("top") && Math.abs(top) <= threshold) {
+    height = dir ? top + height : height;
+    top = 0;
+    snapped.top = true;
+  }
+  if (canSnap("bottom") && Math.abs(viewport.height - (box.top + box.height)) <= threshold) {
+    if (dir) {
+      height = viewport.height - top;
+    } else {
+      top = viewport.height - height;
+    }
+    snapped.bottom = true;
+  }
+
+  const hasSnap = snapped.left || snapped.right || snapped.top || snapped.bottom;
+  return {
+    box: hasSnap
+      ? {
+          left: Math.round(left),
+          top: Math.round(top),
+          width: Math.round(width),
+          height: Math.round(height),
+        }
+      : box,
+    snapped,
+    hasSnap,
+  };
+}
+
 /**
  * 使一个持久化恢复的弹窗矩形适应当前视口与尺寸约束（避免小屏或分辨率变化后飞出屏幕）。
  */

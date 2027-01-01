@@ -44,6 +44,7 @@
     getTouchedEdgesFromBox,
     moveModalBox,
     resizeModalBox,
+    snapModalBox,
     toPxLimit,
   } from "./modal-geometry";
   import { makeModalKeep } from "./modal-keep";
@@ -192,6 +193,39 @@
   let _activeStop: StopGesture | undefined;
   let _activeChanged = false;
 
+  // 吸边预览亮块（拖动过程中仅显示预览，松手时吸附到预览位置）
+  const _snapPreviewBox = ref<ModalBox | null>(null);
+  let _pendingSnapBox: ModalBox | null = null;
+
+  const SnapPreviewStyle = computed(() => {
+    const b = _snapPreviewBox.value;
+    if (!b) return {};
+    return {
+      left: `${b.left}px`,
+      top: `${b.top}px`,
+      width: `${b.width}px`,
+      height: `${b.height}px`,
+    };
+  });
+
+  function updateSnapPreview(snappedBox: ModalBox | null) {
+    _pendingSnapBox = snappedBox;
+    _snapPreviewBox.value = snappedBox;
+  }
+
+  function clearSnapPreview() {
+    _pendingSnapBox = null;
+    _snapPreviewBox.value = null;
+  }
+
+  function applyPendingSnap() {
+    if (_pendingSnapBox) {
+      _customBox.value = _pendingSnapBox;
+      _activeChanged = true;
+    }
+    clearSnapPreview();
+  }
+
   function trackWindowPointer(
     onMove: (ev: PointerEvent | MouseEvent) => void,
     onEnd: () => void,
@@ -265,6 +299,7 @@
     const headerHeight = headerEl.getBoundingClientRect().height || 40;
     const pid = (ev as PointerEvent).pointerId;
 
+    clearSnapPreview();
     trackWindowPointer(
       (pe) => {
         const dx = pe.clientX - startPointer.x;
@@ -273,9 +308,13 @@
           return;
         }
         _activeChanged = true;
-        _customBox.value = moveModalBox(startBox, dx, dy, getViewport(), headerHeight);
+        const moved = moveModalBox(startBox, dx, dy, getViewport(), headerHeight);
+        _customBox.value = moved;
+        const snap = snapModalBox(moved, getViewport());
+        updateSnapPreview(snap.hasSnap ? snap.box : null);
       },
       () => {
+        applyPendingSnap();
         persistGeometryIfChanged(_activeChanged);
       },
       pid
@@ -295,6 +334,7 @@
     const limits = measureLimits();
     const pid = (ev as PointerEvent).pointerId;
 
+    clearSnapPreview();
     trackWindowPointer(
       (pe) => {
         const dx = pe.clientX - startPointer.x;
@@ -303,9 +343,13 @@
           return;
         }
         _activeChanged = true;
-        _customBox.value = resizeModalBox(startBox, dir, dx, dy, limits);
+        const resized = resizeModalBox(startBox, dir, dx, dy, limits);
+        _customBox.value = resized;
+        const snap = snapModalBox(resized, getViewport(), { resizeDir: dir });
+        updateSnapPreview(snap.hasSnap ? snap.box : null);
       },
       () => {
+        applyPendingSnap();
         persistGeometryIfChanged(_activeChanged);
       },
       pid
@@ -773,6 +817,7 @@
 
   onUnmounted(() => {
     _activeStop?.();
+    clearSnapPreview();
     cancelIconMenuHide();
     window.removeEventListener("resize", onWindowResize);
     window.removeEventListener("keydown", onKeyDown);
@@ -791,6 +836,10 @@
       :modal-at="props.position"
       @click.left="onClickMask"
       v-if="!_isdead">
+      <div
+        v-if="_snapPreviewBox"
+        class="modal-snap-preview"
+        :style="SnapPreviewStyle"></div>
       <div
         ref="modalEl"
         class="ti-app-modal trans-box"
