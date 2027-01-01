@@ -33,6 +33,6 @@
 
 - 多个智能体同时改本仓库时，各自 `git worktree add <路径> -b <分支>` 开独立 worktree，禁止共用主工作区，也禁止跑 `yarn link` / `yarn unlink`（改全局软链会互相踩踏）。
 - 联调验证必须连 `ti-demo` 一起隔离（同样开 worktree 或独立副本）：共用一个 ti-demo 会经全局 yarn link 解析回主工作区的 `tijs`（`tijsSourcePlugin` 按 realpath 定位包根），worktree 改动根本不会被加载。
-- 新 `tijs` worktree 内先跑 `yarn install`：`ti-demo` 未安装 `prosemirror-*`、`sortablejs` 等依赖，靠 tijs 源码所在目录向上找自己的 `node_modules` 解析。
+- 新 `tijs` worktree 内先跑 `yarn install`：`ti-demo` 未安装 `prosemirror-*`、`sortablejs` 等依赖，靠 tijs 源码所在目录向上找自己的 `node_modules` 解析。`yarn.lock` 被 gitignore，在线全新解析慢且易漂版本；追求稳定快速可直接复制主工作区的 `node_modules`（含 `.bin`）到 worktree。
 - 在隔离的 ti-demo 里只改本地 `node_modules/@site0/tijs` 软链指向自己的 tijs worktree（Windows 用 `mklink /J` 建 junction），不改 `ti-demo` 的 `vite.config.ts` 或提交其配置改动；起 Vite 显式传 `--port` 错开端口。
 - 并行分支都会 bump `package.json` 版本号同一行，后合并者遇冲突时重新 bump 即可。
