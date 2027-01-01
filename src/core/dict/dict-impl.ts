@@ -1,5 +1,4 @@
 import _ from 'lodash';
-import { Callback1 } from '../../_type';
 import { AbstractDict } from './dict-abstract';
 import {
   dft_children,
@@ -13,92 +12,78 @@ import {
   DictOptions,
   GetItemText,
   GetItemValue,
-  IDict,
   IsMatched,
   LoadData,
   LoadDictItem,
   QueryDictItems,
 } from './dict-types';
 
-export class DictImpl<T, V> extends AbstractDict<T, V> implements IDict<T, V> {
-  /* Async Function */
+export class DictImpl<T, V> extends AbstractDict<T, V> {
   private _data: LoadData<T>;
   private _item: LoadDictItem<T, V>;
   private _query: QueryDictItems<T, V, any>;
   private _children: QueryDictItems<T, V, V>;
 
-  /* Sync function */
   private _get_value: GetItemValue<T, V>;
   private _get_text: GetItemText<T>;
   private _get_tip: GetItemText<T>;
   private _get_icon: GetItemText<T>;
   private _is_matched: IsMatched<T, V>;
 
-  /* Cache */
+  /* 内存缓存：非空数据数组与按值索引的原始行 */
   _cache_data: T[] = [];
   _cache_item: Map<V, T> = new Map<V, T>();
 
-  /*DebugInfo*/
-  __create_name: any = undefined;
-  __create_options: any = undefined;
-
   /**
-   * 如果第一个调用来了，那么就让这个队列变成一个数组
-   * 以后再有调用，就加入这个数组
-   * 等第一个调用完成了，会循环调用这个数组一遍通知回调
+   * 正在进行的加载请求：并发调用共享同一个 Promise，结束后清空。
+   * 成功或失败都会复位，因此失败不会卡死后续加载，也不会让并发等待者永久悬挂。
    */
-  __loading_resolves: Callback1<any>[] | undefined = undefined;
+  private _inflight?: Promise<T[]>;
+
+  /* DebugInfo */
+  __create_name: string | undefined = undefined;
+  __create_options: DictOptions<T, V>;
 
   constructor(info: DictOptions<T, V>) {
     super();
     this._data = info.data;
-    this._item = info.item ?? dft_get_item();
-    this._query = info.query ?? dft_query();
-    this._children = info.children ?? dft_children();
+    this._item = info.item ?? dft_get_item<T, V>();
+    this._query = info.query ?? dft_query<T, V>();
+    this._children = info.children ?? dft_children<T, V>();
 
-    this._get_value = info.getValue ?? dft_get_value();
-    this._get_text = info.getText ?? dft_get_str('text');
-    this._get_tip = info.getTip ?? dft_get_str('tip');
-    this._get_icon = info.getIcon ?? dft_get_str('icon');
-    this._is_matched = info.isMatched ?? dft_is_matched(this);
+    this._get_value = info.getValue ?? dft_get_value<T, V>();
+    this._get_text = info.getText ?? dft_get_str<T>('text');
+    this._get_tip = info.getTip ?? dft_get_str<T>('tip');
+    this._get_icon = info.getIcon ?? dft_get_str<T>('icon');
+    this._is_matched = info.isMatched ?? dft_is_matched<T, V>(this);
 
     this.__create_options = info;
   }
 
   async getData(force = false, signal?: AbortSignal): Promise<T[]> {
-    //console.log('DictImpl.getData', this.__create_name);
-    if (_.isEmpty(this._cache_data) || force) {
-      // 之前已经有调用在加载了，那么这里就记录一下回调
-      if (this.__loading_resolves) {
-        let wait_queue = this.__loading_resolves;
-        return new Promise<T[]>((resolve) => {
-          wait_queue.push(resolve);
-        });
-      }
-
-      // 标记一下加载
-      this.__loading_resolves = [];
-
-      // 存入缓存
-      this._cache_data = await this._data(signal);
-      for (let it of this._cache_data) {
-        let v = this._get_value(it, -1);
-        this._cache_item.set(v, it);
-      }
-
-      // 循环处理加载完成的回调
-      let data = _.cloneDeep(this._cache_data);
-      for (let resolve of this.__loading_resolves) {
-        resolve(data);
-      }
-
-      // 清空加载标记
-      this.__loading_resolves = undefined;
+    if (!_.isEmpty(this._cache_data) && !force) {
+      return _.cloneDeep(this._cache_data);
     }
-    let re = _.cloneDeep(this._cache_data);
-    return new Promise<T[]>((resolve) => {
-      resolve(re);
-    });
+    if (!this._inflight) {
+      this._inflight = this._loadAll(signal).finally(() => {
+        this._inflight = undefined;
+      });
+    }
+    const loaded = await this._inflight;
+    return _.cloneDeep(loaded);
+  }
+
+  private async _loadAll(signal?: AbortSignal): Promise<T[]> {
+    const list = await this._data(signal);
+    this._cache_data = list;
+    // 按真实下标抽取值键；值为 nil 的行不入键值缓存，避免多行在 undefined 键下互相覆盖
+    for (let i = 0; i < list.length; i++) {
+      const v = this._get_value(list[i], i);
+      if (!_.isNil(v)) {
+        this._cache_item.set(v, list[i]);
+      }
+    }
+    return list;
   }
 
   async getItem(val: V, signal?: AbortSignal): Promise<T | undefined> {
@@ -109,12 +94,19 @@ export class DictImpl<T, V> extends AbstractDict<T, V> implements IDict<T, V> {
         this._cache_item.set(val, it);
       }
     }
-    return new Promise<T | undefined>((resolve) => {
-      resolve(it);
-    });
+    return it;
   }
 
-  queryData(args: any[], signal?: AbortSignal): Promise<T[]> {
+  async checkItem(val: V, signal?: AbortSignal): Promise<T> {
+    const it = await this.getItem(val, signal);
+    if (!it) {
+      // 保持历史契约：未命中时以字符串 reject（调用方按 'Item NoExists: <val>' 识别）
+      throw 'Item NoExists: ' + val;
+    }
+    return it;
+  }
+
+  queryData(args: any, signal?: AbortSignal): Promise<T[]> {
     if (_.isEmpty(args)) {
       return this.getData(false, signal);
     }
@@ -125,26 +117,6 @@ export class DictImpl<T, V> extends AbstractDict<T, V> implements IDict<T, V> {
     return this._children(this, v, signal);
   }
 
-  async checkItem(val: V, signal?: AbortSignal): Promise<T> {
-    let it = this._cache_item.get(val);
-    if (!it) {
-      it = await this._item(this, val, signal);
-      if (it) {
-        this._cache_item.set(val, it);
-      }
-    }
-    if (!it) {
-      throw 'Item NoExists: ' + val;
-    }
-    return new Promise<T>((resolve, reject) => {
-      if (!it) {
-        reject('Item NoExists: ' + val);
-      } else {
-        resolve(it);
-      }
-    });
-  }
-
   getItemValue(it: T): V {
     return this._get_value(it, -1);
   }
@@ -152,43 +124,13 @@ export class DictImpl<T, V> extends AbstractDict<T, V> implements IDict<T, V> {
   getItemText(it: T): string {
     return this._get_text(it);
   }
+
   getItemTip(it: T): string {
     return this._get_tip(it);
   }
+
   getItemIcon(it: T): string {
     return this._get_icon(it);
-  }
-
-  getText(val: V): Promise<string> {
-    return new Promise<string>((resolve, reject) => {
-      this.checkItem(val)
-        .then((it: T) => {
-          let s = this._get_text(it);
-          resolve(s);
-        })
-        .catch(reject);
-    });
-  }
-  getTip(val: V): Promise<string> {
-    return new Promise<string>((resolve, reject) => {
-      this.checkItem(val)
-        .then((it: T) => {
-          let s = this._get_tip(it);
-          resolve(s);
-        })
-        .catch(reject);
-    });
-  }
-
-  getIcon(val: V): Promise<string> {
-    return new Promise<string>((resolve, reject) => {
-      this.checkItem(val)
-        .then((it: T) => {
-          let s = this._get_icon(it);
-          resolve(s);
-        })
-        .catch(reject);
-    });
   }
 
   isMatched(item: T, val: V): boolean {

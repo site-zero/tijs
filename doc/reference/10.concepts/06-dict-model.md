@@ -40,7 +40,7 @@ TiJS 用统一的 **字典（Dict）模型** 承载选项数据集与取值转�
 `IDict<T, V>` 同时提供两套方法：`getData / getItem / queryData / getChildren` 返回
 原始项；`getStdData / getStdItem / queryStdData / getStdChildren` 与 `checkStdItem` 返回标准
 `DictItem`（内部桥接 `getData`/`queryData`/`getChildren`/`checkItem` 后逐项 `toStdItem`，
-见 `src/core/dict/dict-abstract.ts:18-80`）；`getStdItem(val)` 在底层 `getItem` 返回空时给
+见 `src/core/dict/dict-abstract.ts`）；`getStdItem(val)` 在底层 `getItem` 返回空时给
 `undefined`，命中时给 `toStdItem(it)`。标准项构造完成后可通过 `toOptionItem()` 转为控件选项对象。
 
 ### 字典接口：`IDict`
@@ -49,15 +49,17 @@ TiJS 用统一的 **字典（Dict）模型** 承载选项数据集与取值转�
 函数的参数；字典缓存命中分支与默认匹配器 `dft_get_item`/`dft_is_matched` 自身**不主动检查**
 `signal.aborted`，能否真正中止网络请求取决于底层加载器是否监听 `signal`）：
 
-- **`getData(force?, signal?)`** —— 取全部数据（`dict-impl.ts:68-102`）：`_.isEmpty(_cache_data)`
+- **`getData(force?, signal?)`** —— 取全部数据（`dict-impl.ts`）：`_.isEmpty(_cache_data)`
   为真或 `force=true` 时调底层 `data` 加载；因此**非空数组缓存**直接复用，**空数组结果**（`_.isEmpty([])`
-  为真）下一次普通 `getData()` 仍会重新加载。加载期间并发进入的调用进入 `__loading_resolves`
-  队列、完成后统一唤醒；返回的是 `_.cloneDeep(_cache_data)` 副本，改返回数据不污染缓存。
-  加载时还会按行值填充 `_cache_item`（键由内部 `_get_value(it, -1)` 抽取）。
-- **`getItem(val, signal?)`** —— 先查 `_cache_item.get(val)`（`dict-impl.ts:104-115`），命中缓存
+  为真）下一次普通 `getData()` 仍会重新加载。加载期间并发进入的调用共享同一个在途 Promise
+  （`_inflight`），无论成功或失败都会在结束后清空该标记——加载失败时所有并发等待者一起收到拒绝，
+  后续调用可重新发起加载（不会永久悬挂）。每次返回独立的 `_.cloneDeep` 副本，改返回数据不污染缓存、
+  并发调用之间也不共享副本。加载成功时还会按行填充 `_cache_item`（键由 `_get_value(it, i)` 按真实
+  下标抽取，值为 `nil` 的行跳过、不写入缓存键）。
+- **`getItem(val, signal?)`** —— 先查 `_cache_item.get(val)`，命中缓存
   直接返回且**不调用 `item` 加载器**；未命中才调 `_item`，非空结果按**请求的 `val`** 写入
-  `_cache_item`。**`checkItem(val, signal?)`** 同样先查缓存再查 loader，但最终仍无项时抛错
-  reject——抛出的是**字符串** `'Item NoExists: ' + val`（`dict-impl.ts:128-146`），不是 `Error` 实例。
+  `_cache_item`。**`checkItem(val, signal?)`** 内部复用 `getItem`（同样先查缓存再查 loader），但最终仍无项时
+  reject——抛出的是**字符串** `'Item NoExists: ' + val`，不是 `Error` 实例。
 - **`queryData(args, signal?)`** —— 按输入查询候选（`dict-impl.ts:117-122`、`dict-impl-dft.ts:36-55,81-111`、
   `dict-options.ts:32-59`）：`_.isEmpty(args)`（如 `undefined`/`''`/`[]`/`{}`）直接走全量
   `getData(false, signal)`；非空参数交给 `_query` 三种形态：
@@ -69,9 +71,8 @@ TiJS 用统一的 **字典（Dict）模型** 承载选项数据集与取值转�
     做 `_.trim(input).toLowerCase()` 后逐行 `isMatched`（对象 `input` 会被 trim 成 `"[object object]"`，
     首 `[` 尾 `]` 形似区间串而误命中全部行）。
 
-  类型上有个小差异：`IDict.queryData` 声明为 `QueryItems<T, any>`（入参 `input: any`，`dict-types.ts:108,145`），
-  而 `AbstractDict`/`DictImpl` 方法签名写的是 `queryData(args: any[], ...)`（`dict-abstract.ts:8`、
-  `dict-impl.ts:117`）。用 `TiDict`/`IDict` 类型时传字符串 `hint` 或对象都能过 TS 检查，但只有字符串参数
+  类型上 `IDict.queryData` 与 `AbstractDict`/`DictImpl` 入参均为 `input/args: any`（`QueryItems<T, any>`），
+  用 `TiDict`/`IDict` 类型时传字符串 `hint` 或对象都能过 TS 检查，但只有字符串参数
   在默认与配置查询下语义明确——查询关键字统一写 `dict.queryData(hint ?? '')`（空串因 `_.isEmpty` 回退全量），
   对照测试见 `src/test/core/dict.simple.test.ts:39-52` 与 `src/test/core/dict-match-item.test.ts`。
 - **`getChildren(v, signal?)`** —— 取子级（默认实现返回空数组）。
@@ -79,7 +80,7 @@ TiJS 用统一的 **字典（Dict）模型** 承载选项数据集与取值转�
 **异步文本/图标读取**：
 
 - **`getText / getTip / getIcon(val): Promise<string>`** —— 它们**不是同步方法**：内部先 `checkItem`
-  （`dict-abstract.ts:82-111`、`dict-impl.ts:162-192`），未命中会随 `checkItem` 一起 **reject 字符串**
+  （统一在 `dict-abstract.ts` 桥接，`signal` 一并透传），未命中会随 `checkItem` 一起 **reject 字符串**
   `'Item NoExists: ' + val`，调用方必须 `await` 并处理拒绝。
 
 **同步转换与工具方法**：
@@ -108,10 +109,8 @@ TiJS 用统一的 **字典（Dict）模型** 承载选项数据集与取值转�
      该 loader 同样只在 `_cache_item` 未命中该请求 `val` 时才会被调用，且命中结果会按**请求的
      `val`** 写入 `_cache_item`（`dict-impl.ts:104-110`）。
 
-  > 缺陷修复说明：旧版本 Match 形态在命中分支只做了 `re = li; return;` 而没有 `resolve`，导致
-  > 命中时 Promise 永久 pending；本版本已修为 `resolve(li)`，命中/未命中都能正常结束。另注意该
-  > loader 的 Promise 执行器未接 `reject` 回调：若底层 `getData` reject 会产生未处理拒绝并导致
-  > 外层 Promise 悬挂，因此自定义 `data` 加载器应自行妥善处理加载错误。
+  > 缺陷修复说明：Match 形态 loader 现统一用 `async` 实现：命中返回该行、未命中返回 `undefined`，
+  > 底层 `getData` 失败时拒绝也会原样向调用方传播（不再产生未处理拒绝或外层 Promise 悬挂）。
 
   `value?` 与 `text? / icon? / tip?` 是展示/取值字段映射：`value` 支持字段路径或函数（缺省 `'value'`），
   `text`/`icon`/`tip` 缺省分别为 `'text' / 'icon' / 'tip'`。
@@ -119,11 +118,12 @@ TiJS 用统一的 **字典（Dict）模型** 承载选项数据集与取值转�
   **关于 `row-<index>` 回退的真实边界**：`ti-dict.ts:53-61` 的 `getValue(item, index)` 在值字段为
   `nil` 且 `index >= 0` 时确实返回 `` `row-${index}` ``——但这只在**直接调用**
   `makeDictOptions(setup).getValue(item, 0)` 时出现。标准 `DictImpl` 链上，`getItemValue(it)` 恒传
-  `-1` 且忽略调用方传入的第二参（`dict-impl.ts:148-150`），`toStdItem`（`dict-abstract.ts:113-118`）、
-  `getStdData`/`queryStdData`/`getStdChildren`（`_.map` 回调不传下标）以及 `getData` 填 `_cache_item`
-  也都传 `-1`。所以缺 `value` 字段的行在标准公开链上得到的是 **`undefined`** 而非 `row-0`（多行
-  缺值还会让 `_cache_item` 的 `undefined` 键互相覆盖）；自定义 `value` 函数在 `getItemValue` 链上
-  收到的 `index` 同样恒为 `-1`。生产配置务必显式提供稳定 `value` 字段名或函数。
+  `-1` 且忽略调用方传入的第二参，`toStdItem`（默认 `index=-1`）以及 `getStdData`/`queryStdData`/
+  `getStdChildren`（`_.map` 回调不传下标）也都不传真实下标。所以缺 `value` 字段的行在标准公开链上
+  得到的是 **`undefined`** 而非 `row-0`；自定义 `value` 函数在 `getItemValue` 链上收到的 `index`
+  同样恒为 `-1`。为避免多行缺值在 `_cache_item` 的 `undefined` 键下互相覆盖，`getData` 填充
+  `_cache_item` 时跳过值为 `nil` 的行（键抽取用真实下标），这些行在 `getItem` 时走 `_item` 正常查找。
+  生产配置务必显式提供稳定 `value` 字段名或函数。
 
 一个可独立运行的最小示例，对比三种 `item` 形态与字段映射（完整类型检查与 smoke 用例见
 `src/test/features/dict-value-doc-examples.test.ts`）：
