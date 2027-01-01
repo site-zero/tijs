@@ -24,7 +24,7 @@ export async function open_inrange_editor(
     return _.assign({}, props.checkComConf, conf);
   };
   let re = await openAppModal({
-    icon: "zmdi-collection-item-2",
+    icon: "@num-range-editor",
     title: _T("edit-title"),
     type: "info",
     position: "top",

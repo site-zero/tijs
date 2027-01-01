@@ -90,7 +90,7 @@ export const zh_cn = {
 
 /** TiInputDateRange 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiInputDateRangeMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "zmdi-calendar-note",
+  icon: "@com-input-date-range",
   race: TiComRace.INPUT,
   name: COM_TYPE,
   text: "i18n:ti-input-date-range-com-name",

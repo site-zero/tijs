@@ -8,6 +8,7 @@
   import _ from "lodash";
   import { computed, useTemplateRef } from "vue";
   import { I18n } from "../../../core";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import { isLngLatObj, isLngLatTuple } from "../../view/all-views";
   import { lnglatTupleToObj } from "../../view/lbs-map/gis/use-lbs-support";
   import {
@@ -57,7 +58,7 @@
       topItemMinWidth: "auto",
       barItemSet: {
         EDIT: {
-          icon: "fas-map-location-dot",
+          icon: "@map-point-edit",
           text: "i18n:edit",
           tip: "i18n:ti-input-lng-lat-edit",
           disabled: props.readonly,
@@ -66,7 +67,7 @@
           },
         },
         COPY: {
-          icon: "far-copy",
+          icon: "@copy-outline",
           text: "i18n:copy",
           tip: "i18n:ti-input-lng-lat-copy",
           action: () => {
@@ -74,7 +75,7 @@
           },
         },
         CLEAR: {
-          icon: "fas-trash-alt",
+          icon: "@map-point-clear",
           text: "i18n:clear",
           tip: "i18n:ti-input-lng-lat-clear",
           disabled: props.readonly,
@@ -85,7 +86,7 @@
       },
       items: props.actions ?? [
         {
-          icon: "fas-ellipsis-vertical",
+          icon: "@more-vertical",
           className: "is-primary-r",
           items: ["COPY", {}, "EDIT", "CLEAR"],
         },
@@ -127,7 +128,7 @@
             class="copy-icon"
             data-tip="i18n:ti-input-lng-lat-copy-lng"
             @click="_api.doCopyValue('lng')">
-            <i class="far fa-copy"></i>
+            <TiIcon value="@copy-outline" />
           </div>
         </div>
       </template>
@@ -143,7 +144,7 @@
             class="copy-icon"
             data-tip="i18n:ti-input-lng-lat-copy-lat"
             @click="_api.doCopyValue('lat')">
-            <i class="far fa-copy"></i>
+            <TiIcon value="@copy-outline" />
           </div>
         </div>
       </template>

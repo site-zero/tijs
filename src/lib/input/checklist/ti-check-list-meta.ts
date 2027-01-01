@@ -19,7 +19,7 @@ export const COM_TYPE = COM_TYPES.CheckList;
 
 /** TiCheckList 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiCheckListMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "fas-list-check",
+  icon: "@com-check-list",
   race: TiComRace.INPUT,
   name: COM_TYPE,
   text: "i18n:ti-check-list-com-name",

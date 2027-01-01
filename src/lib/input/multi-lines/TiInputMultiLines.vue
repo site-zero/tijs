@@ -6,9 +6,9 @@
     I18n,
     InputBoxProps,
     TiActionBar,
-    TiIcon,
     WallItemEventHandlers,
   } from "../../../";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import {
     InputMultiLinesEmitter,
     InputMultiLinesProps,
@@ -113,8 +113,8 @@
             @focus="onInputFocus(index)"
             @change="onInputChange(index, $event)" />
           <a class="line-del" @click.left="onClearItem(index)">
-            <i class="zmdi zmdi-minus"></i>
-            <i class="zmdi zmdi-close"></i>
+            <TiIcon value="@clear" />
+            <TiIcon value="@close" />
           </a>
         </div>
       </template>

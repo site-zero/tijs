@@ -73,8 +73,14 @@
         gap: var(--ti-gap-s);
         padding: 0 0.5em;
         border-radius: var(--ti-measure-r-s);
-        > i {
+        > i,
+        > .ti-icon {
           font-size: 16px;
+        }
+        > .ti-icon {
+          width: 16px;
+          height: 16px;
+          flex: 0 0 auto;
         }
         > span {
           white-space: nowrap;

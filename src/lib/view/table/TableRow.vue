@@ -2,6 +2,7 @@
   import _ from "lodash";
   import { Ref, computed, onMounted, ref } from "vue";
   import { CssUtils } from "../../../core";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import TableCell from "./TableCell.vue";
   import {
     TableCellEventPayload,
@@ -116,8 +117,8 @@
     <!--选择框-->
     <template v-if="props.showChecker">
       <span class="as-checker" @click.stop="onRow('row-check', $event)">
-        <i v-if="props.checked" class="zmdi zmdi-check-square"></i>
-        <i v-else class="zmdi zmdi-square-o"></i>
+        <TiIcon v-if="props.checked" value="@check-on" />
+        <TiIcon v-else value="@check-off" />
       </span>
     </template>
     <!--行号-->
@@ -129,8 +130,8 @@
       v-if="props.activated"
       class="as-active-indicator"
       @click.stop="onRow('row-open', $event)"
-      ><i class="zmdi zmdi-caret-right"></i><i class="zmdi zmdi-open-in-new"></i
-    ></span>
+      ><TiIcon value="@caret-right" /><TiIcon value="@open"
+    /></span>
   </div>
   <!--正式列单元格-->
   <template

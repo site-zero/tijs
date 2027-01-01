@@ -91,13 +91,15 @@ export function useImage(props: ImageProps, state: ImageState) {
     dftIconStyle: Vars = { fontSize: props.iconFontSize ?? '64px' }
   ) {
     let icon = Icons.toIconObj(input);
-    // 确认是图标
-    if (/^(font|emoji)$/.test(icon.type)) {
+    // 字体 / emoji / 内联 SVG 走图标 HTML 渲染
+    if (
+      icon.type !== 'image' &&
+      !(icon.type === 'svg' && icon.link !== false)
+    ) {
       state.mode = 'icon';
-      state.iconHtml = Icons.fontIconHtmlWithStyle(
-        icon.value ?? 'zmdi-cake',
-        icon.style ?? dftIconStyle
-      );
+      state.iconHtml = Icons.iconHtml(icon, {
+        style: { ...dftIconStyle, ...(icon.style || {}) },
+      });
       // //console.log('before render');
       // let canvas = await renderHtmlToBase64(state.iconHtml);
       // // if ($draw) {
@@ -109,10 +111,10 @@ export function useImage(props: ImageProps, state: ImageState) {
       // state.imgSrc = canvas.toDataURL('image/png');
       //console.log('done Base64');
     }
-    // 确认是图像
-    else if ('image' == icon.type) {
+    // 图像 / 链接形式的 SVG
+    else {
       state.mode = 'img';
-      state.imgSrc = icon.value ?? '';
+      state.imgSrc = Icons.toIconSrc(icon as any);
     }
   }
   //---------------------------------------------------
@@ -133,10 +135,10 @@ export function useImage(props: ImageProps, state: ImageState) {
       }
       // 否则的话，就用对应的图标来代替
       else {
-        let fileIcon = Icons.getIcon(
+        let fileIcon = Icons.toIconObj(
           {
             race: 'FILE',
-            type: Util.getSuffixName(file.name),
+            tp: Util.getSuffixName(file.name),
             mime: file.type,
           },
           'zmdi-cake'

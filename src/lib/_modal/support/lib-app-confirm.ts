@@ -32,7 +32,7 @@ export async function Confirm(
   let html = __get_msg_box_html({
     msg,
     type: options.type || "info",
-    bodyIcon: options.bodyIcon ?? options.icon ?? "zmdi-help",
+    bodyIcon: options.bodyIcon ?? options.icon ?? "@confirm",
     msgAsHtml: "html" == options.contentType,
     vars: options.vars,
   });

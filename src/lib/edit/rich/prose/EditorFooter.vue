@@ -2,6 +2,7 @@
   import _ from "lodash";
   import "prosemirror-menu/style/menu.css"; // 菜单样式
   import { computed, inject } from "vue";
+  import TiIcon from "../../../tile/icon/TiIcon.vue";
   import { DocTreeNode } from "./api/use-editor-doc-tree";
   import { TI_RICH_EDITOR_API_KEY } from "./ti-edit-rich-prose-types";
   //-----------------------------------------------------
@@ -56,33 +57,33 @@
 <template>
   <div class="editor-footer">
     <dl class="as-node is-anchor">
-      <dt><i class="fa-solid fa-file"></i></dt>
+      <dt><TiIcon value="@doc-node" /></dt>
       <dd v-for="nd in CurrentPath">
         <span>{{ showNodeInfo(nd) }}</span>
-        <i class="zmdi zmdi-caret-right path-sep"></i>
+        <TiIcon class="path-sep" value="@caret-right" />
       </dd>
     </dl>
     <dl class="as-node is-anchor">
-      <dt><i class="fa-solid fa-anchor"></i></dt>
+      <dt><TiIcon value="@selection-anchor" /></dt>
       <dd>
         <span>{{ showNodeInfo(api?.Selection.value.anchor) }}</span>
       </dd>
     </dl>
     <dl class="as-node is-head" v-if="!api?.Selection.value.collapsed">
-      <dt><i class="fa-solid fa-hand-pointer"></i></dt>
+      <dt><TiIcon value="@selection-head" /></dt>
       <dd>
         <span>{{ showNodeInfo(api?.Selection.value.head) }}</span>
       </dd>
     </dl>
     <dl v-if="hasMarks" class="as-node is-head">
-      <dt><i class="fa-solid fa-marker"></i></dt>
+      <dt><TiIcon value="@mark-pen" /></dt>
       <dd>
         <span>{{ api?.Selection.value.marks.join(",") }}</span>
       </dd>
     </dl>
     <div class="sep"></div>
     <dl class="as-cursor">
-      <dt><i class="fa-solid fa-i-cursor"></i></dt>
+      <dt><TiIcon value="@text-cursor" /></dt>
       <dd>
         <span>{{ CursorInfo }}</span>
       </dd>
@@ -114,6 +115,10 @@
     dt {
       margin: 0;
       padding: 0;
+      > .ti-icon {
+        width: 1em;
+        height: 1em;
+      }
     }
     dd {
       margin: 0;
@@ -121,6 +126,8 @@
       > .path-sep {
         opacity: 0.6;
         margin: 0 0.5em;
+        width: 1em;
+        height: 1em;
       }
       > span {
         margin: 0 0.2em;

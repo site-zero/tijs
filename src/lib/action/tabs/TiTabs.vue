@@ -1,8 +1,9 @@
 <script lang="ts" setup>
-  import { TabDisplayItem, TiIcon, TiTabsApi, useKeep } from "@site0/tijs";
+  import { TabDisplayItem, TiTabsApi, useKeep } from "@site0/tijs";
   import _ from "lodash";
   import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
   import { CssUtils } from "../../../core";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import { TabsEmitter, TabsProps } from "./ti-tabs-types";
   import { useTabsItemApi } from "./use-tabs-item";
   import { TabsOverflow, useTabsOverflowObserver } from "./use-tabs-overflow";
@@ -128,12 +129,12 @@
     </div>
     <div class="scroller-con" v-if="_overflow.left || _overflow.right">
       <a class="to-left" v-if="_overflow.left" @click="onClickScroller(-1)"
-        ><i class="zmdi zmdi-caret-left"></i
-      ></a>
+        ><TiIcon value="@caret-left"
+      /></a>
       <div class="sep"></div>
       <a class="to-right" v-if="_overflow.right" @click="onClickScroller(1)"
-        ><i class="zmdi zmdi-caret-right"></i
-      ></a>
+        ><TiIcon value="@caret-right"
+      /></a>
     </div>
   </div>
 </template>

@@ -14,7 +14,7 @@ export const zh_cn = {
 
 /** TiBatchForm 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiBatchFormMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "zmdi-assignment-check",
+  icon: "@com-batch-form",
   race: TiComRace.EDIT,
   name: COM_TYPE,
   text: "i18n:ti-batch-form-com-name",

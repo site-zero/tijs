@@ -20,6 +20,11 @@
       inset: 0;
       opacity: 0;
       transition: 0.5s;
+      > .ti-icon {
+        width: 1em;
+        height: 1em;
+        font-size: inherit;
+      }
     }
     &:hover {
       background-color: var(--ti-color-highlight);

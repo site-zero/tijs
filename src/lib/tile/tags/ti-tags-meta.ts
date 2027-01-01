@@ -23,7 +23,7 @@ export const COM_TYPE = COM_TYPES.Tags;
 
 /** TiTags 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiTagsMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: 'fas-tags',
+  icon: "@com-tags",
   race: TiComRace.TILE,
   name: COM_TYPE,
   text: 'i18n:ti-tags-com-name',

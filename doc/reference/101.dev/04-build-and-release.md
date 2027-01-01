@@ -215,6 +215,26 @@ node scripts/verify-package.mjs --e2e-dir /abs/path/tmp-tijs-pkg-e2e
 node scripts/bench-bundle.mjs --label my-bench --out-dir /abs/path/bench-out
 ```
 
+## 本地链接工程源码联调（tijsSourcePlugin）
+
+当应用（如 `ti-demo`、`bunya`）通过 `yarn link` / `npm link` 把 `node_modules/@site0/tijs` 指向本地 `tijs` 仓库工程目录时，包目录里存在 `src/`，但 `package.json` 默认入口仍指向 `dist/`。此时无需在应用的 `vite.config.ts` 里手写大量 `alias` 配置，只需两行：
+
+```ts
+import { tijsSourcePlugin } from "@site0/tijs/vite-plugin.mjs";
+
+export default defineConfig({
+  plugins: [vue(), tijsSourcePlugin()],
+});
+```
+
+插件行为（按包目录 `src/index.ts` 是否存在自动判定，无需环境变量）：
+
+- **开发场景（`vite dev`）**：链接工程下自动把 `@site0/tijs` 及 `meta` / `runtime` / `kit` 子入口、`style.css` / `sass` 样式入口映射到 `src/`，改 `tijs` 源码即热更新；同时注入 `dedupe: ["vue"]`（保证共用同一 Vue 实例）、`server.fs.allow`（保留宿主 root 并放行 `tijs` 目录）与 `optimizeDeps.exclude`。
+- **编译场景（`vite build`）**：链接工程下直接打包 `tijs/src` 最新源码，即使 `tijs/dist` 是旧产物也无需先重编 `tijs`。
+- **普通 npm 用户**：npm 包 `files` 不包含 `src/`（仅 `dist`、`types`、`assets` 与本插件文件），插件自动 no-op，正常消费 `dist`。
+
+如需手动强制指定，可传 `tijsSourcePlugin({ mode: "source" | "dist" | "auto" })` 或设环境变量 `TIJS_SOURCE=source|dist`（兼容 `1|0`）。插件源文件为根目录 `vite-plugin.mjs`（类型声明 `vite-plugin.d.mts`），随包发布；导出子路径沿用包根文件约定为 `@site0/tijs/vite-plugin.mjs`。
+
 ## 注意事项
 
 - **不要手写 `dist/` 或 `types/` 里的生成文件**；改完源码或配置重跑 `npm run build`。

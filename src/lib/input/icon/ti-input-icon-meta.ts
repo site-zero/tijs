@@ -16,7 +16,7 @@ export const COM_TYPE = COM_TYPES.InputIcon;
 /** TiInputIcon 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiInputIconMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
   tags: ['scaffold'],
-  icon: 'fas-icons',
+  icon: "@com-input-icon",
   race: TiComRace.INPUT,
   name: COM_TYPE,
   text: 'i18n:ti-input-icon-com-name',

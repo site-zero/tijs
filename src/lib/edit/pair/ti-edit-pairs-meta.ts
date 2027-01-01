@@ -16,7 +16,7 @@ export const zh_cn = {
 
 /** TiEditPairs 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiEditPairsMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "fas-address-book",
+  icon: "@com-edit-pairs",
   race: TiComRace.EDIT,
   name: COM_TYPE,
   text: "i18n:ti-edit-pairs-com-name",

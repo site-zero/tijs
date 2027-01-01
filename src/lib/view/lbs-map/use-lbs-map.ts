@@ -85,11 +85,11 @@ export function useLbsMap(
     } = options;
 
     // Eval the icon
-    let icon = Icons.parseIcon(urlOrIcon);
+    let icon = Icons.toIconObj(urlOrIcon);
 
-    // Font icon
-    if ("font" == icon.type) {
-      let html = Icons.fontIconHtml(icon);
+    // Font / Emoji / Inline SVG
+    if (icon.type !== "image" && !(icon.type === "svg" && icon.link !== false)) {
+      let html = Icons.iconHtml(icon);
       let ansz = size / 2;
       return L.divIcon({
         className: `ti-gsi-mark-icon 
@@ -102,35 +102,34 @@ export function useLbsMap(
       });
     }
 
-    // Image Icon
-    if ("image" == icon.type && icon.src) {
-      let shadowUrl: string | undefined = undefined;
-      if (shadow) {
-        if (_.isBoolean(shadow)) {
-          let [_, nmPath, suffix] = /^([^.]+)\.(\w+)$/.exec(icon.src) || [];
-          shadowUrl = `${nmPath}-shadow.${suffix}`;
-        } else {
-          shadowUrl = shadow;
+    // Image / linked SVG Icon
+    const src = Icons.toIconSrc(icon as any);
+    const cleanUrl = src.split(/[?#]/)[0];
+    let shadowUrl: string | undefined = undefined;
+    if (shadow && !/^data:/i.test(src)) {
+      if (_.isBoolean(shadow)) {
+        const idx = cleanUrl.lastIndexOf(".");
+        if (idx > 0) {
+          shadowUrl = `${cleanUrl.slice(0, idx)}-shadow.${cleanUrl.slice(idx + 1)}`;
         }
-        shadowUrl = GetIconSrc(shadowUrl);
+      } else {
+        shadowUrl = shadow;
       }
-      return L.icon({
-        iconUrl: GetIconSrc(icon.src),
-        className,
-        iconSize,
-        iconAnchor,
-        shadowUrl,
-        shadowSize,
-        shadowAnchor,
-      });
+      if (shadowUrl) shadowUrl = GetIconSrc(shadowUrl);
     }
-
-    // Keep original input
-    throw `Invalid icon type: ${urlOrIcon}`;
+    return L.icon({
+      iconUrl: GetIconSrc(src),
+      className,
+      iconSize,
+      iconAnchor,
+      shadowUrl,
+      shadowSize,
+      shadowAnchor,
+    });
   }
   //--------------------------------------
   function GetIconSrc(src: string) {
-    if (/^(https?:\/\/|\/)/.test(src)) {
+    if (/^(https?:\/\/|\/|data:|blob:)/i.test(src)) {
       return src;
     }
     return `${props.imageIconBase ?? ""}${src}`;

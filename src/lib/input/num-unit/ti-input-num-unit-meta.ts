@@ -21,7 +21,7 @@ export const COM_TYPE = COM_TYPES.InputNumUnit;
 
 /** TiInputNumUnit 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiInputNumUnitMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: 'fas-medal',
+  icon: "@com-input-num-unit",
   race: TiComRace.INPUT,
   name: COM_TYPE,
   text: 'i18n:ti-input-num-unit-com-name',

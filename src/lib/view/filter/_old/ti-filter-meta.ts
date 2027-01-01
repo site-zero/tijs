@@ -25,7 +25,7 @@ export const COM_TYPE = COM_TYPES.Filter;
 
 /** TiFilter 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiFilterMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "zmdi-filter-list",
+  icon: "@com-filter",
   race: TiComRace.VIEW,
   name: COM_TYPE,
   text: "i18n:ti-filter-com-name",

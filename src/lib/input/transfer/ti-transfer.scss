@@ -52,6 +52,11 @@
         height: SZ(32);
         border-radius: var(--ti-measure-r-s);
         margin: SZ(10) 0;
+        > .ti-icon {
+          width: 1.2em;
+          height: 1.2em;
+          font-size: inherit;
+        }
         //...................................................
         &:hover {
           text-decoration: none;

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
   import { CssUtils } from "@site0/tijs";
   import { computed } from "vue";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import { InputNumRangeEmitter, InputNumRangeProps } from "./inrange-types";
   import { useTiInputNumRangeApi } from "./use-inrange-api";
   //-----------------------------------------------------
@@ -25,8 +26,8 @@
     <span v-if="props.readonly">{{ _api.InfoText.value }}</span>
     <template v-else>
       <a class="for-edit" @click.left="_api.editRange()"
-        ><i class="fa-regular fa-pen-to-square"></i
-      ></a>
+        ><TiIcon value="@edit-field"
+      /></a>
       <a class="for-val" @click.left="_api.editRange()">
         {{ _api.InfoText.value }}
       </a>
@@ -34,8 +35,8 @@
         v-if="!_api.isEmpty.value"
         class="for-del"
         @click.left="_api.clearRange()"
-        ><i class="zmdi zmdi-close"></i
-      ></a>
+        ><TiIcon value="@close"
+      /></a>
     </template>
   </div>
 </template>

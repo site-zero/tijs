@@ -224,6 +224,10 @@ void dataValidator;
 - **最小示例**：[TiToggle 控件参数 tip](30.components/input/ti-toggle.md)。
 - **机制**：[共享 Props](10.concepts/02-common-props.md)（`TipableProps` / `DockingProps`）。
 - **备选/不要走弯路**：`useTipable()` 无参，配置走 `registerTip(content, config)`；`useDocking.space` 未接线；`genDockingStyle()` 一次性计算。
+### 5.5 替换默认图标、换图标库风格与自定义逻辑图标｜别名：换图标、自定义图标、逻辑图标、SVG 图标、图标主题、逻辑图标注册
+- **首选**：[Icons 图标系统](20.core-utils/15-icons.md)（`Icons.registerIcons` 在 `main.ts` 启动时覆盖逻辑键，如 `close`、`user`、`@com-table`；支持文件类型 `registerFileTypeIcon` 与 `registerMimeIcon`）；单个图标渲染用 [TiIcon](30.components/tile/ti-icon.md)（`value` 传 `"@逻辑键"`、`"file:pdf"`、`IconObj` 等五种输入）。
+- **备选/不要走弯路**：不要逐个模板改 `<i class>`；内联 SVG 需要跟随颜色变色时用 `type:"svg"` 配 `link:false`（或 `.svg` URL 默认走 `<img>` 不变色）。
+
 ## 6. 工程与开发
 ### 6.1 接入项目并跑通第一个组件｜别名：安装、快速开始、main.ts、引导
 - **首选**：按 [快速上手](00.start-here/01-getting-started.md) 三步：安装 → `main.ts` 五步引导（`installTiCoreI18n` → `init_ti_std_*` → `createApp` → `installTiComponents` → `updateInstalledComponentsLangs`）→ 引入 `_all.scss` + `app.scss`；入口 [入门](00.start-here/README.md)。

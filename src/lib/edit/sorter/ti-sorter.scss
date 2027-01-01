@@ -21,9 +21,15 @@
     min-height: SZ(28);
     border-radius: var(--ti-measure-r-s);
     > a {
+      @include flex-center;
       text-decoration: none;
       font-size: SZ(16);
       color: var(--ti-color-menu-f);
+      > .ti-icon {
+        width: 1em;
+        height: 1em;
+        font-size: inherit;
+      }
     }
     &:hover {
       background-color: var(--ti-color-mask-weak);

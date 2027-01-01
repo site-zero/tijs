@@ -39,7 +39,7 @@ export function useMultiLinesAction(
         },
       },
       "@move-up": {
-        icon: "zmdi-long-arrow-up",
+        icon: "@move-up",
         tip: "i18n:move-up",
         enabled: {
           hasChecked: true,
@@ -49,7 +49,7 @@ export function useMultiLinesAction(
         },
       },
       "@move-down": {
-        icon: "zmdi-long-arrow-down",
+        icon: "@move-down",
         tip: "i18n:move-down",
         enabled: {
           hasChecked: true,
@@ -59,7 +59,7 @@ export function useMultiLinesAction(
         },
       },
       "@move-to-head": {
-        icon: "zmdi-long-arrow-tab zmdi-hc-flip-horizontal",
+        icon: "@move-to-head",
         tip: "i18n:move-down",
         enabled: {
           hasChecked: true,
@@ -69,7 +69,7 @@ export function useMultiLinesAction(
         },
       },
       "@move-to-tail": {
-        icon: "zmdi-long-arrow-tab",
+        icon: "@move-to-tail",
         tip: "i18n:move-down",
         enabled: {
           hasChecked: true,
@@ -79,7 +79,7 @@ export function useMultiLinesAction(
         },
       },
       "@view-code": {
-        icon: "zmdi-code",
+        icon: "@view-code",
         action: () => {
           _api.viewCode();
         },

@@ -14,7 +14,7 @@ export const zh_cn = {
 /** TiTimeSlots 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiTimeSlotsMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
   tags: ["time"],
-  icon: "zmdi-time-interval",
+  icon: "@com-time-slots",
   race: TiComRace.SHELF,
   name: COM_TYPE,
   text: "i18n:ti-time-slots-com-name",

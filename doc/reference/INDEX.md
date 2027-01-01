@@ -39,6 +39,7 @@ status: done
 
 - `20.core-utils/README.md` — core 工具命名空间 — 模块：src/core/ti-exports.ts — 关键词：core, 工具, 命名空间, Str, I18n, DateTime, Dicts, Match, Tmpl
 - `20.core-utils/10-str.md` — Str 字符串工具 — 模块：src/core/text/ti-str.ts — 关键词：Str, 字符串, 工具, isBlank, toJsValue, partitions, toCase, join, sizeText, toPercent, 命名转换
+- `20.core-utils/15-icons.md` — Icons 图标系统 — 模块：src/core/_top/ti-icons.ts — 关键词：Icons, 图标, 逻辑图标, icon, toIconObj, iconHtml, registerIcons, svg, font, emoji
 - `20.core-utils/20-alg.md` — Alg 算法工具 — 模块：src/core/alg/ti-alg.ts — 关键词：Alg, 算法, base26, 指纹, md5, sha1, sha256, 雪花ID, CharStack, 权限码, parseObjMode
 - `20.core-utils/30-dicts.md` — Dicts 字典注册表 — 模块：src/core/dict/ti-dict.ts — 关键词：Dicts, 字典, Dict, 注册表, 工厂, createDict, getDict, 动态字典, makeDictOptions, DictItem
 - `20.core-utils/40-fuse.md` — fuse 异步保险丝 — 模块：src/core/fuse/index.ts — 关键词：fuse, 保险丝, 熔断, Detonator, useFuse, FuseApi, fire, 取消操作, 异步守卫
@@ -124,7 +125,7 @@ status: done
 - `30.components/tile/ti-crumb.md` — TiCrumb 面包屑导航条 — 模块：src/lib/tile/crumb — 关键词：面包屑, crumb, breadcrumb, TiCrumb, 导航, 路径导航, TILE
 - `30.components/tile/ti-html-frame.md` — TiHtmlFrame HTML框架 — 模块：src/lib/tile/html-frame — 关键词：html, iframe, frame, TiHtmlFrame, HTML渲染, 富文本, 内嵌网页, TILE
 - `30.components/tile/ti-html-snippet.md` — TiHtmlSnippet HTML片段 — 模块：src/lib/tile/html-snippet — 关键词：html, snippet, HTML片段, v-html, TiHtmlSnippet, 富文本, 事件委托, TILE
-- `30.components/tile/ti-icon.md` — TiIcon 图标 — 模块：src/lib/tile/icon — 关键词：图标, icon, TiIcon, font-icon, svg, emoji, 图片图标, TILE
+- `30.components/tile/ti-icon.md` — TiIcon 图标 — 模块：src/lib/tile/icon — 关键词：图标, icon, TiIcon, 逻辑图标, font-icon, svg, emoji, 图片图标, logical-icon, value
 - `30.components/tile/ti-image.md` — TiImage 图像 — 模块：src/lib/tile/image — 关键词：图像, 图片, image, img, TiImage, svg, 拖拽文件, object-fit, TILE
 - `30.components/tile/ti-label-tags.md` — TiLabelTags 选项标签 — 模块：src/lib/tile/label-tags — 关键词：标签组, label-tags, tags, TiLabelTags, 多值展示, 字典翻译, 标签云, TILE
 - `30.components/tile/ti-label.md` — TiLabel 标签 — 模块：src/lib/tile/label — 关键词：标签, label, TiLabel, 展示, 前缀图标, 后缀图标, 复制, 超链接, 字典翻译

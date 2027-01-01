@@ -12,6 +12,7 @@
   } from "@site0/tijs";
   import { StdOptionItem, TableRowID } from "../../../_type";
   import { CssUtils, I18n, Util } from "../../../core";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import { TransferProps, TransferState } from "./ti-transfer-types";
   import { TransferEmitter, useTransfer } from "./use-transfer";
   //-----------------------------------------------------
@@ -187,11 +188,11 @@
       <!--========: Actions :====== -->
       <div class="part-actions">
         <a :class="AssignButtonClass" @click="doAssign"
-          ><i class="fa-solid fa-angles-right"></i>
+          ><TiIcon value="@transfer-right" />
         </a>
         <a :class="RemoveButtonClass" @click="doRemove"
-          ><i class="fa-solid fa-angles-left"></i
-        ></a>
+          ><TiIcon value="@transfer-left"
+        /></a>
       </div>
       <!--========: Sel List :====== -->
       <div class="part-list as-sel">

@@ -4,13 +4,10 @@
   @include flex-center;
   width: SZ(16);
   height: SZ(16);
+  font-size: SZ(16);
 
   &.can-hover {
     cursor: pointer;
-  }
-
-  &.as-font {
-    font-size: SZ(16);
   }
 
   & > .part-main {
@@ -21,6 +18,17 @@
 
     &.as-font {
       font-size: inherit;
+      line-height: 1;
+    }
+
+    &.as-emoji {
+      line-height: 1;
+    }
+
+    &.as-svg {
+      font-size: inherit;
+      color: inherit;
+      line-height: 1;
     }
 
     &.as-image {
@@ -28,6 +36,13 @@
       height: 100%;
       object-fit: contain;
     }
+  }
+
+  // 内联 SVG 内层 svg 元素
+  .as-svg > svg {
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
   }
 
   //-----------------------------------------------
@@ -78,4 +93,11 @@
   // Colors
   //-----------------------------------------------
   @include colorized;
+}
+
+// iconHtml() 内联 SVG wrapper 的全局样式（供 v-html 场景使用，不依赖 scoped）
+.ti-icon-svg > svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
 }

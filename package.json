@@ -1,6 +1,6 @@
 {
   "name": "@site0/tijs",
-  "version": "1.11.13",
+  "version": "1.11.17",
   "description": "Web UI Libraray base on Vue",
   "repository": {
     "type": "git",
@@ -31,7 +31,9 @@
   "files": [
     "types",
     "dist",
-    "assets"
+    "assets",
+    "vite-plugin.mjs",
+    "vite-plugin.d.mts"
   ],
   "exports": {
     ".": {
@@ -41,6 +43,12 @@
       "require": "./dist/tijs.umd.cjs",
       "default": "./dist/tijs.es.js"
     },
+    "./vite-plugin.mjs": {
+      "types": "./vite-plugin.d.mts",
+      "import": "./vite-plugin.mjs",
+      "default": "./vite-plugin.mjs"
+    },
+    "./vite-plugin.d.mts": "./vite-plugin.d.mts",
     "./runtime": {
       "types": "./types/runtime/index.d.ts",
       "__import": "./dist/runtime/index.es.js",

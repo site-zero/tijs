@@ -21,7 +21,7 @@ export const COM_TYPE = COM_TYPES.Switcher;
 
 /** TiSwitcher 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiSwitcherMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: 'zmdi-input-composite',
+  icon: "@com-switcher",
   race: TiComRace.INPUT,
   name: COM_TYPE,
   text: 'i18n:ti-switcher-com-name',

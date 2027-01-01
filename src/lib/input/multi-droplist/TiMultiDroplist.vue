@@ -14,6 +14,7 @@
     MultiDroplistEmitter,
     MultiDroplistProps,
   } from "./ti-multi-droplist-types";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import { useMultiDroplistActions } from "./use-multi-droplist-actions";
   import { useMultiDroplist } from "./use-multi-droplist-api";
   //-----------------------------------------------------
@@ -146,7 +147,7 @@
         </div>
         <footer>
           <a @click.left="api.tryNotifyChange(null)">
-            <i class="zmdi zmdi-delete"></i><span>{{ I18n.get("clear") }}</span>
+            <TiIcon value="@del" /><span>{{ I18n.get("clear") }}</span>
           </a>
           <a @click.left="api.cancelChange()">
             <span>{{ I18n.get("cancel") }}</span>

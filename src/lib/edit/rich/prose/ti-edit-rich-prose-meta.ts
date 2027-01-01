@@ -16,7 +16,7 @@ export const zh_cn = {
 /** TiEditRich 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiEditRichProseMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
   tags: ['ing'],
-  icon: "fas-pen-to-square",
+  icon: "@com-edit-rich-prose",
   race: TiComRace.EDIT,
   name: COM_TYPE,
   text: "i18n:ti-edit-rich-prose-com-name",

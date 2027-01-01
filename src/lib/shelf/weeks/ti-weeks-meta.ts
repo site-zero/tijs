@@ -62,7 +62,7 @@ export const TiWeeksMeta: Omit<TiComInfo, "com" | "install"> & {
   group?: ComGroup;
 } = {
   tags: ["week"],
-  icon: "fas-calendar-week",
+  icon: "@com-weeks",
   race: TiComRace.SHELF,
   name: COM_TYPE,
   text: "i18n:ti-weeks-com-name",

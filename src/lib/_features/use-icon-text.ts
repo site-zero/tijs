@@ -164,7 +164,6 @@ export function useIconText<I extends string, T extends string>(
       }
     },
     setIconHover: function (hovred: boolean) {
-      console.log('setIconHover', hovred);
       if (canHoverIcon) {
         state.iconHovered = hovred;
       }

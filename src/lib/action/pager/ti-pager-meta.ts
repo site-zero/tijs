@@ -18,7 +18,7 @@ export const COM_TYPE = COM_TYPES.Pager;
 
 /** TiPager 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiPagerMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: 'fas-pager',
+  icon: "@com-pager",
   race: TiComRace.ACTION,
   name: COM_TYPE,
   text: 'i18n:ti-pager-com-name',

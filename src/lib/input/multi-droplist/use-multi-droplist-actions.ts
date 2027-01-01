@@ -18,7 +18,7 @@ export function useMultiDroplistActions(
       items: [
         {
           className: `is-${props.type || "primary"}-r`,
-          icon: "zmdi-caret-down",
+          icon: "@caret-down",
           //text: 'i18n:select',
           action: () => {
             api.openOptions();

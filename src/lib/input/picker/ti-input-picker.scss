@@ -89,12 +89,20 @@
     }
     > .part-close {
       flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       border: none;
       background: transparent;
       color: inherit;
       cursor: pointer;
       font-size: 1.1em;
       padding: 0.2em;
+      > .ti-icon {
+        width: 1em;
+        height: 1em;
+        font-size: inherit;
+      }
     }
   }
 

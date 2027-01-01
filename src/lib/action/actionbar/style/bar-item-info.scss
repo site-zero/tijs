@@ -35,6 +35,11 @@
       border-left: 1px solid var(--item-color);
       padding: 0 0.36em;
       font-size: 1.3em;
+      > .ti-icon {
+        width: 1em;
+        height: 1em;
+        font-size: inherit;
+      }
       &:hover {
         opacity: 1;
         background-color: var(--ti-color-highlight);

@@ -3,6 +3,7 @@
   import { computed, inject, ref, watch } from "vue";
   import { BUS_KEY, DockMode, Point2D } from "../../../_type";
   import { Dom } from "../../../core";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import BarItemTmpl from "./BarItemTmpl.vue";
   import ItemAsAction from "./ItemAsAction.vue";
   import ItemAsCombin from "./ItemAsCombin.vue";
@@ -124,14 +125,14 @@
         v-if="props.depth > 0 || 'V' == props.layoutMode"
         class="suffix-icon"
         @click.stop="OnClickSuffix">
-        <i class="zmdi zmdi-chevron-right"></i>
+        <TiIcon value="@chevron-right" />
       </div>
       <!-- 显示下拉指示按钮-->
       <div
         v-else-if="showTopSuffixIcon"
         class="suffix-icon"
         @click.stop="OnClickSuffix">
-        <i class="zmdi zmdi-chevron-down"></i>
+        <TiIcon value="@chevron-down" />
       </div>
     </template>
     <!--++++++: Children :+++++++-->

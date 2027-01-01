@@ -39,9 +39,15 @@
     top: 0;
     cursor: pointer;
     //---------------------------------------------------
-    > i {
+    > i,
+    > .ti-icon {
       transition: 0.6s;
       opacity: 0.6;
+    }
+    > .ti-icon {
+      width: 1em;
+      height: 1em;
+      font-size: inherit;
     }
     //---------------------------------------------------
     &.as-pin {
@@ -55,15 +61,18 @@
     &:hover {
       text-decoration: none;
       //-------------------------------------------------
-      > i {
+      > i,
+      > .ti-icon {
         opacity: 1;
       }
       //-------------------------------------------------
-      &.as-pin > i {
+      &.as-pin > i,
+      &.as-pin > .ti-icon {
         transform: rotate(-45deg) scale(1.5);
       }
       //-------------------------------------------------
-      &.as-close > i {
+      &.as-close > i,
+      &.as-close > .ti-icon {
         transform: rotate(360deg) scale(1.5);
       }
       //-------------------------------------------------

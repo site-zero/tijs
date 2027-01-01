@@ -1,6 +1,7 @@
 <script lang="ts" setup>
   import { computed } from "vue";
   import { CssUtils, I18n } from "../../../core";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import { PagerEmitter, PagerProps } from "./ti-pager-types";
   import { usePager } from "./use-pager";
 
@@ -22,10 +23,10 @@
     return CssUtils.toStyle(props.style);
   });
   const Icon = {
-    head: "zmdi zmdi-skip-previous",
-    prev: "zmdi zmdi-chevron-left",
-    next: "zmdi zmdi-chevron-right",
-    tail: "zmdi zmdi-skip-next",
+    head: "@pager-first",
+    prev: "@pager-prev",
+    next: "@pager-next",
+    tail: "@pager-last",
   };
   const Text = computed(() => {
     if (props.showText) {
@@ -45,24 +46,24 @@
     <template v-if="'jumper' == Page.displayMode">
       <template v-if="!Page.avaliable">
         <div class="part head">
-          <b><i :class="Icon.head"></i> {{ Text.head }}</b>
-          <b><i :class="Icon.prev"></i> {{ Text.prev }}</b>
+          <b><TiIcon :value="Icon.head" /> {{ Text.head }}</b>
+          <b><TiIcon :value="Icon.prev" /> {{ Text.prev }}</b>
         </div>
         <div class="part pages">
           <span class="is-current">0</span>
         </div>
         <div class="part tail">
-          <b>{{ Text.next }} <i :class="Icon.next"></i></b>
-          <b>{{ Text.tail }} <i :class="Icon.tail"></i></b>
+          <b>{{ Text.next }} <TiIcon :value="Icon.next" /></b>
+          <b>{{ Text.tail }} <TiIcon :value="Icon.tail" /></b>
         </div>
       </template>
       <template v-else>
         <div class="part head" :class="Page.headPartClass">
           <a class="b" @click="Page.gotoPage(1)"
-            ><i :class="Icon.head"></i> {{ Text.head }}</a
+            ><TiIcon :value="Icon.head" /> {{ Text.head }}</a
           >
           <a class="b" @click="Page.jumpPage(-1)"
-            ><i :class="Icon.prev"></i> {{ Text.prev }}</a
+            ><TiIcon :value="Icon.prev" /> {{ Text.prev }}</a
           >
         </div>
         <div class="part pages">
@@ -72,11 +73,11 @@
         </div>
         <div class="part tail" :class="Page.tailPartClass">
           <a class="b" @click="Page.jumpPage(1)"
-            >{{ Text.next }} <i :class="Icon.next"></i
-          ></a>
+            >{{ Text.next }} <TiIcon :value="Icon.next" /></a
+          >
           <a class="b" @click="Page.gotoPage(Page.lastPN)"
-            >{{ Text.tail }} <i :class="Icon.tail"></i
-          ></a>
+            >{{ Text.tail }} <TiIcon :value="Icon.tail" /></a
+          >
         </div>
         <div v-if="Page.briefText" class="part brief" @click="Page.askPageSize">
           <a>{{ Page.briefText }}</a>
@@ -85,7 +86,7 @@
           v-else-if="props.canAskPageSize"
           class="part ask-page-size"
           title="Change Page Size">
-          <a @click="Page.askPageSize"><i class="zmdi zmdi-settings"></i></a>
+          <a @click="Page.askPageSize"><TiIcon value="@setting" /></a>
         </div>
       </template>
     </template>
@@ -112,24 +113,24 @@
     <template v-else>
       <template v-if="!Page.avaliable">
         <div class="part head">
-          <b><i :class="Icon.head"></i> {{ Text.head }}</b>
-          <b><i :class="Icon.prev"></i> {{ Text.prev }}</b>
+          <b><TiIcon :value="Icon.head" /> {{ Text.head }}</b>
+          <b><TiIcon :value="Icon.prev" /> {{ Text.prev }}</b>
         </div>
         <div class="part pages">
           <span class="pn as-btn">...</span>
         </div>
         <div class="part tail">
-          <b>{{ Text.next }} <i :class="Icon.next"></i></b>
-          <b>{{ Text.tail }} <i :class="Icon.tail"></i></b>
+          <b>{{ Text.next }} <TiIcon :value="Icon.next" /></b>
+          <b>{{ Text.tail }} <TiIcon :value="Icon.tail" /></b>
         </div>
       </template>
       <template v-else>
         <div class="part head" :class="Page.headPartClass">
           <a class="b" @click="Page.gotoPage(1)"
-            ><i :class="Icon.head"></i> {{ Text.head }}</a
+            ><TiIcon :value="Icon.head" /> {{ Text.head }}</a
           >
           <a class="b" @click="Page.jumpPage(-1)"
-            ><i :class="Icon.prev"></i> {{ Text.prev }}</a
+            ><TiIcon :value="Icon.prev" /> {{ Text.prev }}</a
           >
         </div>
         <div class="part pages">
@@ -145,11 +146,11 @@
         </div>
         <div class="part tail" :class="Page.tailPartClass">
           <a class="b" @click="Page.jumpPage(1)"
-            >{{ Text.next }} <i :class="Icon.next"></i
-          ></a>
+            >{{ Text.next }} <TiIcon :value="Icon.next" /></a
+          >
           <a class="b" @click="Page.gotoPage(Page.lastPN)"
-            >{{ Text.tail }} <i :class="Icon.tail"></i
-          ></a>
+            >{{ Text.tail }} <TiIcon :value="Icon.tail" /></a
+          >
         </div>
       </template>
     </template>

@@ -2,6 +2,7 @@
   import { computed, onMounted, watch } from "vue";
   import { TagItem, TiTags } from "@site0/tijs";
   import { CssUtils } from "../../../core";
+  import TiIcon from "../../tile/icon/TiIcon.vue";
   import { SorterEmitter, SorterProps } from "./ti-sorter-types";
   import { SorterItem, useSorter } from "./use-sorter";
   //-----------------------------------------------------
@@ -79,7 +80,7 @@
         @click-tag="onToggleItem" />
     </div>
     <div v-if="props.canSetup" class="part-setup" @click="onSetupSorterFields">
-      <a><i class="zmdi zmdi-settings"></i></a>
+      <a><TiIcon value="@setting" /></a>
     </div>
   </div>
 </template>

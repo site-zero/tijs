@@ -9,6 +9,7 @@
     Vars,
   } from "@site0/tijs";
   import { computed, onMounted, ref, useTemplateRef } from "vue";
+  import TiIcon from "../../icon/TiIcon.vue";
   import { onUploadActionFire, useUploadDropping } from "../_support";
   import { UploadBarEmitter, UploadBarProps } from "./ti-upload-bar-types";
   import { useUploadBar } from "./use-upload-bar";
@@ -118,14 +119,14 @@
           v-if="!props.nilValue && _bar.isPrefixForClean.value"
           class="prefix-icon as-cleaner"
           @click.left="onPrefixClearClick">
-          <i class="zmdi zmdi-close"></i>
+          <TiIcon value="@close" />
         </div>
         <div
           v-else-if="props.canEmptyChooseFile"
           class="prefix-icon as-choose"
           data-tip="i18n:ti-upload-bar-choose"
           @click.left="onPrefixChooseClick">
-          <i class="zmdi zmdi-more"></i>
+          <TiIcon value="@more" />
         </div>
       </div>
       <!--============= Text =============-->

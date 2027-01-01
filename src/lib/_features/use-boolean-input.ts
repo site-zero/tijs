@@ -58,7 +58,7 @@ export function useBooleanInput(
   //-----------------------------------------------------
   const IconHtml = computed(() => {
     if (Icon.value) {
-      return Icons.fontIconHtml(Icon.value);
+      return Icons.iconHtml(Icon.value);
     }
   });
   //-----------------------------------------------------

@@ -50,7 +50,7 @@ export async function Prompt(
   // Suffix Icon
   let suffixIconHtml = "";
   if (options.inputSuffixIcon) {
-    let sufxIcon = Icons.fontIconHtml(options.inputSuffixIcon);
+    let sufxIcon = Icons.iconHtml(options.inputSuffixIcon);
     suffixIconHtml = `<a class="prompt-suffix">${sufxIcon}</a>`;
   }
 
@@ -58,7 +58,7 @@ export async function Prompt(
   let html = __get_msg_box_html({
     msg,
     type: options.type || "info",
-    bodyIcon: options.bodyIcon ?? options.icon ?? "zmdi-keyboard",
+    bodyIcon: options.bodyIcon ?? options.icon ?? "@prompt",
     msgAsHtml: "html" == options.contentType,
     mainSuffixHtml: `<div class="part-input" spellcheck="false">
     <input>${suffixIconHtml}

@@ -27,7 +27,7 @@ export const COM_TYPE = COM_TYPES.UploadBar;
 
 /** TiUploadBar 组件的纯元数据（不含 .vue 实现引用，用于按模式/分组加载与物料清单） */
 export const TiUploadBarMeta: Omit<TiComInfo, "com" | "install"> & { group?: ComGroup } = {
-  icon: "fas-upload",
+  icon: "@com-upload-bar",
   race: TiComRace.TILE,
   name: COM_TYPE,
   text: "i18n:ti-upload-bar-com-name",
