@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import _ from "lodash";
-  import { computed, onMounted, onUnmounted, provide, ref } from "vue";
+  import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from "vue";
   import {
     ActionBarItem,
     AppModalInitProps,
@@ -33,11 +33,15 @@
     DEFAULT_MIN_HEIGHT,
     DEFAULT_MIN_WIDTH,
     MODAL_RESIZE_DIRS,
+    EdgeFlags,
     ModalBox,
     ResizeDir,
     SizeLimits,
     ViewportSize,
+    canResizeInDir,
     fitModalBoxToViewport,
+    getInitialPositionEdges,
+    getTouchedEdgesFromBox,
     moveModalBox,
     resizeModalBox,
     toPxLimit,
@@ -126,6 +130,48 @@
     if (saved) {
       _customBox.value = fitModalBoxToViewport(saved, getViewport(), measureLimits());
     }
+  }
+
+  //---------------------------------------------------------
+  // 贴边状态：贴住视口边的角不显示圆角，贴边方向的 resize 句柄禁用
+  //---------------------------------------------------------
+  const _touchedEdges = ref<EdgeFlags>(
+    _customBox.value
+      ? getTouchedEdgesFromBox(_customBox.value, getViewport())
+      : getInitialPositionEdges(props.position)
+  );
+
+  function refreshTouchedEdgesFromDom() {
+    if (_customBox.value) {
+      _touchedEdges.value = getTouchedEdgesFromBox(_customBox.value, getViewport());
+      return;
+    }
+    const el = modalEl.value;
+    if (!el || typeof el.getBoundingClientRect !== "function") {
+      _touchedEdges.value = getInitialPositionEdges(props.position);
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      _touchedEdges.value = getInitialPositionEdges(props.position);
+      return;
+    }
+    _touchedEdges.value = getTouchedEdgesFromBox(
+      { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      getViewport()
+    );
+  }
+
+  watch(_customBox, (box) => {
+    if (box) {
+      _touchedEdges.value = getTouchedEdgesFromBox(box, getViewport());
+    } else {
+      nextTick(refreshTouchedEdgesFromDom);
+    }
+  });
+
+  function isResizeDirDisabled(dir: ResizeDir): boolean {
+    return !canResizeInDir(dir, _touchedEdges.value);
   }
 
   function measureCurrentBox(): ModalBox {
@@ -238,7 +284,7 @@
 
   function onResizePointerDown(dir: ResizeDir, ev: MouseEvent) {
     bringToFront();
-    if (!isResizable.value || ev.button !== 0) {
+    if (!isResizable.value || isResizeDirDisabled(dir) || ev.button !== 0) {
       return;
     }
     ev.preventDefault();
@@ -293,6 +339,7 @@
     if (_customBox.value) {
       _customBox.value = fitModalBoxToViewport(_customBox.value, getViewport(), measureLimits());
     }
+    nextTick(refreshTouchedEdgesFromDom);
   }
 
   //---------------------------------------------------------
@@ -571,11 +618,20 @@
         "overflow"
       )
     );
+    const ra = "var(--ti-measure-r-b)";
+    const e = _touchedEdges.value;
+    const zero = "0px";
+    const cornerVars = {
+      "--ti-modal-r-tl": e.left || e.top ? zero : ra,
+      "--ti-modal-r-tr": e.right || e.top ? zero : ra,
+      "--ti-modal-r-br": e.right || e.bottom ? zero : ra,
+      "--ti-modal-r-bl": e.left || e.bottom ? zero : ra,
+    };
     if (!_customBox.value) {
-      return base;
+      return _.assign({}, base, cornerVars);
     }
     const b = _customBox.value;
-    return _.assign({}, base, {
+    return _.assign({}, base, cornerVars, {
       position: "fixed",
       left: `${b.left}px`,
       top: `${b.top}px`,
@@ -696,6 +752,7 @@
   }
 
   function onAfterAppear() {
+    refreshTouchedEdgesFromDom();
     if (props.appear) {
       props.appear(ModalApi.value);
     }
@@ -708,6 +765,7 @@
   }
 
   onMounted(() => {
+    nextTick(refreshTouchedEdgesFromDom);
     window.addEventListener("resize", onWindowResize);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("mousedown", onWindowClickForMenu, true);
@@ -771,7 +829,7 @@
             v-for="dir in MODAL_RESIZE_DIRS"
             :key="dir"
             class="modal-resize-handle"
-            :class="'dir-' + dir"
+            :class="['dir-' + dir, { 'is-disabled': isResizeDirDisabled(dir) }]"
             :data-dir="dir"
             @pointerdown.stop="onResizePointerDown(dir, $event)"></div>
         </template>

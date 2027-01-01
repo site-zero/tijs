@@ -98,6 +98,7 @@ export async function demoAppModelBinding(api: AppModelApi) {
 
 - **`movable?: boolean`（默认 `true`）**：拖顶部标题栏非交互区域移动（排除左上角图标、标题栏 ActionBar 按钮及表单控件）。基于原生 Pointer Events 实现，不使用 `useDragging`；用户真正移动后弹窗从遮罩 flex 定位切换为视口 `fixed` 像素定位，并保持水平至少露出 80px、标题栏不飞出视口。
 - **`resizable?: boolean`（默认 `true`）**：弹窗边缘/四角共 8 个方向句柄缩放（在 `TiAppModal` 内部实现，不修改 `TiBlock` API），尊重 `minWidth`/`minHeight`/`maxWidth`/`maxHeight` 约束，西/北边缘缩放时对侧边缘保持锚定。
+- **贴边行为（初始 `position` 与 move/resize 后均生效）**：贴住视口某条边（容差 2px）时，与这条边相邻的角不显示圆角（圆角为 `0`），未贴边的角保持圆角；贴边一侧的边框句柄及相邻角句柄自动隐藏禁用（例如贴左边时禁用 `w`/`nw`/`sw`）。拖离该边后圆角与句柄自动恢复；带 `keepName` 时恢复的矩形同样按贴边状态计算。
 - **`keepName?: string`**：指定后按 `useKeep` 持久化 `{ left, top, width, height }`（拖动/缩放结束时写入一次；`local:` / `session:` 前缀透传给 `useKeep`，存储键统一带 `Ti-AppModal-` 前缀）。下次打开命中记录时覆盖 `width/height/left/top` 并做当前视口内夹取。
 - **左上角图标菜单**：当弹窗有图标（`icon`）时，鼠标悬停（或点击）标题栏 `.as-icon` 弹出 hover 菜单，仅一项「重置位置和大小」（i18n 键 `reset-position-and-size`）。无论是否传 `keepName` 都提供；点击后恢复 props 声明的初始宽高与原 `position` 布局、清除 `keepName` 存储记录，后续再次拖动/缩放时才重新记忆。
 - 纯几何计算见 `src/lib/_modal/modal-geometry.ts`（`moveModalBox` / `resizeModalBox` / `fitModalBoxToViewport`），持久化封装见 `src/lib/_modal/modal-keep.ts`。

@@ -103,9 +103,11 @@ export function useTipsApi() {
     if (m) {
       const tipId = parseInt(m[1]);
       const props = _all_tips.get(tipId);
-      if (props) {
-        _.assign(re, _.cloneDeep(props));
+      // ::id 引用不存在或已被 removeTip 注销时不再弹出字面量 "::id"
+      if (!props) {
+        return undefined;
       }
+      _.assign(re, _.cloneDeep(props));
     }
 
     const vars = Dom.getData(tipTrigger, (name) => {

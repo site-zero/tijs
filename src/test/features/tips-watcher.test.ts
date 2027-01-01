@@ -192,3 +192,29 @@ describe("eraseTip real DOM cleanup", () => {
     vi.useRealTimers();
   });
 });
+
+describe("useTipsApi loadTipFromElement ::id reference resolution", () => {
+  it("resolves registered ::id props, and returns undefined for removed/unregistered ids", async () => {
+    const { useTipsApi } = await import("../../lib/_tipbox/use-tips-api");
+    const api = useTipsApi();
+    const el = document.createElement("span");
+    document.body.appendChild(el);
+
+    const id = api.addTip({ content: "registered content", type: "warn", width: "200px" });
+    el.setAttribute("data-tip", `::${id}`);
+    const loaded = api.loadTipFromElement(el);
+    expect(loaded?.content).toBe("registered content");
+    expect(loaded?.type).toBe("warn");
+    expect(loaded?.width).toBe("200px");
+
+    api.removeTip(id);
+    expect(api.loadTipFromElement(el)).toBeUndefined();
+
+    el.setAttribute("data-tip", "::999999");
+    expect(api.loadTipFromElement(el)).toBeUndefined();
+
+    el.setAttribute("data-tip", "plain text");
+    expect(api.loadTipFromElement(el)?.content).toBe("plain text");
+    el.remove();
+  });
+});

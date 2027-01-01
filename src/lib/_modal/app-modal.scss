@@ -39,6 +39,11 @@
     z-index: 20;
     background: transparent;
 
+    &.is-disabled {
+      display: none;
+      pointer-events: none;
+    }
+
     &.dir-n {
       top: -4px;
       left: 8px;

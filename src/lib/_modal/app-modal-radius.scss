@@ -1,81 +1,17 @@
 @use '@site0/tijs/sass/_all.scss' as *;
 
+// 四个角的圆角由 TiAppModal 按当前贴边状态计算并通过 CSS 变量注入：
+// 贴住视口边的角为 0，未贴边的角为 $RA；position 初始停靠与 move/resize 后均适用。
 .ti-app-modal {
   $RA: var(--ti-measure-r-b);
 
-  /*
-  Hide Mask
-  */
-  &[pos-at="left"] {
-    border-radius: 0 $RA $RA 0;
-    > .ti-block > header {
-      border-radius: 0 $RA 0 0;
-    }
-    > footer {
-      border-radius: 0 0 $RA 0;
-    }
+  border-radius: var(--ti-modal-r-tl, $RA) var(--ti-modal-r-tr, $RA) var(--ti-modal-r-br, $RA) var(--ti-modal-r-bl, $RA);
+
+  > .ti-block > header {
+    border-radius: var(--ti-modal-r-tl, $RA) var(--ti-modal-r-tr, $RA) 0 0;
   }
-  &[pos-at="right"] {
-    border-radius: $RA 0 0 $RA;
-    > .ti-block > header {
-      border-radius: $RA 0 0 0;
-    }
-    > footer {
-      border-radius: 0 0 0 $RA;
-    }
-  }
-  &[pos-at="top"] {
-    border-radius: 0 0 $RA $RA;
-    > footer {
-      border-radius: 0 0 $RA $RA;
-    }
-  }
-  &[pos-at="bottom"] {
-    border-radius: $RA $RA 0 0;
-    > .ti-block > header {
-      border-radius: $RA $RA 0 0;
-    }
-  }
-  &[pos-at="center"] {
-    border-radius: $RA;
-    > .ti-block > header {
-      border-radius: $RA $RA 0 0;
-    }
-    > footer {
-      border-radius: 0 0 $RA $RA;
-    }
-  }
-  &[pos-at="free"] {
-    border-radius: $RA;
-    > .ti-block > header {
-      border-radius: $RA $RA 0 0;
-    }
-    > footer {
-      border-radius: 0 0 $RA $RA;
-    }
-  }
-  &[pos-at="left-top"] {
-    border-radius: 0 0 $RA 0;
-    > footer {
-      border-radius: 0 0 $RA 0;
-    }
-  }
-  &[pos-at="right-top"] {
-    border-radius: 0 0 0 $RA;
-    > footer {
-      border-radius: 0 0 0 $RA;
-    }
-  }
-  &[pos-at="bottom-left"] {
-    border-radius: 0 $RA 0 0;
-    > .ti-block > header {
-      border-radius: 0 $RA 0 0;
-    }
-  }
-  &[pos-at="bottom-right"] {
-    border-radius: $RA 0 0 0;
-    > .ti-block > header {
-      border-radius: $RA 0 0 0;
-    }
+
+  > footer {
+    border-radius: 0 0 var(--ti-modal-r-br, $RA) var(--ti-modal-r-bl, $RA);
   }
 }

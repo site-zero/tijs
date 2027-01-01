@@ -281,3 +281,139 @@ describe("TiAppModal mounted move/resize/keepName/icon menu", () => {
     expect(document.querySelector(".app-modal-wrapper")).toBeNull();
   });
 });
+
+describe("modal viewport edge radius and docked-edge resize rules", () => {
+  const apps: Array<ReturnType<typeof createApp>> = [];
+  const hosts: HTMLElement[] = [];
+
+  beforeEach(() => cleanTestStorage());
+  afterEach(() => {
+    while (apps.length) apps.pop()!.unmount();
+    while (hosts.length) hosts.pop()!.remove();
+    cleanTestStorage();
+  });
+
+  it("pure helpers compute touched edges, corner dock mapping and allowed resize dirs", async () => {
+    const {
+      canResizeInDir,
+      getInitialPositionEdges,
+      getTouchedEdgesFromBox,
+    } = await import("../../lib/_modal/modal-geometry");
+
+    const vp = { width: 1000, height: 800 };
+    expect(getTouchedEdgesFromBox({ left: 0, top: 100, width: 300, height: 200 }, vp)).toEqual({
+      left: true,
+      top: false,
+      right: false,
+      bottom: false,
+    });
+    expect(getInitialPositionEdges("left-top")).toEqual({
+      left: true,
+      top: true,
+      right: false,
+      bottom: false,
+    });
+    expect(getInitialPositionEdges("center")).toEqual({
+      left: false,
+      top: false,
+      right: false,
+      bottom: false,
+    });
+
+    const leftEdges = { left: true, right: false, top: false, bottom: false };
+    for (const d of ["w", "nw", "sw"] as const) {
+      expect(canResizeInDir(d, leftEdges)).toBe(false);
+    }
+    for (const d of ["e", "n", "s", "ne", "se"] as const) {
+      expect(canResizeInDir(d, leftEdges)).toBe(true);
+    }
+  });
+
+  function mountEdgeModal(props: Partial<AppModalInitProps>, baseRect: { left: number; top: number; width: number; height: number }) {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    hosts.push(host);
+    const app = createApp(TiAppModal, {
+      comType: "ModalTestBody",
+      width: "320px",
+      height: "240px",
+      returnValue: vi.fn(),
+      releaseDom: vi.fn(),
+      ...props,
+    } as AppModalInitProps);
+    apps.push(app);
+    app.mount(host);
+    const modalEl = host.querySelector(".ti-app-modal") as HTMLElement;
+    stubModalRect(modalEl, baseRect);
+    return { modalEl };
+  }
+
+  function dragHeader(modalEl: HTMLElement, fromX: number, fromY: number, dx: number, dy: number) {
+    const header = modalEl.querySelector(":scope > .ti-block > header") as HTMLElement;
+    header.dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true, clientX: fromX, clientY: fromY, button: 0 })
+    );
+    window.dispatchEvent(
+      new MouseEvent("pointermove", { bubbles: true, clientX: fromX + dx, clientY: fromY + dy })
+    );
+    window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+  }
+
+  it("position='left' hides left corner radius and west handles; dragging away restores them", async () => {
+    const { modalEl } = mountEdgeModal({ position: "left" }, { left: 0, top: 200, width: 320, height: 240 });
+    await nextTick();
+    await nextTick();
+
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-tl")).toBe("0px");
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-bl")).toBe("0px");
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-tr")).toContain("var(--ti-measure-r-b)");
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-br")).toContain("var(--ti-measure-r-b)");
+
+    const disabled = Array.from(modalEl.querySelectorAll(".modal-resize-handle.is-disabled")).map(
+      (el) => (el as HTMLElement).dataset.dir
+    );
+    expect(disabled.sort()).toEqual(["nw", "sw", "w"]);
+
+    // 从左边缘拖离（left 0 -> 200）
+    dragHeader(modalEl, 150, 210, 200, 30);
+    await nextTick();
+    expect(modalEl.style.left).toBe("200px");
+    expect(modalEl.querySelectorAll(".modal-resize-handle.is-disabled").length).toBe(0);
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-tl")).toContain("var(--ti-measure-r-b)");
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-bl")).toContain("var(--ti-measure-r-b)");
+  });
+
+  it("dragging into viewport corner removes all touching corners radius and disables adjacent handles", async () => {
+    const { modalEl } = mountEdgeModal({ position: "center" }, { left: 100, top: 100, width: 320, height: 240 });
+    await nextTick();
+    await nextTick();
+
+    // 初始居中：四角均有圆角、8 个句柄可用
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-tl")).toContain("var(--ti-measure-r-b)");
+    expect(modalEl.querySelectorAll(".modal-resize-handle.is-disabled").length).toBe(0);
+
+    // 拖到左上角贴边：left=0, top=0
+    dragHeader(modalEl, 150, 110, -100, -100);
+    await nextTick();
+    expect(modalEl.style.left).toBe("0px");
+    expect(modalEl.style.top).toBe("0px");
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-tl")).toBe("0px");
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-tr")).toBe("0px");
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-bl")).toBe("0px");
+    expect(modalEl.style.getPropertyValue("--ti-modal-r-br")).toContain("var(--ti-measure-r-b)");
+
+    const disabled = Array.from(modalEl.querySelectorAll(".modal-resize-handle.is-disabled")).map(
+      (el) => (el as HTMLElement).dataset.dir
+    );
+    expect(disabled.sort()).toEqual(["n", "ne", "nw", "sw", "w"]);
+
+    // 贴边句柄即便派发 pointerdown 也不会启动 resize
+    const west = modalEl.querySelector('.modal-resize-handle[data-dir="w"]') as HTMLElement;
+    west.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 0, clientY: 120, button: 0 }));
+    window.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientX: 80, clientY: 120 }));
+    window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    await nextTick();
+    expect(modalEl.style.width).toBe("320px");
+    expect(modalEl.style.left).toBe("0px");
+  });
+});

@@ -1427,7 +1427,8 @@ export type AppModalProps = CommonProps &
      */
     movable?: boolean;
     /**
-     * 是否支持边缘/角落缩放（8 向句柄），默认 `true`
+     * 是否支持边缘/角落缩放（8 向句柄），默认 `true`。
+     * 贴住视口边的边框（及相邻角）句柄会自动禁用；贴住视口边的角圆角为 0，脱离贴边后自动恢复。
      */
     resizable?: boolean;
     /**

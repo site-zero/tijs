@@ -38,6 +38,54 @@ export interface ViewportSize {
   height: number;
 }
 
+/** 弹窗当前贴住（含越出）视口四条边的状态 */
+export interface EdgeFlags {
+  left: boolean;
+  right: boolean;
+  top: boolean;
+  bottom: boolean;
+}
+
+/** 判定贴边的像素容差（兼容亚像素定位与 transform 过渡后的细小偏差） */
+export const VIEWPORT_EDGE_EPS_PX = 2;
+
+/** 按弹窗矩形与视口尺寸计算四边贴边状态 */
+export function getTouchedEdgesFromBox(
+  box: ModalBox,
+  viewport: ViewportSize,
+  eps: number = VIEWPORT_EDGE_EPS_PX
+): EdgeFlags {
+  return {
+    left: box.left <= eps,
+    top: box.top <= eps,
+    right: box.left + box.width >= viewport.width - eps,
+    bottom: box.top + box.height >= viewport.height - eps,
+  };
+}
+
+/** 未发生自定义拖动时，按 position 初始停靠推断四边贴边状态 */
+export function getInitialPositionEdges(position?: string): EdgeFlags {
+  const tokens = (position || "center").split("-");
+  return {
+    left: tokens.includes("left"),
+    right: tokens.includes("right"),
+    top: tokens.includes("top"),
+    bottom: tokens.includes("bottom"),
+  };
+}
+
+/**
+ * 某个方向的 resize 句柄是否可用：
+ * 只要句柄关联的任一条边贴住视口边，就不允许沿该方向拉伸（避免把贴边边框往屏幕里拽的怪异交互）。
+ */
+export function canResizeInDir(dir: ResizeDir, edges: EdgeFlags): boolean {
+  if (dir.includes("w") && edges.left) return false;
+  if (dir.includes("e") && edges.right) return false;
+  if (dir.includes("n") && edges.top) return false;
+  if (dir.includes("s") && edges.bottom) return false;
+  return true;
+}
+
 export const DEFAULT_MIN_WIDTH = 200;
 export const DEFAULT_MIN_HEIGHT = 125;
 
