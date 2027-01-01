@@ -475,6 +475,7 @@ export default {
   "renaming": "Renameing ...",
   "reset": "Reset",
   "reset-change": "Reset change",
+  "reset-position-and-size": "Reset position and size",
   "reset-data": "Reset data",
   "restore": "Restore",
   "revoke": "Revoke",

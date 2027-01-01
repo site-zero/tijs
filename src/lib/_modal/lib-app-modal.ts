@@ -1,39 +1,48 @@
-import _ from 'lodash';
-import { createApp } from 'vue';
-import { AppModalInitProps, AppModalProps, EleOptions } from '../../_type';
-import { Dom } from '../../core';
-import TiAppModal from './TiAppModal.vue';
+import _ from "lodash";
+import { createApp } from "vue";
+import { AppModalInitProps, AppModalProps, EleOptions } from "../../_type";
+import { Dom } from "../../core";
+import TiAppModal from "./TiAppModal.vue";
 
+/**
+ * 打开一个应用级模式对话框，返回关闭时携带的结果（取消/未带结果关闭为 undefined）。
+ * 同一实例的 returnValue 与 releaseDom 均幂等保护，避免重复关闭导致重复卸载或多次 resolve。
+ */
 export async function openAppModal(props: AppModalProps): Promise<any> {
-  // 创建对应的 mask 容器元素
-  let wrapperElment = {
-    tagName: 'div',
-    className: 'app-modal-wrapper',
+  const wrapperElment = {
+    tagName: "div",
+    className: "app-modal-wrapper",
     style: {
-      position: 'fixed',
+      position: "fixed",
       top: 0,
       left: 0,
     },
     $p: document.body,
   } as EleOptions;
-  let $gasket = Dom.createElement(wrapperElment);
+  const $gasket = Dom.createElement(wrapperElment);
 
-  return new Promise<any>((_resolve, _reject) => {
+  return new Promise<any>((_resolve) => {
+    let settled = false;
+    let released = false;
+
     function returnValue(re?: any) {
-      if (_.isUndefined(re)) {
-        _resolve(undefined);
-      } else {
-        let reo = _.cloneDeep(re);
-        _resolve(reo);
+      if (settled) {
+        return;
       }
+      settled = true;
+      _resolve(_.isUndefined(re) ? undefined : _.cloneDeep(re));
     }
+
     function releaseDom() {
+      if (released) {
+        return;
+      }
+      released = true;
       app.unmount();
       Dom.remove($gasket);
     }
 
-    // 使用 app 映射到元素
-    let app = createApp(TiAppModal, {
+    const app = createApp(TiAppModal, {
       ...props,
       returnValue,
       releaseDom,
