@@ -1,4 +1,5 @@
 import _ from "lodash";
+import { getCurrentInstance, onUnmounted } from "vue";
 import { computed, ref } from "vue";
 import { getAppTipsApi, TipBoxProps } from "../_tipbox";
 
@@ -59,6 +60,12 @@ export function useTipable() {
   //-----------------------------------------------------
   // 返回接口
   //-----------------------------------------------------
+  if (getCurrentInstance()) {
+    onUnmounted(() => {
+      deposeTip();
+    });
+  }
+
   return {
     TipDataConfig,
     registerTip,

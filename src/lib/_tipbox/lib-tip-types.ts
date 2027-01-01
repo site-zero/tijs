@@ -74,7 +74,8 @@ export type TipBoxProps = TipAspect & {
   modifier?: ModifierKey | ModifierKey[];
 
   /**
-   * Tip 延迟多长时间后显示，默认为 800ms, 如果指定了 modifier 则默认 0ms
+   * Tip 延迟多长时间后显示，默认 800ms；如果指定了 modifier 且未显式给 delay 则默认 0ms。
+   * 显式传入数字 delay 时始终以该值为准。
    */
   delay?: number;
 
