@@ -75,7 +75,7 @@
         inset: 0;
         margin: auto;
         width: unset;
-        font-size: calc(var(--box-fontsz) * 1.1);
+        font-size: 1.1em;
         transition:
           transform 0.6s,
           opacity 0.3s;
@@ -136,8 +136,8 @@
 .ti-input-num .part-spin {
   display: flex;
   flex-direction: column;
-  flex: 0 0 calc(var(--box-fontsz) * 1.8);
-  width: calc(var(--box-fontsz) * 1.8);
+  flex: 0 0 1.8em;
+  width: 1.8em;
   align-self: stretch;
   border-radius: 0;
   background-color: transparent;
@@ -163,7 +163,7 @@
     background-image: none;
     color: inherit;
     font-family: $f_fixed;
-    font-size: calc(var(--box-fontsz) * 0.85);
+    font-size: 0.85em;
     line-height: 1;
     cursor: pointer;
     @include flex-center;
@@ -188,8 +188,8 @@
 .ti-input-num .part-step-btn {
   -webkit-appearance: none;
   appearance: none;
-  flex: 0 0 calc(var(--box-fontsz) * 2.3);
-  width: calc(var(--box-fontsz) * 2.3);
+  flex: 0 0 2.8em;
+  width: 2.8em;
   align-self: stretch;
   padding: 0;
   margin: 0;
@@ -198,9 +198,14 @@
   background-color: transparent;
   background-image: none;
   color: inherit;
-  font-size: calc(var(--box-fontsz) * 0.9);
+  font-size: inherit;
   cursor: pointer;
   @include flex-center;
+
+  > i {
+    font-size: 0.65em;
+    line-height: 1;
+  }
 
   &.is-dec {
     border-right: 1px solid var(--ti-color-border-thin);
@@ -240,11 +245,11 @@
     color: var(--box-color-focus-text);
   }
 
-  // 滑杆轨道与圆形滑钮：明线 + 暗线凹槽 + 弹性微动效（尺寸随 --box-fontsz 缩放）
+  // 滑杆轨道与圆形滑钮：明线 + 暗线凹槽 + 弹性微动效（用纯 em 随数值 font-size 缩放）
   .part-slider {
     -webkit-appearance: none;
     appearance: none;
-    font-size: var(--box-fontsz);
+    font-size: inherit;
     background: transparent;
     outline: none;
     margin: 0;
@@ -323,14 +328,14 @@
       display: flex;
       align-items: center;
       width: 100%;
-      height: calc(var(--box-fontsz) * 1.5);
-      padding: 0 calc(var(--box-fontsz) * 0.83);
+      height: 1.5em;
+      padding: 0 0.8em;
       box-sizing: border-box;
       border-top: 1px solid var(--ti-color-border-thin);
     }
 
     .part-slider {
-      --track-h: max(3px, calc(var(--box-fontsz) * 0.3));
+      --track-h: max(3px, 0.3em);
       width: 100%;
       height: 1.333em;
     }
@@ -364,7 +369,7 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: calc(var(--box-fontsz) * 0.33);
+      padding: 0.33em;
       box-sizing: border-box;
       border: 1px solid var(--ti-color-border-thin);
       border-radius: var(--ti-measure-r-s);
@@ -373,7 +378,7 @@
     }
 
     .part-slider {
-      --track-w: max(1px, calc(var(--box-fontsz) * 0.14));
+      --track-w: max(1px, 0.12em);
       writing-mode: vertical-lr;
       direction: rtl;
       width: 1.5em;
