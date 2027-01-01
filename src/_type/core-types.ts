@@ -1422,6 +1422,19 @@ export type AppModalProps = CommonProps &
      * 本对话框销毁后（消失动画完成后）
      */
     leave?: () => void;
+    /**
+     * 是否支持拖动移动（拖顶部标题栏非交互区域），默认 `true`
+     */
+    movable?: boolean;
+    /**
+     * 是否支持边缘/角落缩放（8 向句柄），默认 `true`
+     */
+    resizable?: boolean;
+    /**
+     * 指定时记忆对话框的位置与大小，下次打开自动恢复。
+     * 直接使用 useKeep 存储（支持 `local:` / `session:` 前缀，未指定走 useKeep 默认），键带 `Ti-AppModal-` 前缀。
+     */
+    keepName?: string;
   };
 
 export type AppModalInitProps = AppModalProps & {

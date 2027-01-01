@@ -88,9 +88,19 @@ export async function demoAppModelBinding(api: AppModelApi) {
 
 - `convertResult` 在路径提取之前执行：配 `'select.checkedIds'` 时，`convertResult` 收到的是整个 `payload`，必须返回含 `checkedIds` 的对象（或能 `_.get` 出该路径的对象），不要只返回内层数组。
 - `string` 分支 `makeAppModelDataProps` 返回的是 `_.cloneDeep` 后的副本；数组/映射分支是 `_.get` 引用。若结果含大对象或函数引用，注意两者差异。
-- 自定义 `handleBlocks` 在 `TiAppModal.vue:160` 后合并进 `modListeners`，键名与 `model.event` 相同时会覆盖自动生成的写回 handler；同时这些 handler 也会经 `onBlockEvent` 以 `(api, data)` 调用，因此写 `handleBlocks` 函数时应按 `(api, payload)` 两个参数声明。
-- `TiBlock` 只负责把子块事件通过适配转发成 `happen`；未列入 `BlockEmitAdaptors` 的事件名不会出现在 `@happen` 里（见 `use-emit-adaptor.md` 与 `TiAppModal.vue:176-188`）。
+- 自定义 `handleBlocks` 在 `TiAppModal.vue` 后合并进 `modListeners`，键名与 `model.event` 相同时会覆盖自动生成的写回 handler；同时这些 handler 也会经 `onBlockEvent` 以 `(api, data)` 调用，因此写 `handleBlocks` 函数时应按 `(api, payload)` 两个参数声明。
+- `TiBlock` 只负责把子块事件通过适配转发成 `happen`；未列入 `BlockEmitAdaptors` 的事件名不会出现在 `@happen` 里（见 `use-emit-adaptor.md` 与 `TiAppModal.vue`）。
 - 所有内置异步 handler 都不吞异常：`convertResult`/`setResult`/`assignResult` 抛错会使返回的 Promise reject，由调用链处理。
+
+## `AppModalProps` 移动、缩放、keepName 记忆与图标菜单
+
+`TiAppModal`（`openAppModal`、`Alert`/`Confirm`/`Prompt` 及所有走 `openAppModal` 的内部弹窗均包含）默认支持位置移动与尺寸缩放：
+
+- **`movable?: boolean`（默认 `true`）**：拖顶部标题栏非交互区域移动（排除左上角图标、标题栏 ActionBar 按钮及表单控件）。基于原生 Pointer Events 实现，不使用 `useDragging`；用户真正移动后弹窗从遮罩 flex 定位切换为视口 `fixed` 像素定位，并保持水平至少露出 80px、标题栏不飞出视口。
+- **`resizable?: boolean`（默认 `true`）**：弹窗边缘/四角共 8 个方向句柄缩放（在 `TiAppModal` 内部实现，不修改 `TiBlock` API），尊重 `minWidth`/`minHeight`/`maxWidth`/`maxHeight` 约束，西/北边缘缩放时对侧边缘保持锚定。
+- **`keepName?: string`**：指定后按 `useKeep` 持久化 `{ left, top, width, height }`（拖动/缩放结束时写入一次；`local:` / `session:` 前缀透传给 `useKeep`，存储键统一带 `Ti-AppModal-` 前缀）。下次打开命中记录时覆盖 `width/height/left/top` 并做当前视口内夹取。
+- **左上角图标菜单**：当弹窗有图标（`icon`）时，鼠标悬停（或点击）标题栏 `.as-icon` 弹出 hover 菜单，仅一项「重置位置和大小」（i18n 键 `reset-position-and-size`）。无论是否传 `keepName` 都提供；点击后恢复 props 声明的初始宽高与原 `position` 布局、清除 `keepName` 存储记录，后续再次拖动/缩放时才重新记忆。
+- 纯几何计算见 `src/lib/_modal/modal-geometry.ts`（`moveModalBox` / `resizeModalBox` / `fitModalBoxToViewport`），持久化封装见 `src/lib/_modal/modal-keep.ts`。
 
 ## 延伸阅读
 

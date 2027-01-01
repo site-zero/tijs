@@ -472,6 +472,7 @@ export default {
   "renaming": "正在重命名...",
   "reset": "重置",
   "reset-change": "撤销修改",
+  "reset-position-and-size": "重置位置和大小",
   "reset-data": "重置数据",
   "restore": "恢复",
   "revoke": "撤销",

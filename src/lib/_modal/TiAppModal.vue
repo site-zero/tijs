@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import _ from "lodash";
-  import { computed, onUnmounted, provide, ref } from "vue";
+  import { computed, onMounted, onUnmounted, provide, ref } from "vue";
   import {
     ActionBarItem,
     AppModalInitProps,
@@ -12,14 +12,13 @@
     EmitAdaptor,
     Vars,
   } from "../../_type";
-  import { CssUtils } from "../../core";
-  import {
+  import { CssUtils, I18n } from "../../core";
+  import type {
     ActionBarEvent,
-    Alert,
     BlockEvent,
     BlockProps,
-    TiActionBar,
-    TiBlock,
+  } from "../../lib";
+  import {
     createAppBus,
     getAppModelListenEvents,
     makeAppModelDataProps,
@@ -27,14 +26,23 @@
     positionToTransName,
     watchAppResize,
   } from "../../lib";
-
-  const debug = false;
-  //
-  // Global Bus
-  //
-  let bus = createAppBus(onUnmounted);
-  provide(BUS_KEY, bus);
-  watchAppResize(bus);
+  import TiBlock from "../../lib/shelf/block/TiBlock.vue";
+  import TiActionBar from "../../lib/action/actionbar/TiActionBar.vue";
+  import { Alert } from "./support/lib-app-alert";
+  import {
+    DEFAULT_MIN_HEIGHT,
+    DEFAULT_MIN_WIDTH,
+    MODAL_RESIZE_DIRS,
+    ModalBox,
+    ResizeDir,
+    SizeLimits,
+    ViewportSize,
+    fitModalBoxToViewport,
+    moveModalBox,
+    resizeModalBox,
+    toPxLimit,
+  } from "./modal-geometry";
+  import { makeModalKeep } from "./modal-keep";
 
   const props = withDefaults(defineProps<AppModalInitProps>(), {
     position: "center",
@@ -43,7 +51,18 @@
     minWidth: "200px",
     minHeight: "125px",
     showMask: true,
+    // Boolean props 显式默认 true，避免 Vue 对未传 boolean 默认转 false
+    movable: true,
+    resizable: true,
+    showCloser: true,
   });
+
+  //---------------------------------------------------------
+  // Global Bus（保持原有弹窗子树事件总线行为）
+  //---------------------------------------------------------
+  let bus = createAppBus(onUnmounted);
+  provide(BUS_KEY, bus);
+  watchAppResize(bus);
 
   const model: AppModelBinding = props.model || {
     event: "change",
@@ -52,22 +71,335 @@
 
   const _result = ref<any>(props.result);
   const _isdead = ref(false);
+  let _closeStarted = false;
   const _close_callback = [] as Callback[];
-  /**
-   * 通过 ModalApi 暴露出去后，可以通过 updateComConf 来设置
-   * 以便动态更新控件
-   */
   const _cus_com_conf = ref<Vars>({});
 
+  //---------------------------------------------------------
+  // 位置/大小几何状态与 keepName 持久化
+  //---------------------------------------------------------
+  const modalEl = ref<HTMLElement | null>(null);
+  const iconMenuEl = ref<HTMLElement | null>(null);
+  const _customBox = ref<ModalBox | null>(null);
+  const modalKeep = makeModalKeep(props.keepName);
+
+  const isMovable = computed(() => props.movable !== false);
+  const isResizable = computed(() => props.resizable !== false);
+
+  function getViewport(): ViewportSize {
+    if (typeof window === "undefined") {
+      return { width: 1024, height: 768 };
+    }
+    return {
+      width: window.innerWidth || document.documentElement.clientWidth || 1024,
+      height: window.innerHeight || document.documentElement.clientHeight || 768,
+    };
+  }
+
+  function measureLimits(): SizeLimits {
+    const minWFallback = toPxLimit(props.minWidth, DEFAULT_MIN_WIDTH);
+    const minHFallback = toPxLimit(props.minHeight, DEFAULT_MIN_HEIGHT);
+    let minWidth = minWFallback;
+    let minHeight = minHFallback;
+    let maxWidth = toPxLimit(props.maxWidth, Infinity);
+    let maxHeight = toPxLimit(props.maxHeight, Infinity);
+
+    const el = modalEl.value;
+    if (el && typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
+      const cs = window.getComputedStyle(el);
+      minWidth = toPxLimit(cs.minWidth, minWidth);
+      minHeight = toPxLimit(cs.minHeight, minHeight);
+      maxWidth = toPxLimit(cs.maxWidth, maxWidth);
+      maxHeight = toPxLimit(cs.maxHeight, maxHeight);
+    }
+
+    const vp = getViewport();
+    // 缩放的最大尺寸不超过当前视口（min 大于视口时以 min 为准）
+    maxWidth = Math.max(minWidth, Math.min(maxWidth, vp.width));
+    maxHeight = Math.max(minHeight, Math.min(maxHeight, vp.height));
+    return { minWidth, minHeight, maxWidth, maxHeight };
+  }
+
+  // 打开时命中 keepName 记忆则同步恢复（首帧渲染即生效，不闪动）
+  if (modalKeep && typeof window !== "undefined") {
+    const saved = modalKeep.loadBox();
+    if (saved) {
+      _customBox.value = fitModalBoxToViewport(saved, getViewport(), measureLimits());
+    }
+  }
+
+  function measureCurrentBox(): ModalBox {
+    const el = modalEl.value;
+    const rect = el ? el.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
+    return {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width > 0 ? rect.width : toPxLimit(props.width, 320),
+      height: rect.height > 0 ? rect.height : toPxLimit(props.height, 240),
+    };
+  }
+
+  //---------------------------------------------------------
+  // Pointer Events 拖动/缩放（原生实现，不使用 useDragging）
+  //---------------------------------------------------------
+  type StopGesture = () => void;
+  let _activeStop: StopGesture | undefined;
+  let _activeChanged = false;
+
+  function trackWindowPointer(
+    onMove: (ev: PointerEvent | MouseEvent) => void,
+    onEnd: () => void,
+    pointerId?: number
+  ) {
+    _activeStop?.();
+    _activeChanged = false;
+
+    const handleMove = (e: Event) => {
+      const pe = e as PointerEvent;
+      if (pointerId !== undefined && pe.pointerId !== undefined && pe.pointerId !== pointerId) {
+        return;
+      }
+      onMove(pe);
+    };
+    const cleanup = () => {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleUp);
+      if (_activeStop === cleanup) {
+        _activeStop = undefined;
+      }
+    };
+    const handleUp = (e: Event) => {
+      const pe = e as PointerEvent;
+      if (pointerId !== undefined && pe.pointerId !== undefined && pe.pointerId !== pointerId) {
+        return;
+      }
+      cleanup();
+      onEnd();
+    };
+
+    _activeStop = cleanup;
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
+  }
+
+  function persistGeometryIfChanged(changed: boolean) {
+    if (changed && _customBox.value) {
+      modalKeep?.saveBox(_customBox.value);
+    }
+  }
+
+  const NO_DRAG_SELECTOR =
+    ".as-icon, .ti-action-bar, button, a, input, select, textarea, .modal-icon-menu, .modal-resize-handle";
+
+  function onModalPointerDown(ev: MouseEvent) {
+    bringToFront();
+    if (!isMovable.value || ev.button !== 0) {
+      return;
+    }
+    const target = ev.target as HTMLElement | null;
+    const boxEl = modalEl.value;
+    if (!target || !boxEl) {
+      return;
+    }
+
+    // 拖动把手仅在本弹窗顶层 TiBlock 的 header 非交互区（排除嵌套子组件 header）
+    const headerEl = boxEl.querySelector(":scope > .ti-block > header") as HTMLElement | null;
+    if (!headerEl || !headerEl.contains(target)) {
+      return;
+    }
+    if (target.closest(NO_DRAG_SELECTOR)) {
+      return;
+    }
+
+    ev.preventDefault();
+    const startPointer = { x: ev.clientX, y: ev.clientY };
+    const startBox = measureCurrentBox();
+    const headerHeight = headerEl.getBoundingClientRect().height || 40;
+    const pid = (ev as PointerEvent).pointerId;
+
+    trackWindowPointer(
+      (pe) => {
+        const dx = pe.clientX - startPointer.x;
+        const dy = pe.clientY - startPointer.y;
+        if (dx === 0 && dy === 0 && !_customBox.value) {
+          return;
+        }
+        _activeChanged = true;
+        _customBox.value = moveModalBox(startBox, dx, dy, getViewport(), headerHeight);
+      },
+      () => {
+        persistGeometryIfChanged(_activeChanged);
+      },
+      pid
+    );
+  }
+
+  function onResizePointerDown(dir: ResizeDir, ev: MouseEvent) {
+    bringToFront();
+    if (!isResizable.value || ev.button !== 0) {
+      return;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+
+    const startPointer = { x: ev.clientX, y: ev.clientY };
+    const startBox = measureCurrentBox();
+    const limits = measureLimits();
+    const pid = (ev as PointerEvent).pointerId;
+
+    trackWindowPointer(
+      (pe) => {
+        const dx = pe.clientX - startPointer.x;
+        const dy = pe.clientY - startPointer.y;
+        if (dx === 0 && dy === 0 && !_customBox.value) {
+          return;
+        }
+        _activeChanged = true;
+        _customBox.value = resizeModalBox(startBox, dir, dx, dy, limits);
+      },
+      () => {
+        persistGeometryIfChanged(_activeChanged);
+      },
+      pid
+    );
+  }
+
+  function bringToFront() {
+    const wrapper = modalEl.value?.closest(".app-modal-wrapper") as HTMLElement | null;
+    if (!wrapper || typeof document === "undefined") {
+      return;
+    }
+    const all = Array.from(document.querySelectorAll(".app-modal-wrapper"));
+    if (all.length < 2 || typeof window === "undefined") {
+      return;
+    }
+    let maxZ = 0;
+    let myZ = 0;
+    for (const el of all) {
+      const z = parseInt(window.getComputedStyle(el).zIndex || "", 10);
+      if (Number.isFinite(z)) {
+        maxZ = Math.max(maxZ, z);
+        if (el === wrapper) myZ = z;
+      }
+    }
+    if (myZ <= maxZ) {
+      wrapper.style.zIndex = String(maxZ + 1);
+    }
+  }
+
+  function onWindowResize() {
+    if (_customBox.value) {
+      _customBox.value = fitModalBoxToViewport(_customBox.value, getViewport(), measureLimits());
+    }
+  }
+
+  //---------------------------------------------------------
+  // 左上角图标 hover/click 菜单：重置位置和大小
+  //---------------------------------------------------------
+  const _iconMenuShow = ref(false);
+  const _iconMenuPos = ref({ left: 8, top: 36 });
+  let _iconMenuTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const resetMenuText = computed(() => I18n.text("i18n:reset-position-and-size"));
+
+  function getModalIconEl(): HTMLElement | null {
+    return (modalEl.value?.querySelector(":scope > .ti-block > header .as-icon") as HTMLElement | null) || null;
+  }
+
+  function cancelIconMenuHide() {
+    if (_iconMenuTimer !== undefined) {
+      clearTimeout(_iconMenuTimer);
+      _iconMenuTimer = undefined;
+    }
+  }
+
+  function closeIconMenu() {
+    cancelIconMenuHide();
+    _iconMenuShow.value = false;
+  }
+
+  function scheduleIconMenuHide(delayMs = 250) {
+    cancelIconMenuHide();
+    _iconMenuTimer = setTimeout(() => {
+      _iconMenuTimer = undefined;
+      _iconMenuShow.value = false;
+    }, delayMs);
+  }
+
+  function openIconMenu() {
+    const iconEl = getModalIconEl();
+    const boxEl = modalEl.value;
+    if (!iconEl || !boxEl) return;
+    const ir = iconEl.getBoundingClientRect();
+    const mr = boxEl.getBoundingClientRect();
+    _iconMenuPos.value =
+      mr.width > 0 || ir.left || ir.top
+        ? { left: Math.round(ir.left - mr.left), top: Math.round(ir.bottom - mr.top + 4) }
+        : { left: 8, top: 36 };
+    cancelIconMenuHide();
+    _iconMenuShow.value = true;
+  }
+
+  function resetModalGeometry() {
+    modalKeep?.remove();
+    _customBox.value = null;
+    closeIconMenu();
+  }
+
+  function onRootMouseOver(ev: MouseEvent) {
+    const iconEl = getModalIconEl();
+    const target = ev.target as Node | null;
+    if (iconEl && target && iconEl.contains(target)) {
+      openIconMenu();
+    }
+  }
+
+  function onRootMouseOut(ev: MouseEvent) {
+    const iconEl = getModalIconEl();
+    const target = ev.target as Node | null;
+    const to = ev.relatedTarget as Node | null;
+    if (!iconEl || !target || !iconEl.contains(target)) {
+      return;
+    }
+    const intoMenu = !!(to && iconMenuEl.value && iconMenuEl.value.contains(to));
+    if (!iconEl.contains(to) && !intoMenu) {
+      scheduleIconMenuHide();
+    }
+  }
+
+  function onIconMenuMouseEnter() {
+    cancelIconMenuHide();
+  }
+
+  function onIconMenuMouseLeave(ev: MouseEvent) {
+    const iconEl = getModalIconEl();
+    const to = ev.relatedTarget as Node | null;
+    if (!iconEl || !to || !iconEl.contains(to)) {
+      scheduleIconMenuHide();
+    }
+  }
+
+  function onWindowClickForMenu(ev: MouseEvent) {
+    if (!_iconMenuShow.value) return;
+    const target = ev.target as Node | null;
+    if (!target) return;
+    const iconEl = getModalIconEl();
+    if ((iconMenuEl.value && iconMenuEl.value.contains(target)) || (iconEl && iconEl.contains(target))) {
+      return;
+    }
+    closeIconMenu();
+  }
+
+  //---------------------------------------------------------
+  // 原有 props 绑定 / 模型事件 / Action 处理
+  //---------------------------------------------------------
   const BodyComConf = computed(() => {
     let comConf = _.cloneDeep(props.comConf ?? {});
     _.assign(comConf, _cus_com_conf.value);
-    // 绑定输入数据
     if (model.data) {
-      _.assign(
-        comConf,
-        makeAppModelDataProps(model.data, () => _result.value)
-      );
+      _.assign(comConf, makeAppModelDataProps(model.data, () => _result.value));
     }
     return comConf;
   });
@@ -116,24 +448,27 @@
       "mainStyle",
       "comType"
     );
+    // 保证顶层 header 始终渲染（无图标无标题的弹窗也有拖动把手与关闭按钮容器）
+    conf.headClass = [props.headClass, "ti-modal-head"].filter(Boolean).join(" ");
     conf.overflowMode = "fit";
     conf.className = ["fit-parent"];
     if (props.type) {
       conf.className.push(`is-${props.type}`);
     }
-    conf.actions = [
-      {
-        icon: "zmdi-close",
-        className: { "hover-rotate": true, "bg-transparent": true },
-        action: () => _do_close_modal(false),
-      },
-    ];
+    conf.actions =
+      props.showCloser !== false
+        ? [
+            {
+              icon: "zmdi-close",
+              className: { "hover-rotate": true, "bg-transparent": true },
+              action: () => _do_close_modal(false),
+            },
+          ]
+        : [];
     return conf;
   });
 
-  // 监控控件的事件以便更新 result
   const Listeners = computed(() => {
-    // Model 模块需要监听的事件
     let modListeners = makeAppModelEventListeners({
       COM_TYPE: "TiAppModal",
       bindingEvent: model?.event,
@@ -155,18 +490,14 @@
       },
     });
 
-    // 处理自定义控件监听事件
     if (props.handleBlocks) {
       _.assign(modListeners, props.handleBlocks);
     }
-
-    // 返回监听列表
     return modListeners;
   });
 
   function onBlockEvent(event: BlockEvent) {
     let { eventName, data } = event;
-    // console.log("onBlockEvent", eventName, data);
     let handler = Listeners.value[eventName];
     if (handler) {
       handler(ModalApi.value, data);
@@ -212,79 +543,93 @@
     return list;
   });
 
-  const hasModalLeftActions = computed(() => {
-    return !_.isEmpty(props.actions);
-  });
-
-  const hasModalRightActions = computed(() => {
-    return !_.isEmpty(ModalRightActions.value);
-  });
+  const hasModalLeftActions = computed(() => !_.isEmpty(props.actions));
+  const hasModalRightActions = computed(() => !_.isEmpty(ModalRightActions.value));
 
   const ModalClass = computed(() =>
     CssUtils.mergeClassName(props.className, `is-${props.type}`, {
       "show-footer": hasModalRightActions.value,
+      "is-movable": isMovable.value,
+      "is-resizable": isResizable.value,
     })
   );
+
   const ModalStyle = computed(() => {
-    let style = _.pick(
-      props,
-      "width",
-      "height",
-      "maxWidth",
-      "maxHeight",
-      "minWidth",
-      "minHeight",
-      "left",
-      "right",
-      "top",
-      "bottom",
-      "overflow"
+    const base = CssUtils.toStyle(
+      _.pick(
+        props,
+        "width",
+        "height",
+        "maxWidth",
+        "maxHeight",
+        "minWidth",
+        "minHeight",
+        "left",
+        "right",
+        "top",
+        "bottom",
+        "overflow"
+      )
     );
-    return CssUtils.toStyle(style);
+    if (!_customBox.value) {
+      return base;
+    }
+    const b = _customBox.value;
+    return _.assign({}, base, {
+      position: "fixed",
+      left: `${b.left}px`,
+      top: `${b.top}px`,
+      width: `${b.width}px`,
+      height: `${b.height}px`,
+      right: "auto",
+      bottom: "auto",
+    });
   });
 
-  function _do_close_modal(withResult?: boolean) {
-    if (debug) {
-      console.log(
-        `_do_close_modal(withResult=${withResult})`,
-        `_result="${_result.value}"::`,
-        _result.value
-      );
+  function runCloseCallbacks() {
+    for (const cb of _close_callback.splice(0)) {
+      try {
+        cb();
+      } catch (e) {
+        console.warn("[TiAppModal] onClose callback failed:", e);
+      }
     }
+  }
 
-    if (withResult) {
-      // 这里需要延迟一下，因为要等待 TiForm 这样的控件的更新
-      // TODO: 需要思考一下，可以等待，但是动画可以马上绘制
-      //console.log("!!!_do_close_modal: withResult, delay 500ms to return value");
-      const __do_close = () => {
+  function _do_close_modal(withResult?: boolean) {
+    if (_closeStarted || _isdead.value) {
+      return;
+    }
+    _closeStarted = true;
+    closeIconMenu();
+
+    const finishClose = (passResult: boolean) => {
+      runCloseCallbacks();
+      _.delay(() => {
+        _isdead.value = true;
+        props.returnValue(passResult ? _result.value : undefined);
         _.delay(() => {
-          _isdead.value = true;
-          props.returnValue(_result.value);
-          _.delay(() => {
-            props.releaseDom();
-          }, 500);
-        }, 0);
-      };
+          props.releaseDom();
+        }, 500);
+      }, 0);
+    };
 
-      // 条件关闭
-      if (props.beforeClose) {
-        props.beforeClose(ModalApi.value).then((canClose) => {
+    if (withResult && props.beforeClose) {
+      props
+        .beforeClose(ModalApi.value)
+        .then((canClose) => {
           if (!canClose) {
+            _closeStarted = false;
             return;
           }
-          __do_close();
+          finishClose(true);
+        })
+        .catch((err) => {
+          _closeStarted = false;
+          console.warn("[TiAppModal] beforeClose rejected:", err);
         });
-      }
-      // 无条件关闭
-      else {
-        __do_close();
-      }
     } else {
-      _isdead.value = true;
-      props.returnValue(undefined);
-      _.delay(() => {
-        props.releaseDom();
-      }, 500);
+      finishClose(!!withResult);
     }
   }
 
@@ -317,22 +662,41 @@
     let handler = actions[name];
     if (_.isFunction(handler)) {
       handler(ModalApi.value, payload);
-    }
-    // 警告一下
-    else {
+    } else {
       Alert(`Fail to handle action [${name}]`, { type: "warn" });
     }
   }
 
   function onClickMask() {
+    closeIconMenu();
     if (props.clickMaskToClose) {
+      _do_close_modal(false);
+    }
+  }
+
+  function onModalClick(ev: MouseEvent) {
+    ev.stopPropagation();
+    const iconEl = getModalIconEl();
+    const target = ev.target as Node | null;
+    if (iconEl && target && iconEl.contains(target)) {
+      if (_iconMenuShow.value) {
+        closeIconMenu();
+      } else {
+        openIconMenu();
+      }
+    } else if (_iconMenuShow.value && (!iconMenuEl.value || !iconMenuEl.value.contains(target!))) {
+      closeIconMenu();
+    }
+  }
+
+  function onKeyDown(ev: KeyboardEvent) {
+    if (props.escToClose && ev.key === "Escape") {
       _do_close_modal(false);
     }
   }
 
   function onAfterAppear() {
     if (props.appear) {
-      //console.log('ModalApi.value', ModalApi.value);
       props.appear(ModalApi.value);
     }
   }
@@ -342,6 +706,20 @@
       props.leave();
     }
   }
+
+  onMounted(() => {
+    window.addEventListener("resize", onWindowResize);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("mousedown", onWindowClickForMenu, true);
+  });
+
+  onUnmounted(() => {
+    _activeStop?.();
+    cancelIconMenuHide();
+    window.removeEventListener("resize", onWindowResize);
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("mousedown", onWindowClickForMenu, true);
+  });
 </script>
 <template>
   <Transition
@@ -355,20 +733,21 @@
       :modal-at="props.position"
       @click.left="onClickMask"
       v-if="!_isdead">
-      <!-------------------------------->
       <div
+        ref="modalEl"
         class="ti-app-modal trans-box"
         :class="ModalClass"
         :style="ModalStyle"
         :pos-at="props.position"
-        @click.stop>
-        <!------------------------------>
+        @pointerdown="onModalPointerDown"
+        @mouseover="onRootMouseOver"
+        @mouseout="onRootMouseOut"
+        @click="onModalClick">
         <TiBlock
           v-bind="BlockConfig"
           :com-conf="BodyComConf"
           :events="BlockEmitAdaptors"
           @happen="onBlockEvent" />
-        <!------------------------------>
         <footer v-if="hasModalLeftActions || hasModalRightActions">
           <div class="at-left" v-if="hasModalLeftActions && props.actions">
             <TiActionBar
@@ -386,7 +765,27 @@
               @fire="onActionFire" />
           </div>
         </footer>
-        <!------------------------------>
+        <!------------ 8 向 resize 句柄 ------------>
+        <template v-if="isResizable">
+          <div
+            v-for="dir in MODAL_RESIZE_DIRS"
+            :key="dir"
+            class="modal-resize-handle"
+            :class="'dir-' + dir"
+            :data-dir="dir"
+            @pointerdown.stop="onResizePointerDown(dir, $event)"></div>
+        </template>
+        <!------------ 图标 hover 菜单 ------------>
+        <div
+          v-if="_iconMenuShow"
+          ref="iconMenuEl"
+          class="modal-icon-menu"
+          :style="{ left: _iconMenuPos.left + 'px', top: _iconMenuPos.top + 'px' }"
+          @mouseenter="onIconMenuMouseEnter"
+          @mouseleave="onIconMenuMouseLeave"
+          @click.stop>
+          <div class="modal-icon-menu-item" @click="resetModalGeometry">{{ resetMenuText }}</div>
+        </div>
       </div>
       <!--------<.ti-app-modal>--------->
     </div>
