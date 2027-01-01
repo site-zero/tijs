@@ -1,0 +1,4 @@
+# Generated group/meta files must stay LF so sync-com-groups --check is stable on Windows.
+src/core/com-metas.ts text eol=lf
+src/core/load-mode.ts text eol=lf
+src/runtime/groups/*.ts text eol=lf
