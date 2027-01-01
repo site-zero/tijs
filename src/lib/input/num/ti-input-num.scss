@@ -188,8 +188,8 @@
 .ti-input-num .part-step-btn {
   -webkit-appearance: none;
   appearance: none;
-  flex: 0 0 2.8em;
-  width: 2.8em;
+  flex: 0 0 2em;
+  width: 2em;
   align-self: stretch;
   padding: 0;
   margin: 0;
@@ -198,7 +198,7 @@
   background-color: transparent;
   background-image: none;
   color: inherit;
-  font-size: inherit;
+  font-size: 0.8em;
   cursor: pointer;
   @include flex-center;
 
