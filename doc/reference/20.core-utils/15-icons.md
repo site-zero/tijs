@@ -21,7 +21,7 @@ status: done
 ### 解析与 HTML 渲染
 
 - **`toIconObj(input?, dft?)`**：唯一归一化解析器，永远返回具体 `IconObj`（非空 `value`）；`input` 无法解析时依次回退 `dft`、逻辑键 `@default`、内置兜底字体 `zmdi-cake`。
-- **`iconHtml(input?, options?)`**：输出图标 HTML 字符串；`options` 支持 `dft`、`style`（覆盖同名内联样式）与 `className`。
+- **`iconHtml(input?, options?)`**：输出图标 HTML 字符串（`font` 输出 `<i>`、`emoji`/内联 `svg` 输出 `<span>`、`image` 或链接 `svg` 输出 `<img>`）；`options` 支持 `dft`、`style`（覆盖同名内联样式）与 `className`。TiJS 内部 `v-html` 图标槽（`TiInput`/`TiInputBox3`、`TiInputCombo`、`TiLabel` 的 `.icon-part`）已按直接子元素（而非固定 `<i>` 标签）做绝对定位叠放与悬停切换，因此把这些控件图标对应的逻辑键覆盖成 SVG/emoji/图片均可正常显示与切换；业务自定义 `v-html` 容器写 CSS 时也不应假定子节点一定是 `i` 标签。
 - **`toFontClass(value)`**：字体表达式转 `<i>` 的 class 字符串。
 - **`toIconSrc(icon)`**：取 `image` / `svg` 图标的 `<img src>` 地址（处理裸 base64 补 `data:image/png;base64,` 头）。
 - **`isEmojiText(value)`**：判断字符串是否为纯 emoji（基于 Unicode `Extended_Pictographic`、旗帜区段与 ZWJ/变体序列）。
