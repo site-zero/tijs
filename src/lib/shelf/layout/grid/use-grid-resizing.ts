@@ -7,6 +7,10 @@ import {
   GridResizingState,
   LayoutGridKeepFeature,
 } from './ti-layout-grid-types';
+import {
+  isFlexibleTrack,
+  splitGridTracks,
+} from './grid-tracks';
 import { keepSizesState } from './use-grid-keep';
 
 type ResizeMeasure = {
@@ -82,7 +86,7 @@ function getGridMeasure(bar: LayoutBar, $grid: HTMLElement): ResizeMeasure {
 
   // 返回手机的尺寸信息
   return {
-    tracks: Str.splitIgnoreBlank(trk, /\s+/g),
+    tracks: splitGridTracks(trk),
     template: _.map(Str.splitIgnoreBlank(tmp, /\s+/), (v) =>
       toPixel(v)
     ) as number[],
@@ -186,19 +190,19 @@ const Moving = {
   },
 };
 
-function toTrackSize(ns: number[], mea: ResizeMeasure) {
+export function toTrackSize(ns: number[], mea: ResizeMeasure) {
   let { gap, tracks } = mea;
   let tota = _.sum(ns) + Math.max(0, ns.length - 1) * gap;
   let re = [];
   for (let i = 0; i < ns.length; i++) {
     // 对于 auto/1fr 等，采用原来的值
     let track = tracks[i];
-    if (/^(auto|\d+fr)$/.test(track) && i == mea.taIndex) {
-      re.push(track);
+    if (i == mea.taIndex && isFlexibleTrack(track)) {
+      re.push(track!);
       continue;
     }
     // 绝对像素的，就采用像素
-    if (/(px|rem|em)$/.test(track)) {
+    if (track && /(px|rem|em)$/.test(track)) {
       re.push(`${ns[i]}px`);
       continue;
     }

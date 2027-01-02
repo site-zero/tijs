@@ -1,11 +1,12 @@
 <script lang="ts" setup>
   import _ from "lodash";
-  import {
-    Ref,
-    computed,
-    onMounted,
-    onUnmounted,
-    reactive,
+import {
+  Ref,
+  computed,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  reactive,
     ref,
     useTemplateRef,
     watch,
@@ -200,6 +201,32 @@
     () => [props.keepShown, props.keepSizes],
     () => {
       loadAllState(props, state, Keep.value);
+    }
+  );
+  // 持久化的行列尺寸若在当前容器里已经超出（典型场景：在宽窗口拖过分隔条，
+  // 保存了“固定 px + 按旧总宽算出的百分比”，窗口变窄后两列相加超过 100%），
+  // 网格会被撑到容器外并被裁切。此时丢弃该持久化状态，回到默认布局。
+  watch(
+    () => [state.columns.join(" "), _viewport.size.width],
+    async () => {
+      await nextTick();
+      let el = $main.value;
+      if (!el || !state.columns || state.columns.length == 0) {
+        return;
+      }
+      let cs = getComputedStyle(el);
+      let cols = _.map(
+        _.filter(cs.gridTemplateColumns.split(/\s+/), Boolean),
+        (v) => CssUtils.toPixel(v)
+      );
+      if (cols.length == 0 || _.some(cols, (v) => !Number.isFinite(v))) {
+        return;
+      }
+      let gap = parseFloat(cs.columnGap) || 0;
+      let total = _.sum(cols) + Math.max(0, cols.length - 1) * gap;
+      if (total > el.clientWidth + 1) {
+        resetSizeState(state, Keep.value);
+      }
     }
   );
   watch(
