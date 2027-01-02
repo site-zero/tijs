@@ -429,19 +429,19 @@ export default {
   "org-choose": "Choose Organization",
   "others": "Others",
   "paging-change-pgsz":
-    "Current page contains ${pageSize} records maximumly, you want to change it to：",
+    "Current page size is ${pageSize} records. Enter a new page size:",
   "paging-change-pgsz-invalid":
-    "Page size must be integer, and great than 0, but ... -_-!",
+    "Page size must be a positive integer.",
   "paging-change-pn":
-    "Current page number is ${pageNumber}, please enter number between 1 to ${pageCount}:",
+    "Current page is ${pageNumber}. Enter a page number between 1 and ${pageCount}:",
   "paging-change-pn-invalid":
-    "Page number must be integer, and must between 1 to ${pageCount}",
+    "Page number must be an integer between 1 and ${pageCount}.",
   "paging-first": "First",
   "paging-last": "Last",
   "paging-next": "Next",
   "paging-prev": "Prev",
   "paging-brief":
-    "Total ${pageCount} pages, ${totalCount} records，current ${count}/${pageSize}",
+    "Page ${pageNumber} of ${pageCount}, ${totalCount} records, ${count}/${pageSize} on this page",
   "params": "Params",
   "passwd": "Password",
   "passwd-reset": "Reset password",

@@ -7,6 +7,8 @@ import type { ComGroup } from "../../../core/load-mode";
 
 export const en_us = {
   "com-name": "Drop Tag",
+  "example-only-icon": "Icon Only",
+  "example-with-tip": "With Tip",
 };
 export const zh_cn = {
   "com-name": "下拉标签",

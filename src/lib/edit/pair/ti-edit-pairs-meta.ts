@@ -7,6 +7,8 @@ import type { ComGroup } from "../../../core/load-mode";
 export const COM_TYPE = "TiEditPairs";
 export const en_us = {
   "com-name": "EditPairs",
+  "example-groups": "Groups",
+  "example-tabs": "Tabs",
 };
 export const zh_cn = {
   "com-name": "名值对编辑",

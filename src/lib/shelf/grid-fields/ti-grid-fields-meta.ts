@@ -7,6 +7,10 @@ import type { ComGroup } from "../../../core/load-mode";
 
 export const en_us = {
   'com-name': 'GridFields',
+  'example-nested': 'Nested',
+  'example-sameline': 'Single-row Fields',
+  'example-editname': 'Editable Field Names',
+  'example-status': 'Field Status',
 };
 export const zh_cn = {
   'com-name': '栅格字段组',

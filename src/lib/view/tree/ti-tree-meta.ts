@@ -7,6 +7,10 @@ import type { ComGroup } from "../../../core/load-mode";
 
 export const en_us = {
   'com-name': 'Tree',
+  'example-with-icon': 'With Icon',
+  'example-with-tip': 'With Tip',
+  'example-multi-with-icon': 'Multi-select with Icon',
+  'example-multi-with-tip': 'Multi-select with Tip',
 };
 export const zh_cn = {
   'com-name': '树',

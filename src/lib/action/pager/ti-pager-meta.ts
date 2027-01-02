@@ -7,6 +7,9 @@ import type { ComGroup } from "../../../core/load-mode";
 
 export const en_us = {
   'com-name': 'Pager',
+  'example-jumper': 'Jump Pager',
+  'example-button': 'Button Pager',
+  'example-dotted': 'Dotted Pager',
 };
 export const zh_cn = {
   'com-name': '翻页器',
